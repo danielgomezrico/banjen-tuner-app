@@ -17,7 +17,7 @@ KEY COPY (PRIMARY HEADLINE):
   "Afinador de Cavaquinho e Banjo"
 
 KEY COPY (SECONDARY TAGLINE):
-  "Afine de ouvido. Sem microfone. Sempre."
+  "Afine de ouvido. Microfone opcional."
 
 VISUAL DIRECTION:
 - Illustrated cavaquinho (left, dominant) + 4-string banjo (right, secondary)

@@ -14,7 +14,7 @@ For detailed design direction (color palette, typography, production specs):
 REQUIRED FILES (1080x1920px, PNG, portrait orientation):
 1. ss01-hero.png           — "Toque. Ouça. Afine." — app UI with active string + sound wave
 2. ss02-cavaquinho-banjo.png — "Mesma afinação Ré-Sol-Si-Ré" — cavaquinho + banjo equivalence
-3. ss03-sem-microfone.png  — "Sem microfone. Funciona no meio da roda." — mic differentiator
+3. ss03-microfone-opcional.png — "Microfone opcional. Na roda, afine de ouvido." — real mic check screen
 4. ss04-roda-de-samba.png  — "Chegue afinado na roda. Sempre." — emotional hook
 5. ss05-offline.png        — "Funciona offline. No boteco, na roda, em qualquer lugar."
 6. ss06-simplicity.png     — "4 botões. 4 cordas. Só apertar e afinar."

@@ -1,6 +1,6 @@
 # Privacy Policy
 
-**Last updated: February 17, 2026**
+**Last updated: December 23, 2026**
 
 Daniel Gomez ("Developer", "I", "me", or "my") operates the Banjen - Android Banjo Tuner mobile application (the "App"). This Privacy Policy explains how information is collected, used, and disclosed when you use the App.
 
@@ -38,6 +38,7 @@ The App requests the following permissions:
 
 - **Internet Access**: Required to load advertisements and for basic app functionality.
 - **Network State Access**: Used to check network connectivity for loading advertisements.
+- **Microphone (optional)**: Used only while Mic check is on, to detect pitch on your device. Audio is not recorded, stored or sent.
 
 ## Data Retention
 
