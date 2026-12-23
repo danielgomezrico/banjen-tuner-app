@@ -22,7 +22,11 @@ def customProperty(key) {
 
 android {
     namespace appId
-    compileSdk setup.targetSdk
+    compileSdk {
+        version = release(setup.compileSdk) {
+            minorApiLevel = setup.compileSdkMinor
+        }
+    }
 
     defaultConfig {
         applicationId appId
@@ -35,9 +39,11 @@ android {
 
         resValue "string", "ads_unit_id_banner", "\"${customProperty("BANJEN_ADS_UNIT_ID_BANNER")}\""
         resValue "string", "ads_app_id", "\"${customProperty("BANJEN_ADMOB_APP_ID")}\""
+    }
 
+    androidResources {
         // Enable just the defined languages allowing to shrink apk size more
-        resConfigs "en", "pt", "es", "it"
+        localeFilters += ["en", "pt", "es", "it"]
     }
 
     signingConfigs {
@@ -97,10 +103,8 @@ android {
 
     packaging {
         resources {
-            // Do NOT exclude META-INF/proguard/*.pro — those are consumer ProGuard
-            // rules shipped by AndroidX libraries (glance-appwidget → WorkManager →
-            // Room). Stripping them with android.enableR8.fullMode=true causes
-            // androidx.startup.InitializationProvider to crash on process start.
+            // Do NOT exclude META-INF/proguard/*.pro: those are consumer rules shipped
+            // by libraries; without them InitializationProvider crashes on start.
             excludes += [
                 'kotlin/**',
                 '**.kotlin_builtins',
@@ -109,7 +113,8 @@ android {
                 'META-INF/androidx/**/LICENSE.txt',
                 'META-INF/*.version',
                 'kotlin-tooling-metadata.json',
-                '*.properties'
+                '/*.proto',
+                '/*.properties'
             ]
         }
     }
@@ -152,13 +157,13 @@ tasks.withType(org.jetbrains.kotlin.gradle.tasks.KotlinCompile).configureEach { 
 }
 
 dependencies {
-    implementation "com.google.android.gms:play-services-ads-lite:24.8.0"
+    implementation "com.google.android.gms:play-services-ads-lite:25.3.0"
 
-    implementation platform("com.google.firebase:firebase-bom:34.9.0")
+    implementation platform("com.google.firebase:firebase-bom:35.3.0")
     implementation "com.google.firebase:firebase-crashlytics"
     implementation "com.google.firebase:firebase-analytics"
 
-    def composeBom = platform('androidx.compose:compose-bom:2026.02.00')
+    def composeBom = platform('androidx.compose:compose-bom:2026.12.00')
     implementation composeBom
     androidTestImplementation composeBom
     implementation 'androidx.compose.material3:material3'
@@ -175,11 +180,10 @@ dependencies {
     // instance method).
     debugImplementation 'androidx.compose.ui:ui-tooling'
     debugImplementation 'androidx.compose.ui:ui-test-manifest'
-    implementation 'androidx.activity:activity-compose:1.12.4'
-    implementation 'androidx.core:core-splashscreen:1.0.1'
+    implementation 'androidx.activity:activity-compose:1.13.1'
+    implementation 'androidx.core:core-splashscreen:1.2.0'
 
     implementation 'com.jakewharton.timber:timber:5.0.1'
-    implementation 'androidx.startup:startup-runtime:1.1.1'
 
     // Writes the committed baseline profile for ART on API 24-27 sideloads;
     // Play delivers it as a DM file on newer Androids. ~few KB, 15-30% faster
@@ -187,11 +191,8 @@ dependencies {
     implementation 'androidx.profileinstaller:profileinstaller:1.4.1'
     baselineProfile project(':baselineprofile')
 
-    // glance-appwidget transitively pulls androidx.glance; explicit glance dep is redundant.
-    implementation "androidx.glance:glance-appwidget:1.2.0-beta01"
-
     testImplementation 'junit:junit:4.13.2'
-    testImplementation "org.jetbrains.kotlin:kotlin-test-junit:2.3.10"
+    testImplementation "org.jetbrains.kotlin:kotlin-test-junit:2.5.0"
 
     androidTestImplementation 'androidx.compose.ui:ui-test-junit4'
     androidTestImplementation 'androidx.test.espresso:espresso-core:3.7.0'

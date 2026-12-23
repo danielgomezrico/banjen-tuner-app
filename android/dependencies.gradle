@@ -1,12 +1,14 @@
 ext {
 
     setup = [
-        targetSdk: 36,
-        minSdk   : 23
+        compileSdk     : 37,
+        compileSdkMinor: 2,
+        targetSdk      : 36,
+        minSdk         : 24
     ]
 
     deps = [
-        kotlin: "2.3.10"
+        kotlin: "2.5.0"
     ]
 
 }
