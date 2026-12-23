@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <color name="widget_button">@android:color/system_accent1_600</color>
+  <color name="widget_button_text">@android:color/system_accent1_0</color>
+
+  <style name="WidgetButton" parent="">
+    <item name="android:layout_width">0dp</item>
+    <item name="android:layout_height">wrap_content</item>
+    <item name="android:layout_weight">1</item>
+    <item name="android:background">@drawable/widget_button</item>
+    <item name="android:foreground">@drawable/widget_button_ripple</item>
+    <item name="android:minWidth">0dp</item>
+    <item name="android:minHeight">0dp</item>
+    <item name="android:padding">2dp</item>
+    <item name="android:stateListAnimator">@null</item>
+    <item name="android:textColor">@color/widget_button_text</item>
+  </style>
+</resources>

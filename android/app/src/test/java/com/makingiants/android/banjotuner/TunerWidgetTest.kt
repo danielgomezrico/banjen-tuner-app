@@ -18,7 +18,7 @@ class TunerWidgetTest {
     }
 
     @Test
-    fun `STRING_INDEX_KEY name is string_index`() {
-        assertEquals("string_index", TunerWidget.STRING_INDEX_KEY.name)
+    fun `extra read by the activity is string_index`() {
+        assertEquals("string_index", EarActivity.EXTRA_STRING_INDEX)
     }
 }
