@@ -150,16 +150,18 @@ class TuningAnimationTest {
 
     @Test
     fun renders_eachStringIndex_without_crash() {
+        val selectedOption = mutableIntStateOf(0)
+        composeTestRule.setContent {
+            TuningAnimation(
+                selectedOption = selectedOption,
+                pitchCheckMode = mutableStateOf(false),
+                pitchResult = mutableStateOf(null),
+                isVolumeLow = mutableStateOf(false),
+                modifier = Modifier.testTag(ANIMATION_TAG),
+            )
+        }
         for (stringIndex in 0..3) {
-            composeTestRule.setContent {
-                TuningAnimation(
-                    selectedOption = mutableIntStateOf(stringIndex),
-                    pitchCheckMode = mutableStateOf(false),
-                    pitchResult = mutableStateOf(null),
-                    isVolumeLow = mutableStateOf(false),
-                    modifier = Modifier.testTag(ANIMATION_TAG),
-                )
-            }
+            selectedOption.intValue = stringIndex
             composeTestRule.waitForIdle()
             composeTestRule.onNodeWithTag(ANIMATION_TAG).assertExists()
         }

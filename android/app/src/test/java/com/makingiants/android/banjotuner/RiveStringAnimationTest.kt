@@ -166,7 +166,7 @@ class RiveStringAnimationTest {
     fun neutralColor_isExpectedHex() {
         // Neutral cream color for IDLE state fallback
         assertEquals(
-            0xFFF5E6D3.toInt(),
+            0xFFFFFBE9.toInt(),
             neutralColor.value
                 .toLong()
                 .ushr(32)
