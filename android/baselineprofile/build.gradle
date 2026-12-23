@@ -12,7 +12,7 @@ android {
     }
 
     defaultConfig {
-        // Macrobenchmark requires 28+; the app keeps minSdk 24 — profile
+        // Macrobenchmark requires 28+; the app keeps minSdk 23 — profile
         // generation just needs a 28+ device, the profile works on 24+.
         minSdk 28
         targetSdk setup.targetSdk

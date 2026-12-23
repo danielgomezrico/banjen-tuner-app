@@ -78,10 +78,10 @@ Instrumented tests use a Robot pattern (`EarRobot`/`withEarRobot`) with `Android
 
 ## Key Config
 
-- **Build tooling**: AGP **9.5.3**, Gradle **9.9.4**, Kotlin **2.5.0**, Compose BOM **2026.12.00**, Firebase BOM **35.3.0**, JDK 17 source/target. CI builds with JDK 21.
+- **Build tooling**: AGP **9.5.3**, Gradle **9.9.4**, Kotlin **2.5.0**, Compose BOM **2026.09.00**, Firebase BOM **34.19.0** (last ones supporting minSdk 23), JDK 17 source/target. CI builds with JDK 21.
 - **`android.enableR8.fullMode=true`** (`gradle.properties`). Release uses `minifyEnabled`/`shrinkResources` + AAB ABI/density/language splits. R8 full mode strips reflective members Room/WorkManager need — `android/app/rules.pro` keeps the constructors Room/WorkManager (pulled in by the ads SDK) call reflectively, and `packaging` must NOT exclude `META-INF/proguard/*.pro` (consumer rules), or `InitializationProvider` crashes on launch.
 - **Signing & ads**: read from gradle properties / env (`BANJEN_SIGN_*`, `BANJEN_ADS_UNIT_ID_BANNER`, `BANJEN_ADMOB_APP_ID`); injected as `resValue`. CI reads from GitHub secrets. See `gradle.properties.example`.
-- **`dependencies.gradle`**: `setup.compileSdk`/`compileSdkMinor` (37.2), `setup.targetSdk` (36), `setup.minSdk` (24, required by material3 1.5), `deps.kotlin`.
+- **`dependencies.gradle`**: `setup.compileSdk`/`compileSdkMinor` (37.2), `setup.targetSdk` (36), `setup.minSdk` (23, Android 6 support is deliberate), `deps.kotlin`.
 - **Localization**: en (default), es, pt, it — `res/values-*/strings.xml` (and `resConfigs`).
 - **Ads**: `play-services-ads-lite` (not the full SDK). Logging via Timber.
 - **Release size/perf hardening** (applies to every release artifact — CI, Fastlane deploy, local `assembleRelease`): `rules.pro` strips Log V/D/I (`-maximumremovedandroidloglevel 4`), Compose trace markers, and Kotlin null-check intrinsics (`-processkotlinnullchecks remove`), plus `-repackageclasses`; `build.gradle` sets release-only Kotlin flags (`jvmDefault NO_COMPATIBILITY`, `-Xno-*-assertions`), disables `dependenciesInfo`/`vcsInfo`, and excludes license/metadata files from packaging. Do NOT add blanket `-keep class androidx.work.**` rules — the AAR consumer rules cover the reflective surface.

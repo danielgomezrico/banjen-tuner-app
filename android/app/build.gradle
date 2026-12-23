@@ -163,11 +163,13 @@ tasks.withType(org.jetbrains.kotlin.gradle.tasks.KotlinCompile).configureEach { 
 dependencies {
     implementation "com.google.android.gms:play-services-ads-lite:25.3.0"
 
-    implementation platform("com.google.firebase:firebase-bom:35.3.0")
+    // Last BOM supporting minSdk 23 (35.x requires 24).
+    implementation platform("com.google.firebase:firebase-bom:34.19.0")
     implementation "com.google.firebase:firebase-crashlytics"
     implementation "com.google.firebase:firebase-analytics"
 
-    def composeBom = platform('androidx.compose:compose-bom:2026.12.00')
+    // Last BOM supporting minSdk 23 (2026.11+ requires 24).
+    def composeBom = platform('androidx.compose:compose-bom:2026.09.00')
     implementation composeBom
     androidTestImplementation composeBom
     implementation 'androidx.compose.material3:material3'
