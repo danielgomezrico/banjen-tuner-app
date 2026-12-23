@@ -1,7 +1,7 @@
 .DEFAULT_GOAL := help
 
 ANDROID_DIR := android
-KTLINT_VERSION := 1.5.0
+KTLINT_VERSION := 2.0.0
 KTLINT := .ktlint/ktlint
 
 .PHONY: help build run run_release uninstall test format deploy-metadata
