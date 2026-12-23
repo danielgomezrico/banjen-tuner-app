@@ -21,7 +21,7 @@ final class ToneGenerator {
     var isPlaying: Bool { playerNode.isPlaying }
 
     init() {
-        configureAudioSession()
+        AudioRoute.setRecording(false)
         engine.attach(playerNode)
         let format = AVAudioFormat(standardFormatWithSampleRate: Double(TONE_SAMPLE_RATE), channels: 1)!
         engine.connect(playerNode, to: engine.mainMixerNode, format: format)
@@ -91,14 +91,6 @@ final class ToneGenerator {
     }
 
     // MARK: - Private
-
-    private func configureAudioSession() {
-        let session = AVAudioSession.sharedInstance()
-        // .playback keeps the tone audible even when the silent switch is engaged —
-        // expected behaviour for an instrument tuner.
-        try? session.setCategory(.playback, mode: .default)
-        try? session.setActive(true)
-    }
 
     /// Convert an [Int16] sample array into a Float32 AVAudioPCMBuffer.
     /// AMPLITUDE_SCALE is already baked into the samples by generateSineWaveSamples,

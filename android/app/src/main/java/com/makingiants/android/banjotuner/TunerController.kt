@@ -1,0 +1,151 @@
+package com.makingiants.android.banjotuner
+
+import android.os.SystemClock
+import androidx.annotation.VisibleForTesting
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import kotlinx.coroutines.CoroutineScope
+
+/** What the screen shows about the microphone check. Changes only when something visible changes. */
+data class MicCheckState(
+    val phase: MicCheckPhase = MicCheckPhase.OFF,
+    val selected: Int = -1,
+    val done: Set<Int> = emptySet(),
+    val allDone: Boolean = false,
+    val headphones: Boolean = true,
+    val hz: Double = 0.0,
+    val targetHz: Double = 0.0,
+) {
+    val enabled get() = phase != MicCheckPhase.OFF
+    val denied get() = phase == MicCheckPhase.DENIED
+    val listening get() = enabled && !denied
+}
+
+/** Owns the selected string: its reference tone and, when turned on, the microphone check. Main thread only. */
+class TunerController(
+    private val tone: ToneGenerator,
+    private val scope: CoroutineScope,
+    private val isHeadphonesOn: () -> Boolean,
+    private val onInTune: (string: Int, allDone: Boolean) -> Unit,
+) {
+    private companion object {
+        const val HZ_REFRESH_MS = 250.0
+    }
+
+    val check = MicCheck(stringCount = 0)
+
+    var state by mutableStateOf(MicCheckState())
+        private set
+
+    /** Bumped on every tick, so a draw scope that reads it redraws. */
+    var frame by mutableLongStateOf(0L)
+        private set
+
+    @VisibleForTesting
+    internal val capture = MicCapture { hz, level -> check.hear(hz, level, now()) }
+    private var targetHz = 0f
+    private var soundingHz = 0f
+    private var hzShownAt = 0.0
+
+    private fun now() = SystemClock.elapsedRealtimeNanos() / 1e6
+
+    fun select(
+        index: Int,
+        hz: Float,
+    ) {
+        targetHz = hz
+        check.select(index, hz.toDouble(), now())
+        soundingHz = 0f
+        if (index < 0) tone.stop()
+        refresh()
+    }
+
+    fun deselect() = select(-1, 0f)
+
+    /** The tuning or the reference pitch changed. */
+    fun retarget(
+        stringCount: Int,
+        index: Int,
+        hz: Float,
+    ) {
+        check.retarget(stringCount, index, hz.toDouble(), now())
+        select(index, hz)
+    }
+
+    /** Call only with RECORD_AUDIO granted. */
+    fun turnOnMic() {
+        check.setHeadphones(isHeadphonesOn(), now())
+        check.turnOn(now())
+        capture.start(scope)
+        refresh()
+    }
+
+    fun denyMic() {
+        capture.stop()
+        check.turnOn(now())
+        check.deny()
+        refresh()
+    }
+
+    fun turnOffMic() {
+        capture.stop()
+        check.turnOff()
+        refresh()
+    }
+
+    fun setHeadphones(on: Boolean) {
+        check.setHeadphones(on, now())
+        refresh()
+    }
+
+    /** The screen went away: release the microphone and stop the tone, but remember the choice. */
+    fun pause(keepString: Boolean) {
+        capture.stop()
+        if (!keepString) check.select(-1, 0.0, now())
+        soundingHz = 0f
+        tone.stop()
+        publish()
+    }
+
+    fun resume() {
+        if (check.enabled && !check.denied) turnOnMic() else refresh()
+    }
+
+    fun tick(reducedMotion: Boolean) {
+        if (check.tick(now(), reducedMotion)) onInTune(check.selected, check.allDone)
+        syncTone()
+        publish()
+        if (check.enabled) frame++
+    }
+
+    private fun refresh() {
+        check.tick(now())
+        syncTone()
+        publish()
+    }
+
+    private fun syncTone() {
+        val wanted = if (check.enabled) check.wantsTone else check.selected >= 0
+        val hz = if (wanted) targetHz else 0f
+        if (hz == soundingHz) return
+        soundingHz = hz
+        if (hz > 0f) tone.play(hz) else tone.stop()
+    }
+
+    private fun publish() {
+        val refreshHz = now() - hzShownAt >= HZ_REFRESH_MS
+        if (refreshHz) hzShownAt = now()
+        state =
+            MicCheckState(
+                phase = check.phase,
+                selected = check.selected,
+                done = check.done,
+                allDone = check.allDone,
+                headphones = check.headphones,
+                hz = if (refreshHz) check.hz else state.hz,
+                targetHz = check.targetHz,
+            )
+    }
+}

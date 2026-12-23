@@ -1,21 +1,25 @@
 package com.makingiants.android.banjotuner
 
+import android.Manifest
 import android.content.Context
 import android.content.Intent
 import android.content.SharedPreferences
-import android.media.AudioFormat
+import android.content.pm.PackageManager
 import android.media.AudioManager
-import android.media.AudioRecord
-import android.media.MediaRecorder
+import android.net.Uri
+import android.os.Build
 import android.os.Bundle
+import android.provider.Settings
+import android.view.Choreographer
+import android.view.HapticFeedbackConstants
+import android.view.animation.AccelerateDecelerateInterpolator
 import androidx.activity.ComponentActivity
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.SystemBarStyle
+import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
-import androidx.core.splashscreen.SplashScreenViewProvider
-import android.view.animation.AccelerateDecelerateInterpolator
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.VisibleForTesting
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.animateFloatAsState
@@ -25,9 +29,9 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
@@ -54,11 +58,10 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.filled.Share
-import androidx.compose.ui.res.painterResource
+import androidx.compose.material3.Button
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -68,11 +71,9 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.Button
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableIntState
 import androidx.compose.runtime.MutableState
@@ -87,16 +88,20 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.colorResource
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
+import androidx.core.content.ContextCompat
+import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
+import androidx.lifecycle.lifecycleScope
 import com.google.android.gms.ads.AdListener
 import com.google.android.gms.ads.AdRequest
 import com.google.android.gms.ads.AdSize
@@ -104,15 +109,19 @@ import com.google.android.gms.ads.AdView
 import com.google.android.gms.ads.LoadAdError
 import com.google.android.gms.ads.MobileAds
 import com.google.firebase.analytics.FirebaseAnalytics
-import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 import timber.log.Timber
 
 private const val KEY_INSTRUMENT_INDEX = "instrument_index"
 private const val KEY_TUNING_INDEX = "tuning_index"
+private const val KEY_MIC_CHECK = "mic_check"
+private const val MIC_OFF_NOTICE_MS = 2500L
+private const val SESSION_STEP_MS = 100L
+
+/** How far into a string's time the session waits until it is in tune. */
+private const val SESSION_IN_TUNE_FROM_MS = 2500L
 
 class EarActivity : ComponentActivity() {
     companion object {
@@ -130,7 +139,27 @@ class EarActivity : ComponentActivity() {
     @VisibleForTesting
     internal val toneGenerator by lazy { ToneGenerator() }
 
-    private val pitchDetector by lazy { PitchDetector() }
+    @VisibleForTesting
+    internal val tuner: TunerController by lazy {
+        TunerController(toneGenerator, lifecycleScope, headphones::isConnected, ::onStringInTune)
+    }
+
+    private val headphones: HeadphoneMonitor by lazy {
+        HeadphoneMonitor(audioManager) { tuner.setHeadphones(it) }
+    }
+
+    /** The system's microphone question pauses the activity; the selected string must survive it. */
+    private var askingForMic = false
+
+    private var reducedMotion by mutableStateOf(false)
+
+    private val onFrame =
+        object : Choreographer.FrameCallback {
+            override fun doFrame(frameTimeNanos: Long) {
+                tuner.tick(reducedMotion)
+                Choreographer.getInstance().postFrameCallback(this)
+            }
+        }
 
     private val prefs: SharedPreferences by lazy {
         getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
@@ -143,24 +172,46 @@ class EarActivity : ComponentActivity() {
     private val analytics: FirebaseAnalytics by lazy { FirebaseAnalytics.getInstance(this) }
 
     private var savedPitch: Int = DEFAULT_PITCH
+    private var autoPlayed = false
 
     private var sessionModeActive = mutableStateOf(false)
-    private var audioRecord: AudioRecord? = null
 
-    private fun stopAudioCapture() {
-        Timber.d("audioCapture: stop")
-        try {
-            audioRecord?.stop()
-        } catch (_: IllegalStateException) {
-        }
-        audioRecord?.release()
-        audioRecord = null
+    private fun hasMicPermission() =
+        ContextCompat.checkSelfPermission(this, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
+
+    private fun turnOnMicCheck() {
+        prefs.edit().putBoolean(KEY_MIC_CHECK, true).apply()
+        logEvent("mic_check_on", mapOf("headphones" to headphones.isConnected()))
+        tuner.turnOnMic()
     }
+
+    private fun turnOffMicCheck() {
+        prefs.edit().putBoolean(KEY_MIC_CHECK, false).apply()
+        logEvent("mic_check_off")
+        tuner.turnOffMic()
+    }
+
+    private fun onStringInTune(
+        string: Int,
+        allDone: Boolean,
+    ) {
+        window.decorView.performHapticFeedback(
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                HapticFeedbackConstants.CONFIRM
+            } else {
+                HapticFeedbackConstants.LONG_PRESS
+            },
+        )
+        logEvent("string_in_tune", mapOf("index" to string, "all_done" to allDone))
+    }
+
+    private fun openAppSettings() =
+        startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", packageName, null)))
 
     private fun exitSessionMode() {
         Timber.d("session: exit")
         sessionModeActive.value = false
-        toneGenerator.stop()
+        tuner.deselect()
     }
 
     private fun shareTuning(tuning: Tuning) {
@@ -180,7 +231,10 @@ class EarActivity : ComponentActivity() {
         return isVolumeLow(current, max)
     }
 
-    private fun logEvent(name: String, params: Map<String, Any?> = emptyMap()) {
+    private fun logEvent(
+        name: String,
+        params: Map<String, Any?> = emptyMap(),
+    ) {
         val bundle = Bundle()
         params.forEach { (key, value) ->
             when (value) {
@@ -205,7 +259,8 @@ class EarActivity : ComponentActivity() {
         // Animate splash exit using the SplashScreen SDK (custom fade + subtle shrink for smooth handoff)
         splashScreen.setOnExitAnimationListener { splashScreenViewProvider ->
             val splashScreenView = splashScreenViewProvider.view
-            splashScreenView.animate()
+            splashScreenView
+                .animate()
                 .alpha(0f)
                 .scaleX(0.92f)
                 .scaleY(0.92f)
@@ -213,8 +268,7 @@ class EarActivity : ComponentActivity() {
                 .setInterpolator(AccelerateDecelerateInterpolator())
                 .withEndAction {
                     splashScreenViewProvider.remove()
-                }
-                .start()
+                }.start()
         }
         volumeControlStream = AudioManager.STREAM_MUSIC
 
@@ -240,6 +294,7 @@ class EarActivity : ComponentActivity() {
         if (autoPlayIndex >= 0) {
             logEvent("widget_string_tapped", mapOf("index" to autoPlayIndex))
         }
+        if (prefs.getBoolean(KEY_MIC_CHECK, false) && hasMicPermission()) tuner.turnOnMic()
         setContent { Contents(autoPlayIndex) }
     }
 
@@ -248,9 +303,23 @@ class EarActivity : ComponentActivity() {
         if (sessionModeActive.value) {
             exitSessionMode()
         }
-        toneGenerator.stop()
-        stopAudioCapture()
+        Choreographer.getInstance().removeFrameCallback(onFrame)
+        headphones.stop()
+        tuner.pause(keepString = askingForMic)
         super.onPause()
+    }
+
+    override fun onResume() {
+        super.onResume()
+        reducedMotion = isReducedMotion()
+        Choreographer.getInstance().postFrameCallback(onFrame)
+        headphones.start()
+        // The permission may have been given or taken away in the phone's settings meanwhile.
+        when {
+            tuner.state.denied && hasMicPermission() -> tuner.turnOnMic()
+            tuner.state.listening && !hasMicPermission() -> tuner.denyMic()
+            else -> tuner.resume()
+        }
     }
 
     override fun onDestroy() {
@@ -296,9 +365,11 @@ class EarActivity : ComponentActivity() {
     ) {
         val scope = rememberCoroutineScope()
         var showSettings by remember { mutableStateOf(false) }
-        val pitchCheckMode = remember { mutableStateOf(false) }
-        val pitchResult = remember { mutableStateOf<PitchResult?>(null) }
-        val selectedStringIndex = remember { mutableIntStateOf(-1) }
+        var showMicIntro by remember { mutableStateOf(false) }
+        var showMicBlocked by remember { mutableStateOf(false) }
+        var micJustTurnedOff by remember { mutableStateOf(false) }
+        val mic = tuner.state
+        val selected = mic.selected
 
         val savedInstrumentIndex =
             prefs
@@ -316,46 +387,89 @@ class EarActivity : ComponentActivity() {
         val currentInstrument = ALL_INSTRUMENTS[instrumentIndex]
         val currentTuningModel = currentInstrument.tunings[tuningModelIndex]
 
-        val selectedOption = remember { mutableIntStateOf(if (autoPlayIndex in currentTuningModel.notes.indices) autoPlayIndex else -1) }
+        fun effectiveHz(index: Int): Float =
+            currentTuningModel.notes.getOrNull(index)?.let { it.frequency * calculatePitchRatio(referencePitch.intValue) } ?: 0f
+
         val isVolumeLow = remember { mutableStateOf(false) }
         val volumeLowMessage = stringResource(id = R.string.volume_low_message)
+        var volumeWarning by remember { mutableStateOf<Job?>(null) }
+        // Full volume is wrong advice for headphones, and the warning must never cover the match.
+        val hidesVolumeWarning = tuner.state.run { listening && (headphones || phase != MicCheckPhase.TONE) }
+
+        fun warnIfVolumeLow() {
+            isVolumeLow.value = isVolumeLow()
+            volumeWarning?.cancel()
+            if (!isVolumeLow.value || tuner.state.run { listening && headphones }) return
+            volumeWarning = scope.launch { snackbarHostState.showSnackbar(volumeLowMessage) }
+        }
+
+        LaunchedEffect(hidesVolumeWarning) {
+            if (hidesVolumeWarning) volumeWarning?.cancel()
+        }
 
         // Debug state for ads (and future): surfaced only in DEBUG builds via settings sheet.
         val adDebugStatus = remember { mutableStateOf("idle") }
         val forceDebugAd = remember { mutableStateOf(false) }
 
-        // Session mode: auto-plays through each string while keeping the main UI visible
+        val micPermission =
+            rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+                askingForMic = false
+                if (granted) turnOnMicCheck() else tuner.denyMic()
+                showMicBlocked = !granted
+            }
+
+        fun askForMicCheck() {
+            showSettings = false
+            if (hasMicPermission()) turnOnMicCheck() else showMicIntro = true
+        }
+
+        fun turnOff() {
+            turnOffMicCheck()
+            micJustTurnedOff = true
+        }
+
+        LaunchedEffect(micJustTurnedOff) {
+            delay(MIC_OFF_NOTICE_MS)
+            micJustTurnedOff = false
+        }
+
+        LaunchedEffect(currentTuningModel) {
+            tuner.retarget(currentTuningModel.notes.size, -1, 0f)
+            if (autoPlayIndex in currentTuningModel.notes.indices && !autoPlayed) {
+                autoPlayed = true
+                isVolumeLow.value = isVolumeLow()
+                tuner.select(autoPlayIndex, effectiveHz(autoPlayIndex))
+            }
+        }
+
+        // Session mode: goes through each string while keeping the main UI visible.
+        // With the microphone check on, a string is left only once it is in tune.
         LaunchedEffect(sessionModeActive.value) {
-            if (!sessionModeActive.value) {
-                selectedOption.intValue = -1
-                return@LaunchedEffect
-            }
-            isVolumeLow.value = isVolumeLow()
-            if (isVolumeLow.value) {
-                scope.launch { snackbarHostState.showSnackbar(volumeLowMessage) }
-            }
-            var index = 0
-            val totalStrings = currentTuningModel.notes.size
-            while (index < totalStrings && sessionModeActive.value) {
-                selectedOption.intValue = index
-                val n = currentTuningModel.notes[index]
-                Timber.d("session: string index=%d note=%s freq=%.2fHz durationSec=%d", index, n.name, n.frequency, SECONDS_PER_STRING)
-                toneGenerator.play(currentTuningModel.notes[index].frequency)
-                delay(SECONDS_PER_STRING * 1000L)
-                if (index < totalStrings - 1) {
-                    index++
-                } else {
-                    exitSessionMode()
-                    break
+            if (!sessionModeActive.value) return@LaunchedEffect
+            warnIfVolumeLow()
+            for (index in currentTuningModel.notes.indices) {
+                Timber.d("session: string index=%d note=%s", index, currentTuningModel.notes[index].name)
+                tuner.select(index, effectiveHz(index))
+                var waited = 0L
+                while (waited < SECONDS_PER_STRING * 1000L) {
+                    delay(SESSION_STEP_MS)
+                    val listening = tuner.state.listening
+                    val inTune = tuner.state.phase == MicCheckPhase.IN_TUNE
+                    waited = if (listening && !inTune) SESSION_IN_TUNE_FROM_MS else waited + SESSION_STEP_MS
                 }
             }
+            // Leave the last "in tune" on screen instead of clearing it.
+            if (tuner.state.listening) sessionModeActive.value = false else exitSessionMode()
         }
 
         Scaffold(
             snackbarHost = {
                 SnackbarHost(
                     hostState = snackbarHostState,
-                    modifier = Modifier.windowInsetsPadding(WindowInsets.navigationBars),
+                    modifier =
+                        Modifier
+                            .windowInsetsPadding(WindowInsets.navigationBars)
+                            .padding(bottom = if (mic.enabled) MicStripHeight else 0.dp),
                 )
             },
             containerColor = colorResource(id = R.color.banjen_background),
@@ -368,33 +482,25 @@ class EarActivity : ComponentActivity() {
                         .windowInsetsPadding(WindowInsets.navigationBars)
                         .padding(paddingValues),
             ) {
-                if (autoPlayIndex in currentTuningModel.notes.indices) {
-                    LaunchedAutoPlay(autoPlayIndex, isVolumeLow, currentTuningModel.notes[autoPlayIndex])
-                }
-
                 BanjoStringCanvas(
                     notes = currentTuningModel.notes,
-                    selectedString = selectedOption.intValue,
+                    selectedString = selected,
+                    tuner = tuner,
+                    micWords = micWords(mic),
+                    reducedMotion = reducedMotion,
                     onStringSelected = { index ->
                         if (sessionModeActive.value) return@BanjoStringCanvas
-                        if (pitchCheckMode.value) {
-                            pitchCheckMode.value = false
-                            pitchResult.value = null
-                            stopAudioCapture()
-                        }
                         if (index == -1) {
-                            Timber.d("tap: stop prevIndex=%d", selectedOption.intValue)
+                            Timber.d("tap: stop prevIndex=%d", selected)
                             logEvent(
                                 "string_stopped",
                                 mapOf(
-                                    "index" to selectedOption.intValue,
+                                    "index" to selected,
                                     "instrument" to currentInstrument.name,
                                     "tuning" to currentTuningModel.name,
                                 ),
                             )
-                            toneGenerator.stop()
-                            selectedOption.intValue = -1
-                            selectedStringIndex.intValue = -1
+                            tuner.deselect()
                             isVolumeLow.value = false
                         } else {
                             val note = currentTuningModel.notes.getOrNull(index) ?: return@BanjoStringCanvas
@@ -402,7 +508,7 @@ class EarActivity : ComponentActivity() {
                                 "tap: play index=%d note=%s freq=%.2fHz instrument=%s tuning=%s refPitch=%d",
                                 index,
                                 note.name,
-                                note.frequency,
+                                effectiveHz(index),
                                 currentInstrument.name,
                                 currentTuningModel.name,
                                 referencePitch.intValue,
@@ -417,25 +523,15 @@ class EarActivity : ComponentActivity() {
                                     "ref_pitch" to referencePitch.intValue,
                                 ),
                             )
-                            toneGenerator.play(note.frequency)
-                            selectedOption.intValue = index
-                            selectedStringIndex.intValue = index
-                            isVolumeLow.value = isVolumeLow()
-                            if (isVolumeLow.value) {
-                                val cur = audioManager.getStreamVolume(AudioManager.STREAM_MUSIC)
-                                val max = audioManager.getStreamMaxVolume(AudioManager.STREAM_MUSIC)
-                                Timber.d("volumeLow: current=%d max=%d", cur, max)
-                            }
-                            if (isVolumeLow.value) {
-                                scope.launch { snackbarHostState.showSnackbar(volumeLowMessage) }
-                            }
+                            tuner.select(index, effectiveHz(index))
+                            warnIfVolumeLow()
                         }
                     },
                     modifier = Modifier.fillMaxSize(),
                 )
 
-                // Show ad banner only when no string is active (or force in debug for testing).
-                val showAd = selectedOption.intValue == -1 || (BuildConfig.DEBUG && forceDebugAd.value)
+                // Show ad banner only on the idle screen (or force in debug for testing).
+                val showAd = (selected == -1 && !mic.enabled) || (BuildConfig.DEBUG && forceDebugAd.value)
                 if (showAd) {
                     Box(
                         modifier =
@@ -445,6 +541,23 @@ class EarActivity : ComponentActivity() {
                     ) {
                         AdBanner { status -> adDebugStatus.value = status }
                     }
+                }
+
+                if (mic.enabled) {
+                    MicCheckStrip(
+                        state = mic,
+                        noteName = currentTuningModel.notes.getOrNull(selected)?.name,
+                        onTurnOff = ::turnOff,
+                        onFix = { showMicBlocked = true },
+                        modifier = Modifier.align(Alignment.BottomCenter),
+                    )
+                } else {
+                    // Sits above the banner's place whether or not the banner shows, so it never moves.
+                    MicCheckLink(
+                        justTurnedOff = micJustTurnedOff,
+                        onClick = ::askForMicCheck,
+                        modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 62.dp),
+                    )
                 }
 
                 // Debug indicator (always visible in DEBUG) + status from ad loads.
@@ -460,10 +573,8 @@ class EarActivity : ComponentActivity() {
                 // Overlay: BANJEN wordmark + pill buttons float over the canvas
                 CanvasOverlay(
                     isSessionActive = sessionModeActive.value,
-                    isStringActive = selectedOption.intValue >= 0,
+                    isStringActive = selected >= 0,
                     onSessionClick = {
-                        toneGenerator.stop()
-                        selectedOption.intValue = -1
                         Timber.d("session: start tuning=%s strings=%d", currentTuningModel.name, currentTuningModel.notes.size)
                         logEvent(
                             "session_started",
@@ -521,8 +632,6 @@ class EarActivity : ComponentActivity() {
                             Timber.d("instrumentChange: newIndex=%d name=%s", newIndex, name)
                             logEvent("instrument_selected", mapOf("name" to name, "index" to newIndex))
                             showSettings = false
-                            toneGenerator.stop()
-                            selectedOption.intValue = -1
                             isVolumeLow.value = false
                             instrumentIndex = newIndex
                             tuningModelIndex = 0
@@ -538,8 +647,6 @@ class EarActivity : ComponentActivity() {
                             Timber.d("tuningChange: newIndex=%d name=%s", newIndex, name)
                             logEvent("tuning_selected", mapOf("name" to name, "index" to newIndex))
                             showSettings = false
-                            toneGenerator.stop()
-                            selectedOption.intValue = -1
                             isVolumeLow.value = false
                             tuningModelIndex = newIndex
                             prefs
@@ -569,16 +676,11 @@ class EarActivity : ComponentActivity() {
                     Spacer(modifier = Modifier.height(16.dp))
                     PitchControl(referencePitch) { newPitch ->
                         prefs.edit().putInt(KEY_REFERENCE_PITCH, newPitch).apply()
-                        val pitchRatio = calculatePitchRatio(newPitch)
-                        val currentIndex = selectedOption.intValue
-                        if (currentIndex >= 0) {
-                            val note = currentTuningModel.notes.getOrNull(currentIndex)
-                            if (note != null) {
-                                Timber.d("pitchAdjust: newA=%d ratio=%f effectiveHz=%f", newPitch, pitchRatio, note.frequency * pitchRatio)
-                                toneGenerator.play(note.frequency * pitchRatio)
-                            }
-                        }
+                        Timber.d("pitchAdjust: newA=%d", newPitch)
+                        tuner.retarget(currentTuningModel.notes.size, selected, effectiveHz(selected))
                     }
+                    Spacer(modifier = Modifier.height(8.dp))
+                    MicCheckSettingRow(mic) { on -> if (on) askForMicCheck() else turnOff() }
                     Spacer(modifier = Modifier.height(24.dp))
 
                     // Debug page (DEBUG builds only). Shows ad config + live status from AdListener.
@@ -600,9 +702,10 @@ class EarActivity : ComponentActivity() {
                             fontWeight = FontWeight.Bold,
                         )
                         Text("ad status: ${adDebugStatus.value}", style = MaterialTheme.typography.bodySmall)
-                        val maskedUnit = stringResource(id = R.string.ads_unit_id_banner).let { u ->
-                            if (u.length > 8) u.take(8) + "..." + u.takeLast(4) else u
-                        }
+                        val maskedUnit =
+                            stringResource(id = R.string.ads_unit_id_banner).let { u ->
+                                if (u.length > 8) u.take(8) + "..." + u.takeLast(4) else u
+                            }
                         Text("banner unit: $maskedUnit", style = MaterialTheme.typography.bodySmall)
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             Button(
@@ -611,9 +714,14 @@ class EarActivity : ComponentActivity() {
                                     logEvent("debug_force_ad_toggled", mapOf("enabled" to newVal))
                                     forceDebugAd.value = newVal
                                 },
-                                contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 8.dp, vertical = 4.dp),
+                                contentPadding =
+                                    androidx.compose.foundation.layout
+                                        .PaddingValues(horizontal = 8.dp, vertical = 4.dp),
                             ) {
-                                Text(if (forceDebugAd.value) "hide debug ad" else "force show ad", style = MaterialTheme.typography.labelSmall)
+                                Text(
+                                    if (forceDebugAd.value) "hide debug ad" else "force show ad",
+                                    style = MaterialTheme.typography.labelSmall,
+                                )
                             }
                             TextButton(
                                 onClick = {
@@ -621,7 +729,9 @@ class EarActivity : ComponentActivity() {
                                     forceDebugAd.value = true
                                     adDebugStatus.value = "re-request"
                                 },
-                                contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 8.dp, vertical = 4.dp),
+                                contentPadding =
+                                    androidx.compose.foundation.layout
+                                        .PaddingValues(horizontal = 8.dp, vertical = 4.dp),
                             ) {
                                 Text("re-request", style = MaterialTheme.typography.labelSmall)
                             }
@@ -631,111 +741,29 @@ class EarActivity : ComponentActivity() {
             }
         }
 
-        // Audio capture effect for visual tuning feedback
-        if (pitchCheckMode.value && selectedStringIndex.intValue >= 0) {
-            val stringIndex = selectedStringIndex.intValue
-            val targetFrequency =
-                currentTuningModel.notes
-                    .getOrElse(stringIndex) { currentTuningModel.notes[0] }
-                    .frequency
-                    .toDouble()
-            AudioCaptureEffect(targetFrequency, pitchResult)
+        if (showMicIntro) {
+            MicIntroSheet(
+                onTurnOn = {
+                    showMicIntro = false
+                    askingForMic = true
+                    micPermission.launch(Manifest.permission.RECORD_AUDIO)
+                },
+                onDismiss = { showMicIntro = false },
+            )
+        }
+
+        if (showMicBlocked) {
+            MicBlockedSheet(
+                onOpenSettings = {
+                    showMicBlocked = false
+                    openAppSettings()
+                },
+                onDismiss = { showMicBlocked = false },
+            )
         }
     }
 
-    @Composable
-    private fun LaunchedAutoPlay(
-        index: Int,
-        isVolumeLow: MutableState<Boolean>,
-        note: Note,
-    ) {
-        LaunchedEffect(Unit) {
-            isVolumeLow.value = isVolumeLow()
-            Timber.d("autoPlay: index=%d note=%s freq=%.2fHz", index, note.name, note.frequency)
-            toneGenerator.play(note.frequency)
-        }
-    }
-
-    @Composable
-    private fun AudioCaptureEffect(
-        targetFrequency: Double,
-        pitchResult: MutableState<PitchResult?>,
-    ) {
-        val sampleRate = 44100
-        val bufferSize = 4096
-
-        DisposableEffect(targetFrequency) {
-            onDispose {
-                stopAudioCapture()
-            }
-        }
-
-        LaunchedEffect(targetFrequency) {
-            var lastPitchLogMs = 0L
-            withContext(Dispatchers.IO) {
-                val minBufferSize =
-                    AudioRecord.getMinBufferSize(
-                        sampleRate,
-                        AudioFormat.CHANNEL_IN_MONO,
-                        AudioFormat.ENCODING_PCM_FLOAT,
-                    )
-                val actualBufferSize = maxOf(minBufferSize, bufferSize * 4)
-
-                val record =
-                    AudioRecord(
-                        MediaRecorder.AudioSource.MIC,
-                        sampleRate,
-                        AudioFormat.CHANNEL_IN_MONO,
-                        AudioFormat.ENCODING_PCM_FLOAT,
-                        actualBufferSize,
-                    )
-                audioRecord = record
-                record.startRecording()
-                Timber.d("audioCapture: start sampleRate=%d bufferSize=%d actualBufferSize=%d", sampleRate, bufferSize, actualBufferSize)
-
-                val audioBuffer = FloatArray(bufferSize)
-                while (isActive) {
-                    val read = record.read(audioBuffer, 0, bufferSize, AudioRecord.READ_BLOCKING)
-                    if (read > 0) {
-                        val detected = pitchDetector.detectPitch(audioBuffer)
-                        val result =
-                            if (detected > 0) {
-                                val cents = pitchDetector.centsFromTarget(detected, targetFrequency)
-                                PitchResult(
-                                    detectedHz = detected,
-                                    targetHz = targetFrequency,
-                                    centDeviation = cents,
-                                    status = pitchDetector.classifyTuning(cents),
-                                )
-                            } else {
-                                PitchResult(
-                                    detectedHz = 0.0,
-                                    targetHz = targetFrequency,
-                                    centDeviation = 0.0,
-                                    status = TuningStatus.NO_SIGNAL,
-                                )
-                            }
-                        withContext(Dispatchers.Main) {
-                            pitchResult.value = result
-                        }
-                        val now = System.currentTimeMillis()
-                        if (now - lastPitchLogMs >= 1000L) {
-                            val detectedStr = if (result.detectedHz <= 0) "none" else "%.1fHz".format(result.detectedHz)
-                            val centsStr = if (result.status == TuningStatus.NO_SIGNAL) "n/a" else "%+.1f".format(result.centDeviation)
-                            Timber.d(
-                                "pitch: detected=%s target=%.1fHz cents=%s status=%s",
-                                detectedStr,
-                                targetFrequency,
-                                centsStr,
-                                result.status,
-                            )
-                            lastPitchLogMs = now
-                        }
-                    }
-                }
-            }
-        }
-    }
+    private fun isReducedMotion() = Settings.Global.getFloat(contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f
 
     @Composable
     private fun SelectorRow(
@@ -748,19 +776,18 @@ class EarActivity : ComponentActivity() {
         onShareTuning: () -> Unit,
     ) {
         Row(
-            modifier =
-                Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp),
-            horizontalArrangement = Arrangement.SpaceEvenly,
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             DropdownSelector(
+                modifier = Modifier.weight(1f, fill = false),
                 label = instrumentName,
                 items = instruments.map { it.name },
                 onSelected = onInstrumentSelected,
             )
             DropdownSelector(
+                modifier = Modifier.weight(1f, fill = false),
                 label = tuningName,
                 items = tunings.map { it.name },
                 onSelected = onTuningSelected,
@@ -781,10 +808,11 @@ class EarActivity : ComponentActivity() {
         label: String,
         items: List<String>,
         onSelected: (Int) -> Unit,
+        modifier: Modifier = Modifier,
     ) {
         var expanded by remember { mutableStateOf(false) }
 
-        Box {
+        Box(modifier) {
             Box(
                 modifier =
                     Modifier
@@ -797,6 +825,9 @@ class EarActivity : ComponentActivity() {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
                         text = label,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f, fill = false),
                         style =
                             MaterialTheme.typography.bodyLarge.copy(
                                 fontWeight = FontWeight.Medium,
@@ -903,18 +934,26 @@ class EarActivity : ComponentActivity() {
                 AdView(context).apply {
                     adUnitId = adsUnitId
                     setAdSize(AdSize.BANNER)
-                    adListener = object : AdListener() {
-                        override fun onAdLoaded() {
-                            Timber.i("Ad: loaded unit=%s", adsUnitId.take(12) + "...")
-                            onStatusUpdate("loaded")
+                    adListener =
+                        object : AdListener() {
+                            override fun onAdLoaded() {
+                                Timber.i("Ad: loaded unit=%s", adsUnitId.take(12) + "...")
+                                onStatusUpdate("loaded")
+                            }
+
+                            override fun onAdFailedToLoad(loadAdError: LoadAdError) {
+                                Timber.w("Ad: failed code=%d msg=%s domain=%s", loadAdError.code, loadAdError.message, loadAdError.domain)
+                                onStatusUpdate("failed:${loadAdError.code}")
+                            }
+
+                            override fun onAdOpened() {
+                                Timber.d("Ad: opened")
+                            }
+
+                            override fun onAdClosed() {
+                                Timber.d("Ad: closed")
+                            }
                         }
-                        override fun onAdFailedToLoad(loadAdError: LoadAdError) {
-                            Timber.w("Ad: failed code=%d msg=%s domain=%s", loadAdError.code, loadAdError.message, loadAdError.domain)
-                            onStatusUpdate("failed:${loadAdError.code}")
-                        }
-                        override fun onAdOpened() { Timber.d("Ad: opened") }
-                        override fun onAdClosed() { Timber.d("Ad: closed") }
-                    }
                     loadAd(AdRequest.Builder().build())
                     onStatusUpdate("requested")
                 }
@@ -981,7 +1020,6 @@ class EarActivity : ComponentActivity() {
                     iconSize = 24.dp,
                 )
             }
-
         }
     }
 

@@ -12,4 +12,45 @@
   <string name="no_signal">Toque a corda&#x2026;</string>
   <string name="share_tuning">Compartilhar afinação</string>
   <string name="settings_label">Configurações</string>
+
+  <!-- Mic check -->
+  <string name="mic_check">Conferir com microfone</string>
+  <string name="mic_is_off">Microfone desligado</string>
+  <string name="mic_turn_off">Desligar</string>
+  <string name="mic_turn_off_label">Desligar a verificação com microfone</string>
+  <string name="mic_word_tighten">Aperte</string>
+  <string name="mic_word_loosen">Afrouxe</string>
+  <string name="mic_word_a_little">só um pouco</string>
+  <string name="mic_word_hold">Deixe\nassim</string>
+  <string name="mic_word_in_tune">Afinada</string>
+  <string name="mic_word_all_in_tune">Todas\nafinadas</string>
+  <string name="mic_word_play">Toque\na\ncorda…</string>
+  <string name="mic_word_noisy">Nota\npouco clara</string>
+  <string name="mic_word_noisy_sub">Muito ruído,\ntoque de novo</string>
+  <string name="mic_word_tone">Espere\no tom\nparar</string>
+  <string name="mic_word_tone_sub">Depois toque\na corda</string>
+  <string name="mic_status_listening">Ouvindo</string>
+  <string name="mic_status_idle">Ouvindo. Toque numa corda</string>
+  <string name="mic_status_speaker">Sem fones: o tom e o microfone se revezam</string>
+  <string name="mic_status_noisy">Barulho demais para ouvir</string>
+  <string name="mic_status_blocked">O microfone está bloqueado</string>
+  <string name="mic_fix">Como resolver</string>
+  <string name="mic_hz_target">Alvo %1$s Hz</string>
+  <string name="mic_hz_heard">%1$s Hz, alvo %2$s</string>
+  <string name="mic_said_in_tune">%1$s está afinada</string>
+  <string name="mic_said_all_in_tune">Todas as cordas estão afinadas</string>
+  <string name="mic_intro_title">Veja sua corda ao lado da do Banjen</string>
+  <string name="mic_intro_body">A linha contínua é o Banjen. A linha tracejada é a sua corda, ouvida pelo microfone. Gire a tarraxa até virarem uma só.</string>
+  <string name="mic_intro_headphones">Com fones funciona melhor.</string>
+  <string name="mic_intro_headphones_why">Sem eles, o tom e o microfone se revezam.</string>
+  <string name="mic_intro_permission">Em seguida, o telefone vai perguntar se o Banjen pode usar o microfone. Nada é gravado nem enviado. Você pode desligar a verificação quando quiser, na parte de baixo da tela.</string>
+  <string name="mic_turn_on">Ligar</string>
+  <string name="mic_not_now">Agora não</string>
+  <string name="mic_blocked_title">O Banjen não pode usar o microfone</string>
+  <string name="mic_blocked_body">Os tons continuam funcionando: você pode seguir afinando de ouvido. Para ver também a sua corda, abra as Configurações e ative o Microfone para o Banjen.</string>
+  <string name="mic_open_settings">Abrir Configurações</string>
+  <string name="mic_keep_by_ear">Continuar de ouvido</string>
+  <string name="mic_note_off">Desligado. O Banjen não está ouvindo.</string>
+  <string name="mic_note_on">Ligado. O Banjen está ouvindo.</string>
+  <string name="mic_note_blocked">Bloqueado nas configurações do telefone.</string>
 </resources>

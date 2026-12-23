@@ -1,114 +1,75 @@
 import AVFoundation
 import BanjenCore
 
-/// Captures microphone audio, feeds it to PitchDetector, and publishes PitchResult.
-/// Mirrors Android AudioCaptureEffect / AudioRecord loop.
+/// Reads the microphone while started and reports each buffer's pitch (-1 = no clear note) and level.
+/// Mirrors Android's MicCapture.
 @MainActor
 final class PitchCaptureEngine {
-    private let targetFrequency: Double
-    private let onResult: @MainActor (PitchResult) -> Void
-
-    private var captureTask: Task<Void, Never>?
     private let engine = AVAudioEngine()
-    private let detector = PitchDetector(sampleRate: 44100)
     private let bufferSize: AVAudioFrameCount = 4096
+    private let onReading: @MainActor (_ hz: Double, _ level: Double) -> Void
+    private var configurationObserver: NSObjectProtocol?
+    private var wanted = false
 
-    init(targetFrequency: Double, onResult: @escaping @MainActor (PitchResult) -> Void) {
-        self.targetFrequency = targetFrequency
-        self.onResult = onResult
+    init(onReading: @escaping @MainActor (_ hz: Double, _ level: Double) -> Void) {
+        self.onReading = onReading
     }
 
+    /// Call only once the microphone permission is granted and the audio session allows recording.
     func start() {
-        requestPermissionAndStart()
+        wanted = true
+        if configurationObserver == nil {
+            // Plugging headphones in or out stops the engine and can change the input's sample rate.
+            configurationObserver = NotificationCenter.default.addObserver(
+                forName: .AVAudioEngineConfigurationChange, object: engine, queue: .main
+            ) { [weak self] _ in
+                Task { @MainActor in self?.restart() }
+            }
+        }
+        guard !engine.isRunning else { return }
+        listen()
     }
 
     func stop() {
-        captureTask?.cancel()
-        captureTask = nil
-        if engine.isRunning { engine.stop() }
+        wanted = false
+        if let configurationObserver {
+            NotificationCenter.default.removeObserver(configurationObserver)
+            self.configurationObserver = nil
+        }
+        engine.stop()
         engine.inputNode.removeTap(onBus: 0)
     }
 
-    // MARK: - Private
-
-    private func requestPermissionAndStart() {
-        AVAudioApplication.requestRecordPermission { [weak self] granted in
-            guard granted, let self else { return }
-            Task { @MainActor in
-                self.startCapture()
-            }
-        }
+    private func restart() {
+        guard wanted else { return }
+        engine.stop()
+        listen()
     }
 
-    private func startCapture() {
-        let inputNode = engine.inputNode
-        let inputFormat = inputNode.inputFormat(forBus: 0)
-
-        // Use native input format; resample to mono 44100 for detector
-        let monoFormat = AVAudioFormat(
-            commonFormat: .pcmFormatFloat32,
-            sampleRate: 44100,
-            channels: 1,
-            interleaved: false
-        )
-
-        let targetFreq = self.targetFrequency
-
-        inputNode.installTap(onBus: 0, bufferSize: bufferSize, format: inputFormat) { [weak self] buffer, _ in
-            guard let self else { return }
-            let samples = self.extractSamples(buffer: buffer, monoFormat: monoFormat)
-            let detectedHz = self.detector.detectPitch(samples)
-            let result: PitchResult
-            if detectedHz > 0 {
-                let cents = self.detector.centsFromTarget(detected: detectedHz, target: targetFreq)
-                result = PitchResult(
-                    detectedHz: detectedHz,
-                    targetHz: targetFreq,
-                    centDeviation: cents,
-                    status: self.detector.classifyTuning(cents)
-                )
-            } else {
-                result = PitchResult(
-                    detectedHz: 0,
-                    targetHz: targetFreq,
-                    centDeviation: 0,
-                    status: .noSignal
-                )
-            }
-            let capturedResult = result
-            Task { @MainActor [weak self] in
-                self?.onResult(capturedResult)
-            }
-        }
-
+    private func listen() {
+        let input = engine.inputNode
+        input.removeTap(onBus: 0)
+        let format = input.outputFormat(forBus: 0)
+        guard format.sampleRate > 0, format.channelCount > 0 else { return }
+        installTap(on: input, format: format)
         do {
-            try AVAudioSession.sharedInstance().setCategory(.playAndRecord, options: [.defaultToSpeaker, .mixWithOthers])
-            try AVAudioSession.sharedInstance().setActive(true)
             try engine.start()
         } catch {
-            // Degrade gracefully — mic unavailable
-            engine.inputNode.removeTap(onBus: 0)
+            input.removeTap(onBus: 0)
         }
     }
 
-    private func extractSamples(buffer: AVAudioPCMBuffer, monoFormat: AVAudioFormat?) -> [Float] {
-        guard let channelData = buffer.floatChannelData else { return [] }
-        let frameCount = Int(buffer.frameLength)
-        let channelCount = Int(buffer.format.channelCount)
-        var mono = [Float](repeating: 0, count: frameCount)
-        // Average channels to mono
-        for frame in 0 ..< frameCount {
-            var sum: Float = 0
-            for ch in 0 ..< channelCount {
-                sum += channelData[ch][frame]
-            }
-            mono[frame] = sum / Float(max(1, channelCount))
+    // The tap runs on an audio thread, so its closure must not inherit this class's main actor.
+    private nonisolated func installTap(on input: AVAudioInputNode, format: AVAudioFormat) {
+        let detector = PitchDetector(sampleRate: Int(format.sampleRate))
+        let onReading = onReading
+        input.installTap(onBus: 0, bufferSize: bufferSize, format: format) { buffer, _ in
+            guard let samples = buffer.floatChannelData?[0], buffer.frameLength > 0 else { return }
+            // Later samples add latency, not accuracy.
+            let mono = Array(UnsafeBufferPointer(start: samples, count: min(4096, Int(buffer.frameLength))))
+            let hz = detector.detectPitch(mono)
+            let level = (mono.reduce(0.0) { $0 + Double($1 * $1) } / Double(mono.count)).squareRoot()
+            Task { @MainActor in onReading(hz, level) }
         }
-        return mono
-    }
-
-    deinit {
-        // Task cancel and engine stop must happen from owning context (MainActor)
-        // since stop() is @MainActor, callers must invoke stop() before deinit.
     }
 }

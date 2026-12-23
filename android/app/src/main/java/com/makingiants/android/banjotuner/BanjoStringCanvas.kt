@@ -27,9 +27,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
@@ -38,6 +37,7 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.onClick
@@ -163,8 +163,13 @@ fun BanjoStringCanvas(
     selectedString: Int,
     onStringSelected: (index: Int) -> Unit,
     modifier: Modifier = Modifier,
+    tuner: TunerController? = null,
+    micWords: MicWords? = null,
+    reducedMotion: Boolean = false,
 ) {
     val numStrings = notes.size
+    val micState = tuner?.state ?: MicCheckState()
+    val inTuneDescription = stringResource(R.string.mic_word_in_tune).replace('\n', ' ')
     val physics = remember(notes) { computeStringPhysics(notes) }
 
     val textMeasurer = rememberTextMeasurer()
@@ -313,7 +318,7 @@ fun BanjoStringCanvas(
                                     revealProgress.forEach { it.snapTo(1f) }
                                 }
                             }
-                            val hPad = 0f  // full edge-to-edge hit areas
+                            val hPad = 0f // full edge-to-edge hit areas
                             val availableWidth = size.width
                             val bandWidth = availableWidth / numStrings
                             val relX = offset.x - hPad
@@ -358,7 +363,7 @@ fun BanjoStringCanvas(
             val w = size.width
             val h = size.height
             val density = this.density
-            val hPad = 0f  // strings from both screen edges completely (no side padding)
+            val hPad = 0f // strings from both screen edges completely (no side padding)
             val barLeft = 0f
             val barWidth = w
 
@@ -403,14 +408,55 @@ fun BanjoStringCanvas(
             val upperLen = (gapTop - stringTop).coerceAtLeast(0f)
             val lowerLen = (stringBottom - gapBottom).coerceAtLeast(0f)
 
+            // Reading the frame counter redraws the canvas on every tick of the microphone check.
+            val check = tuner?.takeIf { it.frame >= 0 }?.check?.takeIf { it.enabled && !it.denied }
+            val live = check?.takeIf { it.selected in notes.indices }
+
+            fun column(i: Int) = StringColumn(bandWidth * (i + 0.5f), bandWidth, stringTop, gapTop, gapBottom, stringBottom)
+
+            val words =
+                if (live != null && micWords != null) {
+                    val wordsTop = labelY + 66.dp.toPx()
+                    layoutMicWords(textMeasurer, micWords, column(live.selected).centerX, wordsTop, h - MicStripHeight.toPx())
+                } else {
+                    null
+                }
+            if (live != null && live.moment >= 0) {
+                val matched = column(live.selected)
+                val matchedPalette = stringPalette[(live.selected + (5 - numStrings)) % 5]
+                drawMatchGlow(live, matched.centerX, glowColor(matchedPalette.idle, matchedPalette.active))
+                drawMatchEchoes(live, matched, matchedPalette.idle, words?.bounds?.inflate(6.dp.toPx()) ?: Rect.Zero)
+            }
+
             for (i in 0 until numStrings) {
-                val centerX = bandWidth * (i + 0.5f)  // edge-to-edge, no hPad offset
+                val centerX = bandWidth * (i + 0.5f) // edge-to-edge, no hPad offset
                 val paletteIdx = (i + (5 - numStrings)) % 5
                 val palette = stringPalette[paletteIdx]
                 val p = physics[i]
                 val vibAmp = vibrationAmplitudes[i].value
                 val colorFactor = colorFactors[i].value
-                val opacity = stringOpacities[i].value
+                val distance = live?.let { abs(i - it.selected) } ?: 0
+                val opacity = live?.let { asideAlpha(it, distance) } ?: stringOpacities[i].value
+                val sway = live?.let { sway(it, distance) } ?: 0f
+                val ordinal = stringOrdinal(numStrings - i)
+
+                if (live != null && i == live.selected) {
+                    drawMicPair(
+                        check = live,
+                        column = column(i),
+                        wordsBottom = words?.bounds?.bottom?.plus(8.dp.toPx()) ?: gapBottom,
+                        idle = palette.idle,
+                        active = palette.active,
+                        seconds = wavePhase,
+                        reducedMotion = reducedMotion,
+                    )
+                    drawMatchLabel(textMeasurer, live, notes[i].name, ordinal, centerX, labelY, palette.label)
+                    continue
+                }
+                val isDone = check != null && i in check.done
+                if (isDone) {
+                    drawDoneString(column(i), palette.idle, palette.active, palette.label, opacity, sway, aside = live != null)
+                }
 
                 // Lerp between idle and active colors
                 val stringColor = lerpColor(palette.idle, palette.active, colorFactor)
@@ -449,7 +495,7 @@ fun BanjoStringCanvas(
 
                 // Strings are full length to bottom (no container). Draw in two parts so the
                 // names can float on top in the gap (matches the example: long upper + short lower tails).
-                if (upperLen > 0f) {
+                if (upperLen > 0f && !isDone) {
                     // Layer 1: haze (upper)
                     drawStringPath(
                         centerX = centerX,
@@ -465,6 +511,7 @@ fun BanjoStringCanvas(
                         alpha = glowAlpha * 0.15f * effectiveAlpha,
                         strokeWidth = hazeWidth,
                         revealProgress = revealProgress[i].value,
+                        sway = sway,
                     )
                     // Layer 2: blur (upper)
                     drawStringPath(
@@ -481,6 +528,7 @@ fun BanjoStringCanvas(
                         alpha = glowAlpha * 0.40f * effectiveAlpha,
                         strokeWidth = blurWidth,
                         revealProgress = revealProgress[i].value,
+                        sway = sway,
                     )
 
                     // Layer 3: core (upper)
@@ -501,11 +549,12 @@ fun BanjoStringCanvas(
                         touchYNorm = touchYNorms[i],
                         attackProgress = attackProgress[i].value,
                         revealProgress = revealProgress[i].value,
+                        sway = sway,
                         isWound = p.isWound,
                     )
                 }
 
-                if (lowerLen > 0f) {
+                if (lowerLen > 0f && !isDone) {
                     // Layer 1: haze (lower tail)
                     drawStringPath(
                         centerX = centerX,
@@ -521,6 +570,7 @@ fun BanjoStringCanvas(
                         alpha = glowAlpha * 0.15f * effectiveAlpha,
                         strokeWidth = hazeWidth,
                         revealProgress = revealProgress[i].value,
+                        sway = sway,
                     )
                     // Layer 2: blur (lower)
                     drawStringPath(
@@ -537,6 +587,7 @@ fun BanjoStringCanvas(
                         alpha = glowAlpha * 0.40f * effectiveAlpha,
                         strokeWidth = blurWidth,
                         revealProgress = revealProgress[i].value,
+                        sway = sway,
                     )
 
                     // Layer 3: core (lower)
@@ -557,14 +608,15 @@ fun BanjoStringCanvas(
                         touchYNorm = touchYNorms[i],
                         attackProgress = attackProgress[i].value,
                         revealProgress = revealProgress[i].value,
+                        sway = sway,
                         isWound = p.isWound,
                     )
                 }
 
                 // --- Labels floating on top of the strings (no dedicated container area) ---
                 val labelColor = palette.label
-                val labelAlpha = (if (isActive) 1f else effectiveAlpha * 0.85f) * revealProgress[i].value
-                val ordinal = stringOrdinal(numStrings - i)
+                val restingAlpha = if (isDone) maxOf(opacity, 0.7f) else effectiveAlpha * 0.85f
+                val labelAlpha = (if (isActive) 1f else restingAlpha) * revealProgress[i].value
 
                 drawStringLabel(
                     textMeasurer = textMeasurer,
@@ -578,6 +630,7 @@ fun BanjoStringCanvas(
                     fontScale = colorFactor,
                 )
             }
+            words?.draw(this, live?.moment ?: -1.0)
         }
 
         // A11y overlay: one focusable semantic node per string band.
@@ -587,7 +640,7 @@ fun BanjoStringCanvas(
             modifier =
                 Modifier
                     .fillMaxSize()
-                    .padding(horizontal = 0.dp),  // match edge-to-edge strings
+                    .padding(horizontal = 0.dp), // match edge-to-edge strings
         ) {
             for (i in 0 until numStrings) {
                 val ordinalNum = numStrings - i
@@ -606,7 +659,11 @@ fun BanjoStringCanvas(
                                 role = Role.Button
                                 contentDescription = descriptionText
                                 selected = isSelected
-                                if (isSelected) stateDescription = "Playing"
+                                if (i in micState.done && (!isSelected || micState.phase == MicCheckPhase.IN_TUNE)) {
+                                    stateDescription = inTuneDescription
+                                } else if (isSelected) {
+                                    stateDescription = "Playing"
+                                }
                                 onClick(label = clickLabel) {
                                     onStringSelected(if (isSelected) -1 else i)
                                     true
@@ -636,6 +693,7 @@ private fun DrawScope.drawStringPath(
     attackProgress: Float = 1.0f,
     revealProgress: Float = 1.0f,
     isWound: Boolean = false,
+    sway: Float = 0f,
 ) {
     if (alpha <= 0.001f) return
 
@@ -686,7 +744,7 @@ private fun DrawScope.drawStringPath(
                     2.0 * PI * yNorm + shimmerPhase.toDouble(),
                 ).toFloat()
 
-        val x = centerX + vibrationOffset + microTexture + shimmerOffset
+        val x = centerX + vibrationOffset + microTexture + shimmerOffset + sway * symmetricEnv
 
         if (s == 0) {
             path.moveTo(x, y)
