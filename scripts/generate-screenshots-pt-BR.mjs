@@ -1,5 +1,5 @@
 import puppeteer from 'puppeteer';
-import { mkdirSync } from 'fs';
+import { mkdirSync, readFileSync } from 'fs';
 import { resolve, dirname } from 'path';
 import { fileURLToPath } from 'url';
 
@@ -11,8 +11,8 @@ const PHONE_H = 1920;
 const FEATURE_W = 1024;
 const FEATURE_H = 500;
 
-const screenshotsDir = resolve(root, 'fastlane/metadata/android/pt-BR/images/phoneScreenshots');
-const featureDir = resolve(root, 'fastlane/metadata/android/pt-BR/images/featureGraphic');
+const screenshotsDir = resolve(root, 'android/fastlane/metadata/android/pt-BR/images/phoneScreenshots');
+const featureDir = resolve(root, 'android/fastlane/metadata/android/pt-BR/images/featureGraphic');
 mkdirSync(screenshotsDir, { recursive: true });
 mkdirSync(featureDir, { recursive: true });
 
@@ -151,7 +151,7 @@ body {
 <body>
   <div class="text-block">
     <div class="primary">Afinador de<br>Cavaquinho e Banjo</div>
-    <div class="secondary">Afine de ouvido. Sem microfone. Sempre.</div>
+    <div class="secondary">Afine de ouvido. Microfone opcional.</div>
     <div class="tertiary">100% offline &nbsp;&middot;&nbsp; Gr&aacute;tis &nbsp;&middot;&nbsp; DGBD &mdash; R&eacute;-Sol-Si-R&eacute;</div>
   </div>
   <div class="instrument">${cavaquinhoSvg}</div>
@@ -279,17 +279,9 @@ body {
   </div>
 </body></html>`;
 
-// ── ss03 Sem Microfone ────────────────────────────────────────────────────────
-const micOffSvg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="200" height="200">
-  <rect x="80" y="30" width="40" height="80" rx="20" fill="none" stroke="white" stroke-width="6"/>
-  <path d="M60 110 Q60 155 100 155 Q140 155 140 110" fill="none" stroke="white" stroke-width="6" stroke-linecap="round"/>
-  <line x1="100" y1="155" x2="100" y2="175" stroke="white" stroke-width="6" stroke-linecap="round"/>
-  <line x1="75" y1="175" x2="125" y2="175" stroke="white" stroke-width="6" stroke-linecap="round"/>
-  <line x1="30" y1="30" x2="170" y2="170" stroke="#E53935" stroke-width="10" stroke-linecap="round"/>
-  <line x1="170" y1="30" x2="30" y2="170" stroke="#E53935" stroke-width="10" stroke-linecap="round"/>
-</svg>`;
-
-const appUiSs03 = appUiSvg(480, 860, 0);
+// ── ss03 Microfone opcional ───────────────────────────────────────────────────
+// Real app capture (Android, pt-BR), without the status bar.
+const micCheckShot = readFileSync(resolve(__dirname, 'assets/mic-check-afinada-pt-BR.png')).toString('base64');
 
 const ss03 = `<!DOCTYPE html>
 <html><head>
@@ -302,21 +294,19 @@ body {
   display: flex; flex-direction: column; align-items: center; overflow: hidden;
 }
 .top-block { margin-top: 120px; display: flex; flex-direction: column; align-items: center; }
-.mic-icon { margin-bottom: 36px; }
 .primary { font-size: 90px; font-weight: 900; color: #fff; text-align: center; line-height: 1.05; letter-spacing: 1px; }
 .secondary { font-size: 46px; font-weight: 500; color: rgba(255,255,255,0.85); text-align: center; line-height: 1.3; margin-top: 24px; padding: 0 80px; }
 .secondary em { color: #F5C842; font-style: normal; font-weight: 700; }
-.app-wrap { margin-top: 80px; width: 480px; height: 860px; border-radius: 28px; overflow: hidden; box-shadow: 0 40px 80px rgba(0,0,0,0.7); }
+.app-wrap { margin-top: 72px; width: 632px; height: 1290px; border-radius: 36px; overflow: hidden; box-shadow: 0 40px 80px rgba(0,0,0,0.7); }
 .app-wrap img { width: 100%; height: 100%; }
 </style></head>
 <body>
   <div class="top-block">
-    <div class="mic-icon">${micOffSvg}</div>
-    <div class="primary">Sem microfone.</div>
-    <div class="secondary">Funciona no meio <em>da roda</em>.</div>
+    <div class="primary">Microfone<br>opcional.</div>
+    <div class="secondary">Na roda, afine <em>de ouvido</em>.</div>
   </div>
   <div class="app-wrap">
-    <img src="${svgDataUri(appUiSs03)}" alt="app">
+    <img src="data:image/png;base64,${micCheckShot}" alt="app">
   </div>
 </body></html>`;
 
@@ -537,7 +527,7 @@ const assets = [
   { name: 'feature-graphic-pt-BR.png', html: featureGraphic, w: FEATURE_W, h: FEATURE_H, dir: featureDir },
   { name: 'ss01-hero-pt-BR.png',          html: ss01, w: PHONE_W, h: PHONE_H, dir: screenshotsDir },
   { name: 'ss02-equivalence-pt-BR.png',   html: ss02, w: PHONE_W, h: PHONE_H, dir: screenshotsDir },
-  { name: 'ss03-sem-microfone-pt-BR.png', html: ss03, w: PHONE_W, h: PHONE_H, dir: screenshotsDir },
+  { name: 'ss03-microfone-opcional-pt-BR.png', html: ss03, w: PHONE_W, h: PHONE_H, dir: screenshotsDir },
   { name: 'ss04-roda-pt-BR.png',          html: ss04, w: PHONE_W, h: PHONE_H, dir: screenshotsDir },
   { name: 'ss05-offline-pt-BR.png',       html: ss05, w: PHONE_W, h: PHONE_H, dir: screenshotsDir },
   { name: 'ss06-simplicity-pt-BR.png',    html: ss06, w: PHONE_W, h: PHONE_H, dir: screenshotsDir },

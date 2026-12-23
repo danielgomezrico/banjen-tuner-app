@@ -1,10 +1,10 @@
-Você toca cavaquinho ou banjo e precisa afinar antes da roda? O Banjen é um afinador de cavaquinho e banjo direto ao ponto — toque o botão, ouça o som real da corda e afine de ouvido, como os mestres do pagode.
+Você toca cavaquinho ou banjo e precisa afinar antes da roda? O Banjen é um afinador de cavaquinho e banjo direto ao ponto — toque o botão, ouça o tom da corda e afine de ouvido, como os mestres do pagode.
 
-Sem microfone. Sem internet. Sem cadastro. É só abrir e afinar.
+Microfone opcional. Sem internet. Sem cadastro. É só abrir e afinar.
 
 COMO FUNCIONA
 
-Como afinar o cavaquinho: toque o botão, ouça o tom e ajuste a tarraxa. O Banjen toca sons reais das 4 cordas na afinação DGBD — Ré-Sol-Si-Ré, a mesma do cavaquinho. Nada de microfone, nada de agulha tremendo na tela: você ouve o tom de referência e ajusta o instrumento até o som combinar. Em vez de depender do microfone do celular (que não funciona no barulho da roda, no boteco, no ensaio), o Banjen toca a nota certa pra você.
+Como afinar o cavaquinho: toque o botão, ouça o tom e ajuste a tarraxa. O Banjen toca o tom das 4 cordas na afinação DGBD — Ré-Sol-Si-Ré, a mesma do cavaquinho. Nada de agulha tremendo na tela: você ouve o tom de referência e ajusta até o som combinar. Quer conferir? Ligue o microfone e veja a sua corda e a do Banjen virarem uma só quando afinar.
 
 É exatamente assim que os músicos da tradição sempre fizeram: de ouvido. Seja com o cavaquinho, seja com o cavaco na roda de pagode, seja com o banjo de 4 cordas no samba — o método é o mesmo.
 
@@ -15,7 +15,7 @@ PRA QUEM É O BANJEN?
 • Você que toca cavaquinho no samba, pagode ou choro
 • Você que toca banjo de 4 cordas e quer afinar de ouvido
 • Você que começa agora e quer aprender a afinação Ré-Sol-Si-Ré na prática
-• Você que toca em lugares barulhentos e precisa de um afinador sem microfone
+• Você que toca em lugares barulhentos e quer afinar sem microfone, só de ouvido
 • Você que precisa afinar rápido antes da roda — sem complicação
 • Você que toca o cavaco no choro e precisa afinar rápido antes de entrar
 
@@ -25,17 +25,18 @@ AFINE DE OUVIDO — COMO OS MESTRES
 
 Na tradição do samba, do pagode e do choro, essa sempre foi uma habilidade que os mestres valorizaram. Não é fraqueza usar uma ferramenta — é sabedoria ter a referência certa na mão.
 
-O Banjen segue essa tradição: toca o som real de cada corda pra você ouvir e comparar. Com o tempo, seu ouvido vai ficando cada vez melhor. Dar uma afinada rápida antes de tocar vira um ritual, não uma dificuldade.
+O Banjen segue essa tradição: toca o tom de cada corda pra você ouvir e comparar. Com o tempo, seu ouvido vai ficando cada vez melhor. Dar uma afinada rápida antes de tocar vira um ritual, não uma dificuldade.
 
-E funciona no barulho da roda — porque não usa microfone. Você ouve, você afina, você toca.
+E no barulho da roda, use fones e afine de ouvido: não precisa do microfone. Você ouve, você afina, você toca.
 
 O QUE VOCÊ ENCONTRA NO BANJEN
 
 O Banjen é o afinador de cavaquinho que funciona de verdade:
 
-• Sem microfone — funciona no barulho do boteco, do ensaio, em qualquer lugar
+• Afinação de ouvido — no boteco, no ensaio, em qualquer lugar
+• Microfone opcional — vem desligado; ligue pra ver quando a corda afinou. Melhor com fones. O áudio não é gravado nem enviado
 • Afinação DGBD (Ré-Sol-Si-Ré) — a mesma do cavaquinho, do banjo de 4 cordas
-• Sons gravados das cordas reais para cada corda (não é bipe, é o som do instrumento)
+• Um tom limpo e contínuo para cada corda
 • Funciona offline — sem WiFi, sem dados, sem sinal necessário
 • Interface simples com botões grandes e claros
 • Afinador gratuito — sem cadastro, sem assinatura
@@ -57,4 +58,4 @@ Chega na roda afinado. O resto é samba.
 
 Baixe agora — gratuito, sem cadastro, funciona offline.
 
-Funciona pra cavaquinho padrão (Ré-Sol-Si-Ré), pra banjo de 4 cordas brasileiro, e pra quem quer aprender a afinar de ouvido do zero. Sem internet, sem microfone, sem precisar de silêncio — afinador de cavaco que funciona no barulho do boteco, do ensaio de pagode, do choro ou do samba no quintal — online ou offline. Pra cavaquistas, sambistas, chorões e todo mundo que chega na roda e quer simplesmente tocar.
+Funciona pra cavaquinho padrão (Ré-Sol-Si-Ré), pra banjo de 4 cordas brasileiro, e pra quem quer aprender a afinar de ouvido do zero. Afinador de cavaco pra levar pro boteco, pro ensaio de pagode, pro choro ou pro samba no quintal — online ou offline. Pra cavaquistas, sambistas, chorões e todo mundo que chega na roda e quer simplesmente tocar.
