@@ -29,7 +29,3 @@ public let SECONDS_PER_STRING: Int = 5
 public func clampVolume(_ v: Float) -> Float {
     return min(1.0, max(0.0, v))
 }
-
-public func autoAdvanceNextIndex(_ current: Int) -> Int? {
-    return current < 3 ? current + 1 : nil
-}

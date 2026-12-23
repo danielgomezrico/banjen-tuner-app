@@ -178,6 +178,9 @@ private func nowRef() -> Double { Date().timeIntervalSinceReferenceDate }
 struct BanjoStringCanvas: View {
     let notes: [Note]
     let selectedString: Int
+    let tuner: TunerController?
+    /// The canvas bleeds under the home indicator; the strip above it does not.
+    let bottomInset: CGFloat
     let onStringSelected: (Int) -> Void
 
     @State private var anims: [StringAnim]
@@ -190,7 +193,14 @@ struct BanjoStringCanvas: View {
     // Real view size captured by GeometryReader; used in tap band computation
     @State private var viewSize: CGSize = .zero
 
-    init(notes: [Note], selectedString: Int, onStringSelected: @escaping (Int) -> Void) {
+    @Environment(\.accessibilityReduceMotion) private var reducedMotion
+
+    init(
+        notes: [Note], selectedString: Int, tuner: TunerController? = nil, bottomInset: CGFloat = 0,
+        onStringSelected: @escaping (Int) -> Void
+    ) {
+        self.tuner = tuner
+        self.bottomInset = bottomInset
         self.notes = notes
         self.selectedString = selectedString
         self.onStringSelected = onStringSelected
@@ -379,6 +389,34 @@ struct BanjoStringCanvas: View {
 
         let bandWidth = w / CGFloat(n)
 
+        let listening = tuner.map(\.check).flatMap { $0.enabled && !$0.denied ? $0 : nil }
+        let painter = listening.map { MicCheckPainter(check: $0, reducedMotion: reducedMotion) }
+        let live = notes.indices.contains(listening?.selected ?? -1) ? painter : nil
+
+        func column(_ i: Int) -> StringColumn {
+            StringColumn(
+                centerX: bandWidth * (CGFloat(i) + 0.5), bandWidth: bandWidth,
+                top: stringTop, gapTop: gapTop, gapBottom: gapBottom, bottom: stringBottom
+            )
+        }
+
+        var words: MicWordsLayout?
+        if let live, let tuner, let text = micWords(tuner.state) {
+            words = MicWordsLayout(
+                text, ctx: ctx, size: size, centerX: column(live.check.selected).centerX,
+                top: labelY + 66, bottom: h - bottomInset - micStripHeight
+            )
+        }
+        if let live, live.check.moment >= 0 {
+            let matched = column(live.check.selected)
+            let palette = stringPalette[(live.check.selected + (5 - n)) % 5]
+            live.drawGlow(ctx, size: size, centerX: matched.centerX, color: lerpColor(palette.idle, palette.active, 0.6))
+            live.drawEchoes(
+                ctx, size: size, column: matched, color: palette.idle,
+                avoid: words?.bounds.insetBy(dx: -6, dy: -6) ?? .zero
+            )
+        }
+
         for i in 0..<n {
             let anim = anims[i]
             let p = physics[i]
@@ -389,7 +427,26 @@ struct BanjoStringCanvas: View {
 
             let vibrationAmp = anim.vibration.value(at: now)
             let colorFactor = anim.color.value(at: now)
-            let opacityFactor = anim.opacity.value(at: now)
+            let distance = live.map { abs(i - $0.check.selected) } ?? 0
+            let opacityFactor = live?.asideAlpha(distance: distance) ?? anim.opacity.value(at: now)
+            let sway = live?.sway(distance: distance) ?? 0
+            let ordinal = stringOrdinal(n - i)
+
+            if let live, i == live.check.selected {
+                live.drawPair(
+                    ctx, column: column(i), wordsBottom: words.map { $0.bounds.maxY + 8 } ?? gapBottom,
+                    idle: palette.idle, active: palette.active, seconds: now.truncatingRemainder(dividingBy: 3600)
+                )
+                live.drawLabel(ctx, note: notes[i].name, ordinal: ordinal, centerX: centerX, y: labelY, color: palette.label)
+                continue
+            }
+            let isDone = painter?.check.done.contains(i) ?? false
+            if isDone {
+                painter?.drawDone(
+                    ctx, column: column(i), idle: palette.idle, active: palette.active, ink: palette.label,
+                    alpha: opacityFactor, sway: sway, aside: live != nil
+                )
+            }
             let sharpness = anim.sharpness.value(at: now)
             let attack = anim.attack.value(at: now)
             let reveal = anim.reveal.value(at: now)
@@ -416,54 +473,55 @@ struct BanjoStringCanvas: View {
             let hazeWidth = coreWidth * (isActive ? hazeWidthRatio : 1.5)
 
             // Upper segment: haze, blur, core
-            if upperLen > 0.0 {
+            if upperLen > 0.0 && !isDone {
                 drawStringPath(ctx: &ctx, centerX: centerX, stringTop: stringTop, stringLength: upperLen,
                                amplitude: maxAmpPx, shimmerAmp: isActive ? 0 : shimmerAmpPx, shimmerPhase: shimmerPhase,
                                wavePhase: now, wavePeaks: p.vibWavePeaks, waveFreqHz: p.vibFreqHz,
                                color: glowColor, alpha: glowAlpha * 0.15 * effectiveAlpha, strokeWidth: hazeWidth,
-                               revealProgress: CGFloat(reveal))
+                               revealProgress: CGFloat(reveal), sway: sway)
                 drawStringPath(ctx: &ctx, centerX: centerX, stringTop: stringTop, stringLength: upperLen,
                                amplitude: maxAmpPx, shimmerAmp: isActive ? 0 : shimmerAmpPx, shimmerPhase: shimmerPhase,
                                wavePhase: now, wavePeaks: p.vibWavePeaks, waveFreqHz: p.vibFreqHz,
                                color: glowColor, alpha: glowAlpha * 0.40 * effectiveAlpha, strokeWidth: blurWidth,
-                               revealProgress: CGFloat(reveal))
+                               revealProgress: CGFloat(reveal), sway: sway)
                 drawStringPath(ctx: &ctx, centerX: centerX, stringTop: stringTop, stringLength: upperLen,
                                amplitude: maxAmpPx, shimmerAmp: isActive ? 0 : shimmerAmpPx, shimmerPhase: shimmerPhase,
                                wavePhase: now, wavePeaks: p.vibWavePeaks, waveFreqHz: p.vibFreqHz,
                                color: stringColor, alpha: effectiveAlpha, strokeWidth: coreWidth,
                                sharpness: sharpness, touchYNorm: anim.touchYNorm, attackProgress: attack,
-                               revealProgress: CGFloat(reveal), isWound: p.isWound)
+                               revealProgress: CGFloat(reveal), isWound: p.isWound, sway: sway)
             }
 
             // Lower tail: haze, blur, core
-            if lowerLen > 0.0 {
+            if lowerLen > 0.0 && !isDone {
                 drawStringPath(ctx: &ctx, centerX: centerX, stringTop: gapBottom, stringLength: lowerLen,
                                amplitude: maxAmpPx, shimmerAmp: isActive ? 0 : shimmerAmpPx, shimmerPhase: shimmerPhase,
                                wavePhase: now, wavePeaks: p.vibWavePeaks, waveFreqHz: p.vibFreqHz,
                                color: glowColor, alpha: glowAlpha * 0.15 * effectiveAlpha, strokeWidth: hazeWidth,
-                               revealProgress: CGFloat(reveal))
+                               revealProgress: CGFloat(reveal), sway: sway)
                 drawStringPath(ctx: &ctx, centerX: centerX, stringTop: gapBottom, stringLength: lowerLen,
                                amplitude: maxAmpPx, shimmerAmp: isActive ? 0 : shimmerAmpPx, shimmerPhase: shimmerPhase,
                                wavePhase: now, wavePeaks: p.vibWavePeaks, waveFreqHz: p.vibFreqHz,
                                color: glowColor, alpha: glowAlpha * 0.40 * effectiveAlpha, strokeWidth: blurWidth,
-                               revealProgress: CGFloat(reveal))
+                               revealProgress: CGFloat(reveal), sway: sway)
                 drawStringPath(ctx: &ctx, centerX: centerX, stringTop: gapBottom, stringLength: lowerLen,
                                amplitude: maxAmpPx, shimmerAmp: isActive ? 0 : shimmerAmpPx, shimmerPhase: shimmerPhase,
                                wavePhase: now, wavePeaks: p.vibWavePeaks, waveFreqHz: p.vibFreqHz,
                                color: stringColor, alpha: effectiveAlpha, strokeWidth: coreWidth,
                                sharpness: sharpness, touchYNorm: anim.touchYNorm, attackProgress: attack,
-                               revealProgress: CGFloat(reveal), isWound: p.isWound)
+                               revealProgress: CGFloat(reveal), isWound: p.isWound, sway: sway)
             }
 
             // --- Label (floating on strings, ª style to match target) ---
             let labelColor = palette.label
-            let labelAlpha = (isActive ? 1.0 : Double(effectiveAlpha) * 0.85) * reveal
-            let ordinal = stringOrdinal(n - i)
+            let restingAlpha = isDone ? max(opacityFactor, 0.7) : Double(effectiveAlpha) * 0.85
+            let labelAlpha = (isActive ? 1.0 : restingAlpha) * reveal
 
             drawStringLabel(ctx: &ctx, primary: notes[i].name, secondary: ordinal,
                             centerX: centerX, primaryY: labelY, color: labelColor,
                             alpha: CGFloat(labelAlpha), colorFactor: CGFloat(colorFactor))
         }
+        words?.draw(ctx, moment: live?.check.moment ?? -1)
     }
 
     // MARK: - String path drawing
@@ -486,7 +544,8 @@ struct BanjoStringCanvas: View {
         touchYNorm: Double = 0.5,
         attackProgress: Double = 1.0,
         revealProgress: CGFloat = 1.0,
-        isWound: Bool = false
+        isWound: Bool = false,
+        sway: CGFloat = 0
     ) {
         guard alpha > 0.001, revealProgress > 0 else { return }
 
@@ -525,7 +584,7 @@ struct BanjoStringCanvas: View {
             // Idle shimmer
             let shimmerOffset: CGFloat = shimmerAmp * CGFloat(envelope) * CGFloat(sin(2 * .pi * yNorm + shimmerPhase))
 
-            let x = centerX + vibOffset + microTexture + shimmerOffset
+            let x = centerX + vibOffset + microTexture + shimmerOffset + sway * CGFloat(symEnv)
 
             if s == 0 {
                 path.move(to: CGPoint(x: x, y: y))
@@ -580,6 +639,15 @@ struct BanjoStringCanvas: View {
 
     // MARK: - Accessibility overlay
 
+    private var inTuneText: String {
+        String(localized: "mic_word_in_tune").replacingOccurrences(of: "\n", with: " ")
+    }
+
+    private func isInTune(_ i: Int) -> Bool {
+        guard let state = tuner?.state, state.done.contains(i) else { return false }
+        return i != selectedString || state.phase == .inTune
+    }
+
     @ViewBuilder
     private var accessibilityOverlay: some View {
         HStack(spacing: 0) {
@@ -597,6 +665,7 @@ struct BanjoStringCanvas: View {
                     .accessibilityLabel(description)
                     .accessibilityAddTraits(.isButton)
                     .accessibilityAddTraits(isSelected ? .isSelected : [])
+                    .accessibilityValue(isInTune(i) ? inTuneText : "")
                     .accessibilityAction(named: clickLabel) {
                         onStringSelected(isSelected ? -1 : i)
                     }

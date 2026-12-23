@@ -13,4 +13,45 @@
   <string name="no_signal">Play your string&#x2026;</string>
   <string name="share_tuning">Share tuning</string>
   <string name="settings_label">Settings</string>
+
+  <!-- Mic check -->
+  <string name="mic_check">Mic check</string>
+  <string name="mic_is_off">Mic is off</string>
+  <string name="mic_turn_off">Turn off</string>
+  <string name="mic_turn_off_label">Turn off mic check</string>
+  <string name="mic_word_tighten">Tighten</string>
+  <string name="mic_word_loosen">Loosen</string>
+  <string name="mic_word_a_little">just a little</string>
+  <string name="mic_word_hold">Hold it\nthere</string>
+  <string name="mic_word_in_tune">In\ntune</string>
+  <string name="mic_word_all_in_tune">All in\ntune</string>
+  <string name="mic_word_play">Play\nyour\nstring…</string>
+  <string name="mic_word_noisy">No clear\nnote</string>
+  <string name="mic_word_noisy_sub">Too noisy,\npluck again</string>
+  <string name="mic_word_tone">Wait for\nthe tone\nto stop</string>
+  <string name="mic_word_tone_sub">Then play\nyour string</string>
+  <string name="mic_status_listening">Listening</string>
+  <string name="mic_status_idle">Listening. Tap a string</string>
+  <string name="mic_status_speaker">No headphones: tone and mic take turns</string>
+  <string name="mic_status_noisy">Too noisy to hear</string>
+  <string name="mic_status_blocked">Microphone is blocked</string>
+  <string name="mic_fix">How to fix</string>
+  <string name="mic_hz_target">Target %1$s Hz</string>
+  <string name="mic_hz_heard">%1$s Hz, target %2$s</string>
+  <string name="mic_said_in_tune">%1$s is in tune</string>
+  <string name="mic_said_all_in_tune">All strings are in tune</string>
+  <string name="mic_intro_title">See your string beside Banjen’s</string>
+  <string name="mic_intro_body">The solid line is Banjen. The dashed line is your string, heard through the microphone. Turn the peg until they become one.</string>
+  <string name="mic_intro_headphones">Headphones work best.</string>
+  <string name="mic_intro_headphones_why">Without them, the tone and the microphone take turns.</string>
+  <string name="mic_intro_permission">Next, your phone will ask to let Banjen use the microphone. Nothing is recorded or sent. You can turn the mic check off any time at the bottom of the screen.</string>
+  <string name="mic_turn_on">Turn on mic check</string>
+  <string name="mic_not_now">Not now</string>
+  <string name="mic_blocked_title">Banjen can’t use the microphone</string>
+  <string name="mic_blocked_body">The tones still work, so you can keep tuning by ear. To see your string as well, open Settings and turn on Microphone for Banjen.</string>
+  <string name="mic_open_settings">Open Settings</string>
+  <string name="mic_keep_by_ear">Keep tuning by ear</string>
+  <string name="mic_note_off">Off. Banjen is not listening.</string>
+  <string name="mic_note_on">On. Banjen is listening.</string>
+  <string name="mic_note_blocked">Blocked in your phone settings.</string>
 </resources>

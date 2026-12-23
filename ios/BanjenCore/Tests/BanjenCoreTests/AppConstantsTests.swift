@@ -55,20 +55,6 @@ struct AppConstantsTests {
         #expect(abs(ratio - 432.0 / 440.0) < 0.0001)
     }
 
-    // MARK: autoAdvanceNextIndex
-
-    @Test func autoAdvanceNextIndex_0_returns1() {
-        #expect(autoAdvanceNextIndex(0) == 1)
-    }
-
-    @Test func autoAdvanceNextIndex_2_returns3() {
-        #expect(autoAdvanceNextIndex(2) == 3)
-    }
-
-    @Test func autoAdvanceNextIndex_3_returnsNil() {
-        #expect(autoAdvanceNextIndex(3) == nil)
-    }
-
     // MARK: clampVolume
 
     @Test func clampVolume_midRange_unchanged() {

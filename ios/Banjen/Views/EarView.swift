@@ -4,8 +4,10 @@ import BanjenCore
 struct EarView: View {
     @State private var viewModel = EarViewModel()
     @State private var showSettings = false
-    @State private var pitchCaptureEngine: PitchCaptureEngine?
+    @State private var bottomInset: CGFloat = 0
     @Environment(\.scenePhase) private var scenePhase
+
+    private var mic: MicCheckState { viewModel.tuner.state }
 
     var body: some View {
         // Full-screen ZStack (mirrors Android's Box.fillMaxSize): the canvas bleeds to
@@ -18,14 +20,10 @@ struct EarView: View {
             BanjoStringCanvas(
                 notes: viewModel.currentTuning.notes,
                 selectedString: viewModel.selectedStringIndex,
+                tuner: viewModel.tuner,
+                bottomInset: bottomInset,
                 onStringSelected: { index in
                     guard !viewModel.sessionModeActive else { return }
-                    if viewModel.pitchCheckMode {
-                        viewModel.pitchCheckMode = false
-                        viewModel.pitchResult = nil
-                        pitchCaptureEngine?.stop()
-                        pitchCaptureEngine = nil
-                    }
                     viewModel.selectString(index)
                 }
             )
@@ -45,15 +43,32 @@ struct EarView: View {
 
                 Spacer()
 
-                if viewModel.isVolumeLow {
+                // The warning must never cover the match.
+                if viewModel.isVolumeLow && (!mic.listening || mic.phase == .tone) {
                     VolumeLowBanner()
-                        .padding(.bottom, 12)
+                        .padding(.bottom, mic.enabled ? micStripHeight + 12 : 12)
+                }
+            }
+
+            VStack(spacing: 0) {
+                Spacer()
+                if mic.enabled {
+                    MicCheckStrip(
+                        state: mic,
+                        noteName: viewModel.currentTuning.notes[safe: mic.selected]?.name ?? "",
+                        onTurnOff: { viewModel.turnOffMicCheck() },
+                        onFix: { viewModel.showMicBlocked = true }
+                    )
+                } else {
+                    // Sits above the banner's place whether or not the banner shows, so it never moves.
+                    MicCheckLink(justTurnedOff: viewModel.micJustTurnedOff) { viewModel.askForMicCheck() }
+                        .padding(.bottom, 62)
                 }
             }
 
             // Ad banner floats over the canvas bottom, only when idle (Android parity:
             // aligned bottom-center, 8pt above the safe area — never a layout-shifting slot).
-            if viewModel.selectedStringIndex == -1 {
+            if viewModel.selectedStringIndex == -1 && !mic.enabled {
                 VStack {
                     Spacer()
                     AdBannerView()
@@ -62,29 +77,23 @@ struct EarView: View {
                 }
             }
         }
+        .onGeometryChange(for: CGFloat.self) { $0.safeAreaInsets.bottom } action: { bottomInset = $0 }
         .sheet(isPresented: $showSettings) {
             SettingsSheet(viewModel: viewModel)
-                .presentationDetents([.medium])
+                .presentationDetents([.medium, .large])
+        }
+        .sheet(isPresented: $viewModel.showMicIntro) {
+            MicIntroSheet(onTurnOn: { viewModel.requestMic() })
+        }
+        .sheet(isPresented: $viewModel.showMicBlocked) {
+            MicBlockedSheet()
         }
         .onChange(of: scenePhase) { _, newPhase in
-            if newPhase == .background || newPhase == .inactive {
-                viewModel.onBackground()
-                pitchCaptureEngine?.stop()
-                pitchCaptureEngine = nil
-            }
-        }
-        .onChange(of: viewModel.pitchCheckMode) { _, active in
-            if active && viewModel.selectedStringIndex >= 0 {
-                let freq = viewModel.currentTuning.notes[safe: viewModel.selectedStringIndex]?.frequency ?? 0
-                let engine = PitchCaptureEngine(targetFrequency: Double(freq)) { [weak viewModel] result in
-                    viewModel?.pitchResult = result
-                }
-                pitchCaptureEngine = engine
-                engine.start()
-            } else {
-                pitchCaptureEngine?.stop()
-                pitchCaptureEngine = nil
-                viewModel.pitchResult = nil
+            // The system's microphone question makes the app inactive, not backgrounded: keep the string then.
+            switch newPhase {
+            case .background: viewModel.onBackground()
+            case .active: viewModel.onForeground()
+            default: break
             }
         }
         .onOpenURL { url in

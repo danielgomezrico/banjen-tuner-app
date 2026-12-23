@@ -3,7 +3,6 @@ package com.makingiants.android.banjotuner
 import org.junit.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
-import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class SessionModeTest {
@@ -30,26 +29,6 @@ class SessionModeTest {
     @Test
     fun `clampVolume mid-range preserves value`() {
         assertEquals(0.3f, clampVolume(0.3f))
-    }
-
-    @Test
-    fun `autoAdvanceNextIndex from 0 returns 1`() {
-        assertEquals(1, autoAdvanceNextIndex(0))
-    }
-
-    @Test
-    fun `autoAdvanceNextIndex from 1 returns 2`() {
-        assertEquals(2, autoAdvanceNextIndex(1))
-    }
-
-    @Test
-    fun `autoAdvanceNextIndex from 2 returns 3`() {
-        assertEquals(3, autoAdvanceNextIndex(2))
-    }
-
-    @Test
-    fun `autoAdvanceNextIndex from 3 returns null`() {
-        assertNull(autoAdvanceNextIndex(3))
     }
 
     @Test

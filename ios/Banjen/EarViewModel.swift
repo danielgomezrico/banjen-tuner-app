@@ -11,18 +11,20 @@ final class EarViewModel {
     private(set) var referencePitch: Int
 
     // MARK: - Runtime state
-    var selectedStringIndex: Int = -1
+    var selectedStringIndex: Int { tuner.state.selected }
     var sessionModeActive: Bool = false
     var isVolumeLow: Bool = false
-    var pitchCheckMode: Bool = false
-    var pitchResult: PitchResult? = nil
+    var showMicIntro = false
+    var showMicBlocked = false
+    private(set) var micJustTurnedOff = false
 
     // MARK: - Computed
     var currentInstrument: Instrument { ALL_INSTRUMENTS[instrumentIndex] }
     var currentTuning: Tuning { currentInstrument.tunings[tuningIndex] }
 
     // MARK: - Dependencies
-    let toneGenerator = ToneGenerator()
+    let tuner = TunerController()
+    private var routeTask: Task<Void, Never>?
     private var sessionTask: Task<Void, Never>?
     private let prefs: UserDefaults
 
@@ -43,6 +45,55 @@ final class EarViewModel {
         let savedPitch = prefs.object(forKey: KEY_REFERENCE_PITCH) != nil
             ? prefs.integer(forKey: KEY_REFERENCE_PITCH) : DEFAULT_PITCH
         self.referencePitch = clampPitch(savedPitch)
+
+        tuner.retarget(stringCount: currentTuning.notes.count, selected: -1, hz: 0)
+        if prefs.bool(forKey: Self.micCheckKey) && AudioRoute.micGranted { tuner.turnOnMic() }
+        routeTask = Task { [weak self] in
+            for await _ in NotificationCenter.default.notifications(named: AVAudioSession.routeChangeNotification).map({ _ in () }) {
+                self?.tuner.routeChanged()
+            }
+        }
+    }
+
+    private func effectiveHz(_ index: Int) -> Float {
+        guard let note = currentTuning.notes[safe: index] else { return 0 }
+        return note.frequency * calculatePitchRatio(referencePitch)
+    }
+
+    // MARK: - Microphone check
+
+    private static let micCheckKey = "mic_check"
+
+    func askForMicCheck() {
+        if AudioRoute.micGranted { turnOnMicCheck() } else { showMicIntro = true }
+    }
+
+    /// The app has explained itself; now the system asks.
+    func requestMic() {
+        showMicIntro = false
+        Task {
+            if await AudioRoute.askForMic() {
+                turnOnMicCheck()
+            } else {
+                tuner.denyMic()
+                showMicBlocked = true
+            }
+        }
+    }
+
+    private func turnOnMicCheck() {
+        prefs.set(true, forKey: Self.micCheckKey)
+        tuner.turnOnMic()
+    }
+
+    func turnOffMicCheck() {
+        prefs.set(false, forKey: Self.micCheckKey)
+        tuner.turnOffMic()
+        micJustTurnedOff = true
+        Task {
+            try? await Task.sleep(for: .milliseconds(2500))
+            micJustTurnedOff = false
+        }
     }
 
     // MARK: - String selection
@@ -50,14 +101,11 @@ final class EarViewModel {
     func selectString(_ index: Int) {
         guard !sessionModeActive else { return }
         if index == -1 {
-            toneGenerator.stop()
-            selectedStringIndex = -1
+            tuner.deselect()
             isVolumeLow = false
         } else {
-            guard let note = currentTuning.notes[safe: index] else { return }
-            let effectiveHz = note.frequency * calculatePitchRatio(referencePitch)
-            toneGenerator.play(effectiveHz)
-            selectedStringIndex = index
+            guard currentTuning.notes.indices.contains(index) else { return }
+            tuner.select(index, hz: effectiveHz(index))
             updateVolumeLow()
         }
     }
@@ -65,20 +113,18 @@ final class EarViewModel {
     // MARK: - Instrument / Tuning
 
     func selectInstrument(_ index: Int) {
-        toneGenerator.stop()
-        selectedStringIndex = -1
         isVolumeLow = false
         instrumentIndex = index
         tuningIndex = 0
+        tuner.retarget(stringCount: currentTuning.notes.count, selected: -1, hz: 0)
         prefs.set(index, forKey: KEY_INSTRUMENT_INDEX)
         prefs.set(0, forKey: KEY_TUNING_INDEX)
     }
 
     func selectTuning(_ index: Int) {
-        toneGenerator.stop()
-        selectedStringIndex = -1
         isVolumeLow = false
         tuningIndex = index
+        tuner.retarget(stringCount: currentTuning.notes.count, selected: -1, hz: 0)
         prefs.set(index, forKey: KEY_TUNING_INDEX)
     }
 
@@ -87,35 +133,39 @@ final class EarViewModel {
     func setReferencePitch(_ pitch: Int) {
         referencePitch = clampPitch(pitch)
         prefs.set(referencePitch, forKey: KEY_REFERENCE_PITCH)
-        if selectedStringIndex >= 0, let note = currentTuning.notes[safe: selectedStringIndex] {
-            let effectiveHz = note.frequency * calculatePitchRatio(referencePitch)
-            toneGenerator.play(effectiveHz)
-        }
+        tuner.retarget(
+            stringCount: currentTuning.notes.count,
+            selected: selectedStringIndex,
+            hz: effectiveHz(selectedStringIndex)
+        )
     }
 
     // MARK: - Session mode
 
+    private static let sessionStepMs = 100
+    /// How far into a string's time the session waits until it is in tune.
+    private static let sessionInTuneFromMs = 2500
+
+    /// Goes through every string. With the microphone check on, a string is left only once it is in tune.
     func startSessionMode() {
         guard !sessionModeActive else { return }
-        toneGenerator.stop()
-        selectedStringIndex = -1
         sessionModeActive = true
-        let notes = currentTuning.notes
-        sessionTask = Task { @MainActor [weak self] in
-            guard let self else { return }
-            var index = 0
-            while index < notes.count && self.sessionModeActive {
-                self.selectedStringIndex = index
-                self.toneGenerator.play(notes[index].frequency)
-                try? await Task.sleep(for: .seconds(SECONDS_PER_STRING))
-                guard self.sessionModeActive else { break }
-                if let next = autoAdvanceNextIndex(index) {
-                    index = next
-                } else {
-                    self.exitSessionMode()
-                    break
+        sessionTask = Task { [weak self] in
+            for index in self?.currentTuning.notes.indices ?? 0 ..< 0 {
+                guard let self else { return }
+                self.tuner.select(index, hz: self.effectiveHz(index))
+                var waited = 0
+                while waited < SECONDS_PER_STRING * 1000 {
+                    try? await Task.sleep(for: .milliseconds(Self.sessionStepMs))
+                    if Task.isCancelled { return }
+                    let mic = self.tuner.state
+                    let holding = mic.listening && mic.phase != .inTune
+                    waited = holding ? Self.sessionInTuneFromMs : waited + Self.sessionStepMs
                 }
             }
+            guard let self else { return }
+            // Leave the last "in tune" on screen instead of clearing it.
+            if self.tuner.state.listening { self.sessionModeActive = false } else { self.exitSessionMode() }
         }
     }
 
@@ -123,8 +173,7 @@ final class EarViewModel {
         sessionModeActive = false
         sessionTask?.cancel()
         sessionTask = nil
-        toneGenerator.stop()
-        selectedStringIndex = -1
+        tuner.deselect()
     }
 
     // MARK: - Autoplay (deep link / widget)
@@ -151,13 +200,14 @@ final class EarViewModel {
 
     func onBackground() {
         if sessionModeActive { exitSessionMode() }
-        toneGenerator.stop()
-        pitchCheckMode = false
-        pitchResult = nil
+        tuner.pause()
     }
 
+    func onForeground() { tuner.resume() }
+
     func release() {
-        toneGenerator.release()
+        routeTask?.cancel()
+        tuner.release()
     }
 }
 
