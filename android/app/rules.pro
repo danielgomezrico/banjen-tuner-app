@@ -1,24 +1,12 @@
-# Startup Initializer
--keep class * extends androidx.startup.Initializer { *; }
-
-# Room + WorkManager
-#
-# androidx.glance:glance-appwidget transitively depends on WorkManager, which
-# depends on Room. R8 full mode (android.enableR8.fullMode=true) strips the
-# no-arg constructors and reflective members that Room uses to instantiate
-# its generated *_Impl classes, causing androidx.startup.InitializationProvider
-# to crash on process start. Keep the reflective surface explicitly — but ONLY
-# that surface: a blanket `-keep class androidx.work.** { *; }` pinned ~300KB
-# of dex that the consumer rules shipped inside the WorkManager/Room AARs
-# already cover.
--keep class * extends androidx.room.RoomDatabase {
+# The ads SDK brings WorkManager 2.7 -> Room 2.2.5. Both instantiate these classes
+# reflectively; their own rules keep the classes but, under R8 full mode, not the
+# constructors. Without them the app crashes at start (Room) or no work ever runs
+# (InputMerger).
+-keepclassmembers class * extends androidx.room.RoomDatabase {
     <init>();
-    public ** createInvalidationTracker();
-    public void clearAllTables();
 }
--keep class androidx.room.RoomDatabase$JournalMode { *; }
--keep class * extends androidx.work.ListenableWorker {
-    public <init>(android.content.Context, androidx.work.WorkerParameters);
+-keepclassmembers class * extends androidx.work.InputMerger {
+    <init>();
 }
 
 # Collapse all obfuscated classes into the root package: shorter names,
@@ -53,21 +41,12 @@
 # so failure messages are gone either way; this drops the residual checks.
 -processkotlinnullchecks remove
 
-# Google Mobile Ads (play-services-ads-lite)
-# Investigation (shipped consumer rules + source usage + fullMode + repackage):
-# SDK ships only narrow rules (mediation adapters, LiteSdkInfo, some MobileAds
-# reflectives, offline util, protos, NativeAd recordEvent).
-# App directly references: AdView, AdRequest, AdSize, MobileAds.
-# Banner creatives + ad fetch use many com.google.android.gms.internal.ads.*
-# and internal that static analysis + full R8 can drop under -repackageclasses.
-# These explicit keeps are the minimal additional surface required for ads
-# to initialize, request, and render without silent no-fill or class errors.
-# Kept narrow (no blanket com.google.android.gms.**) to match project style.
--keep class com.google.android.gms.ads.AdView { *; }
--keep class com.google.android.gms.ads.AdRequest { *; }
--keep class com.google.android.gms.ads.AdSize { *; }
--keep class com.google.android.gms.ads.MobileAds { *; }
--keep class com.google.android.gms.ads.AdListener { *; }
--keep class com.google.android.gms.ads.LoadAdError { *; }
--keep class com.google.android.gms.internal.ads.** { *; }
--keep class com.google.android.gms.ads.internal.** { *; }
+# Release builds never plant a Timber tree, so these calls are no-ops: drop them
+# together with their tags and format strings.
+-assumenosideeffects class timber.log.Timber$Forest {
+    public *** v(...);
+    public *** d(...);
+    public *** i(...);
+    public *** w(...);
+    public *** e(...);
+}
