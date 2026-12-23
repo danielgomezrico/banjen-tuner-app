@@ -21,7 +21,7 @@ make build          # Release APK (cd android && ./gradlew assembleRelease)
 make run            # Uninstall + install debug + launch (DEVICE=<serial> for multi-device)
 make run_release    # Uninstall + install release
 make test           # Unit tests (cd android && ./gradlew test) — JVM tests in android/app/src/test/
-make format         # Format Kotlin with ktlint 1.5.0 (auto-downloads to .ktlint/)
+make format         # Format Kotlin with ktlint 2.0.0 (auto-downloads to .ktlint/)
 
 # Single unit test class / method (run from android/)
 (cd android && ./gradlew test --tests "com.makingiants.android.banjotuner.ToneGeneratorTest")
@@ -71,21 +71,21 @@ Single-module Gradle project (`android/app/`). All production code lives in one 
 - **`AppConstants`** — Reference-pitch range (432–446 Hz, default 440), `SharedPreferences` keys (`banjen_prefs`), session-mode constants (`SECONDS_PER_STRING`, session volume), and small pure helpers (`clampPitch`, `calculatePitchRatio`, `autoAdvanceNextIndex`, `clampVolume`). Heavily unit-tested.
 - **`BanjoStringCanvas`** (~730 lines) — Custom-drawn string visualization with per-string semantic (accessibility) buttons overlaid on the Canvas.
 - **`TuningAnimation`** — Canvas-based concentric-ring "breathing" animation. **Rive was removed** (APK size); `deriveTuningAnimationState`, `pitchCheckMode`, and cent-deviation are still computed for future reuse but only the Canvas fallback renders.
-- **`TunerWidget`** — Glance home-screen app widget (`TunerWidgetReceiver`). Four string buttons that `actionStartActivity<EarActivity>` with a `string_index` extra. Pulls in WorkManager+Room transitively (see ProGuard note below).
+- **`TunerWidget`** — Home-screen app widget built on plain `RemoteViews` (`TunerWidgetReceiver`; Glance was removed for APK size, and its release build never rendered). Four string buttons that open `EarActivity` with a `string_index` extra. Look lives in `layout{,-v31}/widget_tuner.xml` + `values*/widget.xml`.
 - **`AppIcons`** — Hand-inlined vector icons (Remove only). Stop kept as PNG drawable (from design source). `material-icons-extended` was dropped (~10–15 MB) to shrink the APK.
 
 Instrumented tests use a Robot pattern (`EarRobot`/`withEarRobot`) with `AndroidComposeTestRule`. Unit tests now exist and are substantial — `android/app/src/test/` covers `ToneGenerator`, `PitchDetector`, pitch math, `TuningModel`, session mode, widget, and animation state.
 
 ## Key Config
 
-- **Build tooling**: AGP **9.0.1**, Kotlin **2.3.10**, Compose BOM **2026.02.00**, Firebase BOM **34.9.0**, JDK 17 source/target. CI builds with JDK 21.
-- **`android.enableR8.fullMode=true`** (`gradle.properties`). Release uses `minifyEnabled`/`shrinkResources` + AAB ABI/density/language splits. R8 full mode strips reflective members Room/WorkManager need — `android/app/rules.pro` keeps the Room/WorkManager/Startup surface, and `packaging` must NOT exclude `META-INF/proguard/*.pro` (consumer rules), or `InitializationProvider` crashes on launch.
+- **Build tooling**: AGP **9.5.3**, Gradle **9.9.4**, Kotlin **2.5.0**, Compose BOM **2026.12.00**, Firebase BOM **35.3.0**, JDK 17 source/target. CI builds with JDK 21.
+- **`android.enableR8.fullMode=true`** (`gradle.properties`). Release uses `minifyEnabled`/`shrinkResources` + AAB ABI/density/language splits. R8 full mode strips reflective members Room/WorkManager need — `android/app/rules.pro` keeps the constructors Room/WorkManager (pulled in by the ads SDK) call reflectively, and `packaging` must NOT exclude `META-INF/proguard/*.pro` (consumer rules), or `InitializationProvider` crashes on launch.
 - **Signing & ads**: read from gradle properties / env (`BANJEN_SIGN_*`, `BANJEN_ADS_UNIT_ID_BANNER`, `BANJEN_ADMOB_APP_ID`); injected as `resValue`. CI reads from GitHub secrets. See `gradle.properties.example`.
-- **`dependencies.gradle`**: `setup.targetSdk` (36), `setup.minSdk` (23), `deps.kotlin`.
+- **`dependencies.gradle`**: `setup.compileSdk`/`compileSdkMinor` (37.2), `setup.targetSdk` (36), `setup.minSdk` (24, required by material3 1.5), `deps.kotlin`.
 - **Localization**: en (default), es, pt, it — `res/values-*/strings.xml` (and `resConfigs`).
 - **Ads**: `play-services-ads-lite` (not the full SDK). Logging via Timber.
 - **Release size/perf hardening** (applies to every release artifact — CI, Fastlane deploy, local `assembleRelease`): `rules.pro` strips Log V/D/I (`-maximumremovedandroidloglevel 4`), Compose trace markers, and Kotlin null-check intrinsics (`-processkotlinnullchecks remove`), plus `-repackageclasses`; `build.gradle` sets release-only Kotlin flags (`jvmDefault NO_COMPATIBILITY`, `-Xno-*-assertions`), disables `dependenciesInfo`/`vcsInfo`, and excludes license/metadata files from packaging. Do NOT add blanket `-keep class androidx.work.**` rules — the AAR consumer rules cover the reflective surface.
-- **Baseline Profile**: `:baselineprofile` test module generates an ART profile (committed at `android/app/src/release/generated/baselineProfiles/baseline-prof.txt`, merged into every release build; CI needs no device). Regenerate after major UI/startup changes with a device attached: `(cd android && ./gradlew :app:generateBaselineProfile)`. Benchmark plugin is 1.5.0-alpha (stable 1.4.x rejects AGP 9).
+- **Baseline Profile**: `:baselineprofile` test module generates an ART profile (committed at `android/app/src/release/generated/baselineProfiles/baseline-prof.txt`, merged into every release build; CI needs no device). Regenerate after major UI/startup changes with a device attached: `(cd android && ./gradlew :app:generateBaselineProfile)`. With several devices attached, set `ANDROID_SERIAL`.
 
 ## Release Automation (Fastlane)
 
