@@ -102,6 +102,10 @@ android {
     }
 
     packaging {
+        jniLibs {
+            // Stored .so files are zip-padded to 16 KB each: ~110 KB for 60 KB of libs.
+            useLegacyPackaging = true
+        }
         resources {
             // Do NOT exclude META-INF/proguard/*.pro: those are consumer rules shipped
             // by libraries; without them InitializationProvider crashes on start.
