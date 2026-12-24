@@ -1,5 +1,6 @@
 import AVFoundation
 import BanjenCore
+import QuartzCore
 
 /// iOS ToneGenerator — plays a looping synthesized sine tone via AVAudioEngine.
 ///
@@ -20,6 +21,10 @@ final class ToneGenerator {
 
     var isPlaying: Bool { playerNode.isPlaying }
 
+    /// Also true while the last samples are on their way to the speaker, which takes long over Bluetooth.
+    var isAudible: Bool { isPlaying || CACurrentMediaTime() < silentAt }
+    private var silentAt = 0.0
+
     init() {
         ErrorReporter.attempt("audio session") { try AudioRoute.setRecording(false) }
         engine.attach(playerNode)
@@ -37,7 +42,7 @@ final class ToneGenerator {
             // Fade out and stop any current tone before starting the replacement.
             if self.playerNode.isPlaying {
                 await self.fadeOut()
-                self.playerNode.stop()
+                self.stopPlayer()
             }
             guard !Task.isCancelled else { return }
 
@@ -73,8 +78,13 @@ final class ToneGenerator {
         fadeTask = Task { [weak self] in
             guard let self else { return }
             await self.fadeOut()
-            self.playerNode.stop()
+            self.stopPlayer()
         }
+    }
+
+    private func stopPlayer() {
+        if playerNode.isPlaying { silentAt = CACurrentMediaTime() + AVAudioSession.sharedInstance().outputLatency }
+        playerNode.stop()
     }
 
     /// Set the overall output level (used by session mode). Clamped to 0...1.

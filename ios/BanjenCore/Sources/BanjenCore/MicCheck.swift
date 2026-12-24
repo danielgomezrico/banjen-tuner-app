@@ -22,8 +22,8 @@ public struct MicCheck: Sendable {
     static let closeCents = 25.0
     static let exitCents = 14.0
     static let exitMs = 400.0
-    /// The tone's fade-out plus the room's echo.
-    static let toneTailMs = 300.0
+    /// The room's echo after the tone, plus the length of one reading.
+    public static let echoMs = 100.0
     /// Advice older than this is gone: the player is still turning the peg.
     public static let silenceMs = 250.0
     /// A reading that took longer than this to get here says nothing about the string now.
@@ -101,6 +101,7 @@ public struct MicCheck: Sendable {
     private var followedAt = 0.0
     /// Readings that don't belong to `followed`; their cents are from 1 Hz.
     private var strangers: [Heard] = []
+    private var toneSounding = false
     private var quietUntil = 0.0
     private var recent: [Heard] = []
     private var raw = 0.0
@@ -153,8 +154,6 @@ public struct MicCheck: Sendable {
     public mutating func select(_ index: Int, targetHz: Double, now: Double) {
         selected = index
         self.targetHz = targetHz
-        // The tone that was sounding still fades out.
-        quietUntil = now + Self.toneTailMs
         restart(now: now)
     }
 
@@ -171,6 +170,12 @@ public struct MicCheck: Sendable {
         restart(now: now)
     }
 
+    /// Whether Banjen's tone can really be heard now, its fade-out included; it ends later than `wantsTone`.
+    public mutating func setToneSounding(_ on: Bool, now: Double) {
+        if toneSounding && !on { quietUntil = now + Self.echoMs }
+        toneSounding = on
+    }
+
     /// One microphone reading, recorded `at` and processed `now`.
     public mutating func hear(_ sound: Sound, at: Double, now: Double) {
         guard enabled, !denied, at >= lastReading else { return }
@@ -178,7 +183,7 @@ public struct MicCheck: Sendable {
         started = true
         if deaf && now - lastReading < Self.deafMs {
             deaf = false
-            // The tone was sounding all along; on speaker, let it fade before listening.
+            // The tone was sounding all along; on speaker, it is the microphone's turn.
             cycleStart = now - Self.toneMs
         }
         guard now - at <= Self.staleMs, !isMuted(now: at), !isMuted(now: now) else { return }
@@ -295,8 +300,7 @@ public struct MicCheck: Sendable {
 
         // On speaker, never talk over a string that is sounding: its player is turning the peg right now.
         if confirmed || sounding {
-            // Readings still on their way were recorded a little earlier; they must not count as the tone's.
-            cycleStart = now - Self.toneMs - Self.toneTailMs - Self.staleMs
+            cycleStart = now - Self.toneMs - Self.echoMs
         }
         wantsTone = selected >= 0 && (denied || deaf || headphones || cyclePosition(now) < Self.toneMs)
         phase = currentPhase(now: now, sounding: sounding)
@@ -342,9 +346,9 @@ public struct MicCheck: Sendable {
         (now - cycleStart).truncatingRemainder(dividingBy: Self.toneMs + Self.listenMs)
     }
 
+    /// On speaker the microphone would hear Banjen's own tone, so the two take turns.
     private func isMuted(now: Double) -> Bool {
-        guard !headphones, !confirmed else { return false }
-        return selected < 0 ? now < quietUntil : cyclePosition(now) < Self.toneMs + Self.toneTailMs
+        !headphones && (wantsTone || toneSounding || now < quietUntil)
     }
 
     private mutating func restart(now: Double) {

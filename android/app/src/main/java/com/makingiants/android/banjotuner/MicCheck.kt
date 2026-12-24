@@ -38,8 +38,8 @@ class MicCheck {
         private const val EXIT_CENTS = 14.0
         private const val EXIT_MS = 400.0
 
-        /** The tone's fade-out plus the room's echo. */
-        private const val TONE_TAIL_MS = 300.0
+        /** The room's echo after the tone, plus the length of one reading. */
+        const val ECHO_MS = 100.0
 
         /** Advice older than this is gone: the player is still turning the peg. */
         const val SILENCE_MS = 250.0
@@ -158,6 +158,7 @@ class MicCheck {
 
     /** Readings that don't belong to [followed]; their cents are from 1 Hz. */
     private var strangers: List<Heard> = emptyList()
+    private var toneSounding = false
     private var quietUntil = 0.0
     private var recent: List<Heard> = emptyList()
     private var raw = 0.0
@@ -212,8 +213,6 @@ class MicCheck {
     ) {
         selected = index
         this.targetHz = targetHz
-        // The tone that was sounding still fades out.
-        quietUntil = now + TONE_TAIL_MS
         restart(now)
     }
 
@@ -237,6 +236,15 @@ class MicCheck {
         restart(now)
     }
 
+    /** Whether Banjen's tone can really be heard now, its fade-out included; it ends later than [wantsTone]. */
+    fun setToneSounding(
+        on: Boolean,
+        now: Double,
+    ) {
+        if (toneSounding && !on) quietUntil = now + ECHO_MS
+        toneSounding = on
+    }
+
     /** One microphone reading, recorded [at] and processed [now]. */
     fun hear(
         sound: Sound,
@@ -249,7 +257,7 @@ class MicCheck {
         started = true
         if (deaf && now - lastReading < DEAF_MS) {
             deaf = false
-            // The tone was sounding all along; on speaker, let it fade before listening.
+            // The tone was sounding all along; on speaker, it is the microphone's turn.
             cycleStart = now - TONE_MS
         }
         if (now - at > STALE_MS || isMuted(at) || isMuted(now)) return
@@ -344,8 +352,7 @@ class MicCheck {
 
         // On speaker, never talk over a string that is sounding: its player is turning the peg right now.
         if (confirmed || sounding) {
-            // Readings still on their way were recorded a little earlier; they must not count as the tone's.
-            cycleStart = now - TONE_MS - TONE_TAIL_MS - STALE_MS
+            cycleStart = now - TONE_MS - ECHO_MS
         }
         wantsTone = selected >= 0 && (denied || deaf || headphones || cyclePosition(now) < TONE_MS)
         phase = currentPhase(now, sounding)
@@ -443,10 +450,8 @@ class MicCheck {
 
     private fun cyclePosition(now: Double) = (now - cycleStart) % (TONE_MS + LISTEN_MS)
 
-    private fun isMuted(now: Double) =
-        !headphones &&
-            !confirmed &&
-            if (selected < 0) now < quietUntil else cyclePosition(now) < TONE_MS + TONE_TAIL_MS
+    /** On speaker the microphone would hear Banjen's own tone, so the two take turns. */
+    private fun isMuted(now: Double) = !headphones && (wantsTone || toneSounding || now < quietUntil)
 
     private fun restart(now: Double) {
         cycleStart = now

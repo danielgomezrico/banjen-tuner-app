@@ -20,9 +20,11 @@ class MicCheckTest {
         ms: Double,
         cents: Double? = null,
         level: Double = if (cents == null) 0.0 else 0.1,
+        fadeOut: Boolean = false,
     ): Int =
         (1..(ms / 16).toInt()).count { step ->
             now += 16
+            check.setToneSounding(check.wantsTone || fadeOut, now)
             if (step % 2 == 0) check.hear(Sound(cents?.let(::hz) ?: 0.0, level), now, now)
             check.tick(now)
         }
@@ -292,7 +294,7 @@ class MicCheckTest {
     fun `the microphone comes back without hearing the tone`() {
         start(headphones = false)
         tickOnly(6000.0)
-        assertEquals(0, run(250.0, cents = 0.0))
+        assertEquals(0, run(250.0, cents = 0.0, fadeOut = true))
         assertEquals(MicCheckPhase.TONE, check.phase)
         assertFalse(check.wantsTone)
         assertEquals(1, run(1000.0, cents = 0.0))
@@ -421,7 +423,31 @@ class MicCheckTest {
         start(headphones = false)
         run(500.0, cents = 0.0)
         check.select(-1, 0.0, now)
-        run(280.0, cents = 0.0)
+        run(800.0, cents = 0.0, fadeOut = true)
+        run(MicCheck.ECHO_MS - 16, cents = 0.0)
         assertEquals(MicCheckPhase.IDLE, check.phase)
+        run(300.0, cents = 0.0)
+        assertEquals(MicCheckPhase.HOLD, check.phase)
+    }
+
+    @Test
+    fun `on speaker nothing is heard until the tone has really ended`() {
+        start(headphones = false)
+        run(MicCheck.TONE_MS + 100)
+        assertFalse(check.wantsTone)
+        assertEquals(0, run(1500.0, cents = 0.0, fadeOut = true))
+        assertEquals(MicCheckPhase.TONE, check.phase)
+        assertEquals(0.0, check.hz)
+        assertEquals(1, run(1000.0, cents = 0.0))
+    }
+
+    @Test
+    fun `unplugging headphones stops listening while the tone sounds`() {
+        start()
+        run(300.0, cents = -40.0)
+        assertEquals(MicCheckPhase.FLAT, check.phase)
+        check.setHeadphones(false, now)
+        run(1000.0, cents = -40.0)
+        assertEquals(MicCheckPhase.TONE, check.phase)
     }
 }

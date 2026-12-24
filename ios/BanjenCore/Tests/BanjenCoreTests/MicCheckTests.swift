@@ -17,11 +17,12 @@ final class MicCheckTests: XCTestCase {
 
     /// Runs at 60 fps with a reading every 32 ms. `cents` nil = silence. Returns the confirmations seen.
     @discardableResult
-    private func run(_ ms: Double, cents: Double? = nil, level: Double? = nil) -> Int {
+    private func run(_ ms: Double, cents: Double? = nil, level: Double? = nil, fadeOut: Bool = false) -> Int {
         let level = level ?? (cents == nil ? 0 : 0.1)
         var confirmations = 0
         for step in 1 ... Int(ms / 16) {
             now += 16
+            check.setToneSounding(check.wantsTone || fadeOut, now: now)
             if step % 2 == 0 { check.hear(Sound(hz: cents.map(hz) ?? 0, level: level), at: now, now: now) }
             if check.tick(now: now) { confirmations += 1 }
         }
@@ -97,8 +98,30 @@ final class MicCheckTests: XCTestCase {
         start(headphones: false)
         run(500, cents: 0)
         check.select(-1, targetHz: 0, now: now)
-        run(280, cents: 0)
+        run(800, cents: 0, fadeOut: true)
+        run(MicCheck.echoMs - 16, cents: 0)
         XCTAssertEqual(check.phase, .idle)
+        run(300, cents: 0)
+        XCTAssertEqual(check.phase, .hold)
+    }
+
+    func testOnSpeakerNothingIsHeardUntilTheToneHasReallyEnded() {
+        start(headphones: false)
+        run(MicCheck.toneMs + 100)
+        XCTAssertFalse(check.wantsTone)
+        XCTAssertEqual(run(1500, cents: 0, fadeOut: true), 0)
+        XCTAssertEqual(check.phase, .tone)
+        XCTAssertEqual(check.hz, 0)
+        XCTAssertEqual(run(1000, cents: 0), 1)
+    }
+
+    func testUnpluggingHeadphonesStopsListeningWhileTheToneSounds() {
+        start()
+        run(300, cents: -40)
+        XCTAssertEqual(check.phase, .flat)
+        check.setHeadphones(false, now: now)
+        run(1000, cents: -40)
+        XCTAssertEqual(check.phase, .tone)
     }
 
     func testOffIgnoresTheMicrophone() {
@@ -339,7 +362,7 @@ final class MicCheckTests: XCTestCase {
     func testTheMicrophoneComesBackWithoutHearingTheTone() {
         start(headphones: false)
         tickOnly(6000)
-        XCTAssertEqual(run(250, cents: 0), 0)
+        XCTAssertEqual(run(250, cents: 0, fadeOut: true), 0)
         XCTAssertEqual(check.phase, .tone)
         XCTAssertFalse(check.wantsTone)
         XCTAssertEqual(run(1000, cents: 0), 1)

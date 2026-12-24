@@ -82,6 +82,10 @@ struct MicCheckStrip: View {
                     Text(hzText)
                         .font(.system(size: 14).monospacedDigit())
                         .foregroundColor(softInk)
+                } else if !state.headphones {
+                    Text(String(localized: "mic_tip_headphones"))
+                        .font(.system(size: 14))
+                        .foregroundColor(softInk)
                 }
             }
             Spacer(minLength: 0)

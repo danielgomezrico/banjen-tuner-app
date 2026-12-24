@@ -36,7 +36,8 @@
   <string name="mic_word_tone_sub">Luego toca\nla cuerda</string>
   <string name="mic_status_listening">Escuchando</string>
   <string name="mic_status_idle">Escuchando. Toca una cuerda del banjo o de la pantalla</string>
-  <string name="mic_status_speaker">El tono y el micrófono se turnan</string>
+  <string name="mic_status_speaker">El tono y el micrófono se turnan. Mejor con audífonos de cable</string>
+  <string name="mic_tip_headphones">Mejor con audífonos de cable</string>
   <string name="mic_status_noisy">Demasiado ruido para oír</string>
   <string name="mic_status_unavailable">No se oye el micrófono. ¿Lo usa otra app?</string>
   <string name="mic_status_blocked">El micrófono está bloqueado</string>

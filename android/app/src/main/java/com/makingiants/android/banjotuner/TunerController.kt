@@ -120,6 +120,7 @@ class TunerController(
     }
 
     fun tick(reducedMotion: Boolean) {
+        followTone()
         capture.take()?.let { check.hear(it.sound, it.at, now()) }
         if (check.tick(now(), reducedMotion)) onInTune(check.active, check.allDone)
         syncTone()
@@ -127,7 +128,10 @@ class TunerController(
         if (check.enabled) frame++
     }
 
+    private fun followTone() = check.setToneSounding(soundingHz > 0f || tone.isAudible, now())
+
     private fun refresh() {
+        followTone()
         check.tick(now())
         syncTone()
         publish()

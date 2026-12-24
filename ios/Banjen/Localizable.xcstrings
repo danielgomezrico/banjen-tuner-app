@@ -769,25 +769,25 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tone and mic take turns"
+            "value" : "Tone and mic take turns. Wired headphones work best"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "El tono y el micrófono se turnan"
+            "value" : "El tono y el micrófono se turnan. Mejor con audífonos de cable"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tono e microfono si alternano"
+            "value" : "Tono e microfono si alternano. Meglio con cuffie con filo"
           }
         },
         "pt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "O tom e o microfone se revezam"
+            "value" : "O tom e o microfone se revezam. Melhor com fones com fio"
           }
         }
       }
@@ -817,6 +817,35 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Sem som do microfone. Outro app está usando?"
+          }
+        }
+      }
+    },
+    "mic_tip_headphones" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wired headphones work best"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mejor con audífonos de cable"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Meglio con cuffie con filo"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Melhor com fones com fio"
           }
         }
       }

@@ -138,6 +138,7 @@ final class TunerController {
     }
 
     @objc private func onFrame() {
+        followTone()
         if let reading = capture.take() { check.hear(reading.sound, at: reading.at, now: now) }
         if check.tick(now: now, reducedMotion: UIAccessibility.isReduceMotionEnabled) {
             haptic.notificationOccurred(.success)
@@ -146,7 +147,10 @@ final class TunerController {
         publish()
     }
 
+    private func followTone() { check.setToneSounding(soundingHz > 0 || tone.isAudible, now: now) }
+
     private func refresh() {
+        followTone()
         check.tick(now: now)
         syncTone()
         publish()

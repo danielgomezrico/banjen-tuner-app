@@ -37,7 +37,8 @@
   <string name="mic_word_tone_sub">Then play\nyour string</string>
   <string name="mic_status_listening">Listening</string>
   <string name="mic_status_idle">Listening. Play or tap a string</string>
-  <string name="mic_status_speaker">Tone and mic take turns</string>
+  <string name="mic_status_speaker">Tone and mic take turns. Wired headphones work best</string>
+  <string name="mic_tip_headphones">Wired headphones work best</string>
   <string name="mic_status_noisy">Too noisy to hear</string>
   <string name="mic_status_unavailable">Can\'t hear the mic. Is another app using it?</string>
   <string name="mic_status_blocked">Microphone is blocked</string>

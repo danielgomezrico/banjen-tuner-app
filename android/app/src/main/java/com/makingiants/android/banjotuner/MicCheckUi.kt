@@ -209,6 +209,8 @@ fun MicCheckStrip(
                     color = SoftInk,
                     fontSize = 14.sp,
                 )
+            } else if (!state.headphones) {
+                Text(stringResource(R.string.mic_tip_headphones), color = SoftInk, fontSize = 14.sp)
             }
         }
         OutlinedButton(
