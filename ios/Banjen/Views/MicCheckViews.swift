@@ -12,6 +12,10 @@ func micWords(_ state: MicCheckState) -> MicWords? {
     let aLittle = String(localized: "mic_word_a_little")
     switch state.phase {
     case .off, .denied, .idle: return nil
+    case .unavailable:
+        return MicWords(
+            main: String(localized: "mic_word_unavailable"), sub: String(localized: "mic_word_unavailable_sub"), size: .soft
+        )
     case .tone:
         return MicWords(main: String(localized: "mic_word_tone"), sub: String(localized: "mic_word_tone_sub"), size: .soft)
     case .waiting: return MicWords(main: String(localized: "mic_word_play"), size: .soft)
@@ -105,6 +109,7 @@ struct MicCheckStrip: View {
 
     private var statusText: String {
         if state.denied { return String(localized: "mic_status_blocked") }
+        if state.phase == .unavailable { return String(localized: "mic_status_unavailable") }
         if state.phase == .idle { return String(localized: "mic_status_idle") }
         if state.phase == .noisy { return String(localized: "mic_status_noisy") }
         return state.headphones ? String(localized: "mic_status_listening") : String(localized: "mic_status_speaker")

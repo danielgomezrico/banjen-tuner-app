@@ -1,0 +1,179 @@
+package com.makingiants.android.banjotuner
+
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import org.junit.After
+import org.junit.Test
+import java.util.concurrent.CopyOnWriteArrayList
+import java.util.concurrent.atomic.AtomicInteger
+import kotlin.math.abs
+import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+
+class MicCaptureTest {
+    private val crashes = CopyOnWriteArrayList<Throwable>()
+    private val scope =
+        CoroutineScope(
+            Dispatchers.Default + SupervisorJob() + kotlinx.coroutines.CoroutineExceptionHandler { _, e -> crashes += e },
+        )
+    private val reports = CopyOnWriteArrayList<Throwable>()
+    private val opened = AtomicInteger()
+    private val closed = AtomicInteger()
+
+    @After
+    fun tearDown() = scope.cancel()
+
+    /** Plays [pluck]; [onRead] can fail. [backlog] samples wait after the first read. */
+    private inner class FakeStream(
+        private val pluck: Pluck,
+        @Volatile override var silenced: Boolean = false,
+        private var backlog: Int = 0,
+        private val onRead: (Int) -> Unit = {},
+    ) : MicStream {
+        @Volatile var position = 0
+        private var reads = 0
+
+        override fun read(
+            into: FloatArray,
+            offset: Int,
+            count: Int,
+        ) {
+            Thread.sleep(1)
+            onRead(reads++)
+            pluck.samples(count, position).copyInto(into, offset)
+            position += count
+        }
+
+        override fun readWaiting(
+            into: FloatArray,
+            offset: Int,
+            count: Int,
+        ): Int {
+            val taken = minOf(backlog, count)
+            backlog -= taken
+            pluck.samples(taken, position).copyInto(into, offset)
+            position += taken
+            return taken
+        }
+
+        override fun close() {
+            closed.incrementAndGet()
+        }
+    }
+
+    private fun pluck(hz: Double = 196.0) = Pluck(hz, listOf(0.5, 1.0, 0.5), listOf(0.0, 1.0, 2.0), decayPerSecond = 0.0)
+
+    private fun capture(open: (Int) -> MicStream) =
+        MicCapture({ open(opened.incrementAndGet()) }, { _, e -> reports += e }, { System.nanoTime() / 1e6 })
+
+    private fun MicCapture.await(ms: Long = 5000): MicReading? {
+        val end = System.currentTimeMillis() + ms
+        while (System.currentTimeMillis() < end) {
+            take()?.let { return it }
+            Thread.sleep(2)
+        }
+        return null
+    }
+
+    private fun awaitTrue(condition: () -> Boolean) {
+        val end = System.currentTimeMillis() + 5000
+        while (!condition()) {
+            assertTrue(System.currentTimeMillis() < end, "timed out")
+            Thread.sleep(2)
+        }
+    }
+
+    private fun assertHears(
+        capture: MicCapture,
+        hz: Double,
+    ) = assertEquals(hz, assertNotNull(capture.await()).sound.hz, 0.5)
+
+    @Test
+    fun `hears the string and closes the microphone`() {
+        val capture = capture { FakeStream(pluck()) }
+        capture.start(scope)
+        assertHears(capture, 196.0)
+        capture.stop()
+        awaitTrue { closed.get() == 1 }
+        Thread.sleep(20)
+        assertNull(capture.take())
+        assertTrue(reports.isEmpty() && crashes.isEmpty())
+    }
+
+    @Test
+    fun `any failure is reported once and retried until it works`() =
+        listOf<Throwable>(MicException("busy"), IllegalStateException("dead"), SecurityException("revoked")).forEach { failure ->
+            opened.set(0)
+            reports.clear()
+            val capture = capture { attempt -> if (attempt < 4) throw failure else FakeStream(pluck()) }
+            capture.start(scope)
+            assertHears(capture, 196.0)
+            capture.stop()
+            assertEquals(listOf(failure), reports.toList())
+            assertTrue(crashes.isEmpty())
+        }
+
+    @Test
+    fun `a microphone that dies while listening is closed and opened again`() {
+        val capture =
+            capture { attempt ->
+                FakeStream(pluck(if (attempt == 1) 196.0 else 247.0)) { if (attempt == 1 && it == 3) throw MicException("dead") }
+            }
+        capture.start(scope)
+        awaitTrue { opened.get() == 2 }
+        assertEquals(1, closed.get())
+        capture.take()
+        assertHears(capture, 247.0)
+        assertEquals(1, reports.size)
+    }
+
+    @Test
+    fun `failing right after every start counts as one failure`() {
+        val capture = capture { FakeStream(pluck()) { if (it == 2) throw MicException("flaky") } }
+        capture.start(scope)
+        awaitTrue { opened.get() == 4 }
+        assertEquals(1, reports.size)
+    }
+
+    @Test
+    fun `silence forced by another app is not a reading`() {
+        val stream = FakeStream(pluck(), silenced = true)
+        val capture = capture { stream }
+        capture.start(scope)
+        awaitTrue { stream.position > 100_000 }
+        assertNull(capture.take())
+        stream.silenced = false
+        assertHears(capture, 196.0)
+    }
+
+    @Test
+    fun `skips a backlog instead of working through it`() {
+        var stream: FakeStream? = null
+        val capture = capture { FakeStream(pluck(), backlog = 44100).also { stream = it } }
+        capture.start(scope)
+        assertHears(capture, 196.0)
+        assertHears(capture, 196.0)
+        assertTrue(stream!!.position >= 44100)
+    }
+
+    @Test
+    fun `keeps up with the sound several times over`() {
+        val detector = PitchDetector(MicCapture.SAMPLE_RATE)
+        val samples = pluck().samples(detector.frameSize)
+        repeat(200) { detector.listen(samples) }
+        val start = System.nanoTime()
+        repeat(100) { assertTrue(abs(detector.listen(samples).hz - 196) < 1) }
+        val msPerReading = (System.nanoTime() - start) / 1e8
+        assertTrue(msPerReading < 10, "$msPerReading ms for 23 ms of sound")
+    }
+
+    @Test
+    fun `retries quickly, then calms down`() {
+        assertEquals(listOf(100L, 200L, 400L, 800L, 1600L, 2000L, 2000L), (1..7).map(::micRetryDelayMs))
+        assertEquals(2000L, micRetryDelayMs(Int.MAX_VALUE))
+    }
+}

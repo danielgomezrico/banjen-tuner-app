@@ -80,7 +80,8 @@ class MicCheckFlowTest {
                 override fun run() {
                     val p = ((SystemClock.elapsedRealtime() - start).toDouble() / glideMs).coerceAtMost(1.0)
                     val hz = tuner.state.targetHz * 2.0.pow(from * (1 - p) / 1200)
-                    tuner.check.hear(hz, 0.1, SystemClock.elapsedRealtimeNanos() / 1e6)
+                    val now = SystemClock.elapsedRealtimeNanos() / 1e6
+                    tuner.check.hear(Sound(hz, 0.1), now, now)
                     handler.postDelayed(this, 40)
                 }
             }

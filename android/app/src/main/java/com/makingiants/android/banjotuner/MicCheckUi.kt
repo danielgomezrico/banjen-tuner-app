@@ -62,30 +62,64 @@ private val PillShape = RoundedCornerShape(50)
 fun micWords(state: MicCheckState): MicWords? {
     val aLittle = stringResource(R.string.mic_word_a_little)
     return when (state.phase) {
-        MicCheckPhase.OFF, MicCheckPhase.DENIED, MicCheckPhase.IDLE -> null
-        MicCheckPhase.TONE ->
+        MicCheckPhase.OFF, MicCheckPhase.DENIED, MicCheckPhase.IDLE -> {
+            null
+        }
+
+        MicCheckPhase.UNAVAILABLE -> {
+            MicWords(
+                stringResource(R.string.mic_word_unavailable),
+                stringResource(R.string.mic_word_unavailable_sub),
+                MicWords.Size.SOFT,
+            )
+        }
+
+        MicCheckPhase.TONE -> {
             MicWords(
                 stringResource(R.string.mic_word_tone),
                 stringResource(R.string.mic_word_tone_sub),
                 MicWords.Size.SOFT,
             )
-        MicCheckPhase.WAITING -> MicWords(stringResource(R.string.mic_word_play), size = MicWords.Size.SOFT)
-        MicCheckPhase.NOISY ->
+        }
+
+        MicCheckPhase.WAITING -> {
+            MicWords(stringResource(R.string.mic_word_play), size = MicWords.Size.SOFT)
+        }
+
+        MicCheckPhase.NOISY -> {
             MicWords(
                 stringResource(R.string.mic_word_noisy),
                 stringResource(R.string.mic_word_noisy_sub),
                 MicWords.Size.SOFT,
             )
-        MicCheckPhase.FLAT -> MicWords(stringResource(R.string.mic_word_tighten))
-        MicCheckPhase.CLOSE_FLAT -> MicWords(stringResource(R.string.mic_word_tighten), aLittle)
-        MicCheckPhase.HOLD -> MicWords(stringResource(R.string.mic_word_hold))
-        MicCheckPhase.CLOSE_SHARP -> MicWords(stringResource(R.string.mic_word_loosen), aLittle)
-        MicCheckPhase.SHARP -> MicWords(stringResource(R.string.mic_word_loosen))
-        MicCheckPhase.IN_TUNE ->
+        }
+
+        MicCheckPhase.FLAT -> {
+            MicWords(stringResource(R.string.mic_word_tighten))
+        }
+
+        MicCheckPhase.CLOSE_FLAT -> {
+            MicWords(stringResource(R.string.mic_word_tighten), aLittle)
+        }
+
+        MicCheckPhase.HOLD -> {
+            MicWords(stringResource(R.string.mic_word_hold))
+        }
+
+        MicCheckPhase.CLOSE_SHARP -> {
+            MicWords(stringResource(R.string.mic_word_loosen), aLittle)
+        }
+
+        MicCheckPhase.SHARP -> {
+            MicWords(stringResource(R.string.mic_word_loosen))
+        }
+
+        MicCheckPhase.IN_TUNE -> {
             MicWords(
                 stringResource(if (state.allDone) R.string.mic_word_all_in_tune else R.string.mic_word_in_tune),
                 size = MicWords.Size.CONFIRM,
             )
+        }
     }
 }
 
@@ -196,6 +230,7 @@ private fun statusText(state: MicCheckState): String =
     stringResource(
         when {
             state.denied -> R.string.mic_status_blocked
+            state.phase == MicCheckPhase.UNAVAILABLE -> R.string.mic_status_unavailable
             state.phase == MicCheckPhase.IDLE -> R.string.mic_status_idle
             state.phase == MicCheckPhase.NOISY -> R.string.mic_status_noisy
             !state.headphones -> R.string.mic_status_speaker

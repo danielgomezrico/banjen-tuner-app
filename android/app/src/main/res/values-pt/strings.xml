@@ -27,12 +27,15 @@
   <string name="mic_word_play">Toque\na\ncorda…</string>
   <string name="mic_word_noisy">Nota\npouco clara</string>
   <string name="mic_word_noisy_sub">Muito ruído,\ntoque de novo</string>
+  <string name="mic_word_unavailable">Sem som do\nmicrofone</string>
+  <string name="mic_word_unavailable_sub">Por ora,\nafine de ouvido</string>
   <string name="mic_word_tone">Espere\no tom\nparar</string>
   <string name="mic_word_tone_sub">Depois toque\na corda</string>
   <string name="mic_status_listening">Ouvindo</string>
   <string name="mic_status_idle">Ouvindo. Toque numa corda</string>
-  <string name="mic_status_speaker">Sem fones: o tom e o microfone se revezam</string>
+  <string name="mic_status_speaker">O tom e o microfone se revezam</string>
   <string name="mic_status_noisy">Barulho demais para ouvir</string>
+  <string name="mic_status_unavailable">Sem som do microfone. Outro app está usando?</string>
   <string name="mic_status_blocked">O microfone está bloqueado</string>
   <string name="mic_fix">Como resolver</string>
   <string name="mic_hz_target">Alvo %1$s Hz</string>
@@ -42,7 +45,7 @@
   <string name="mic_intro_title">Veja sua corda ao lado da do Banjen</string>
   <string name="mic_intro_body">A linha contínua é o Banjen. A linha tracejada é a sua corda, ouvida pelo microfone. Gire a tarraxa até virarem uma só.</string>
   <string name="mic_intro_headphones">Com fones funciona melhor.</string>
-  <string name="mic_intro_headphones_why">Sem eles, o tom e o microfone se revezam.</string>
+  <string name="mic_intro_headphones_why">Sem fones com fio, o tom e o microfone se revezam.</string>
   <string name="mic_intro_permission">Em seguida, o telefone vai perguntar se o Banjen pode usar o microfone. Nada é gravado nem enviado. Você pode desligar a verificação quando quiser, na parte de baixo da tela.</string>
   <string name="mic_turn_on">Ligar</string>
   <string name="mic_not_now">Agora não</string>

@@ -12,7 +12,6 @@ import kotlin.test.assertEquals
 class PluckedStringTest {
     private companion object {
         const val SAMPLE_RATE = 44100
-        const val BUFFER = 4096
     }
 
     private fun pluck(
@@ -33,19 +32,19 @@ class PluckedStringTest {
         plucks: Int = 1,
     ): MicCheck {
         val detector = PitchDetector(SAMPLE_RATE)
-        val check = MicCheck(stringCount = 4)
+        val check = MicCheck()
         var now = 0.0
+        check.retarget(listOf(targetHz), 0, now)
         check.turnOn(now)
-        check.select(0, targetHz, now)
         repeat(plucks) {
             val samples = pluck(targetHz * 2.0.pow(cents / 1200), seconds = 1.5)
-            for (start in 0..samples.size - BUFFER step BUFFER) {
-                val end = now + BUFFER * 1000.0 / SAMPLE_RATE
+            for (start in 0..samples.size - detector.frameSize step MicCapture.HOP) {
+                val end = now + MicCapture.HOP * 1000.0 / SAMPLE_RATE
                 while (now < end) {
                     now += 16
                     check.tick(now)
                 }
-                check.hear(detector.detectPitch(samples.copyOfRange(start, start + BUFFER)), 0.05, now)
+                check.hear(detector.listen(samples.copyOfRange(start, start + detector.frameSize)), now, now)
             }
         }
         check.tick(now)

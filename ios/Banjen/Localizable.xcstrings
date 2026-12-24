@@ -305,25 +305,25 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Without them, the tone and the microphone take turns."
+            "value" : "Without wired headphones, the tone and the microphone take turns."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Sin ellos, el tono y el micrófono se turnan."
-          }
-        },
-        "pt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sem eles, o tom e o microfone se revezam."
+            "value" : "Sin audífonos de cable, el tono y el micrófono se turnan."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Senza, il tono e il microfono si alternano."
+            "value" : "Senza cuffie con filo, il tono e il microfono si alternano."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sem fones com fio, o tom e o microfone se revezam."
           }
         }
       }
@@ -769,25 +769,54 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "No headphones: tone and mic take turns"
+            "value" : "Tone and mic take turns"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Sin audífonos: el tono y el micrófono se turnan"
-          }
-        },
-        "pt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sem fones: o tom e o microfone se revezam"
+            "value" : "El tono y el micrófono se turnan"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Senza cuffie: tono e microfono si alternano"
+            "value" : "Tono e microfono si alternano"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O tom e o microfone se revezam"
+          }
+        }
+      }
+    },
+    "mic_status_unavailable" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Can’t hear the mic. Is another app using it?"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se oye el micrófono. ¿Lo usa otra app?"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il microfono non si sente. Lo usa un’altra app?"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sem som do microfone. Outro app está usando?"
           }
         }
       }
@@ -1194,6 +1223,64 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Poi suona\nla corda"
+          }
+        }
+      }
+    },
+    "mic_word_unavailable" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Can’t hear\nthe mic"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No oigo el\nmicrófono"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Microfono\nmuto"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sem som do\nmicrofone"
+          }
+        }
+      }
+    },
+    "mic_word_unavailable_sub" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tune by ear\nfor now"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Por ahora,\nafina de oído"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Per ora,\naccorda a orecchio"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Por ora,\nafine de ouvido"
           }
         }
       }

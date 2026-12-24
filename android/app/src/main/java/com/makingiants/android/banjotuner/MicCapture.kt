@@ -1,93 +1,112 @@
 package com.makingiants.android.banjotuner
 
-import android.annotation.SuppressLint
-import android.media.AudioFormat
-import android.media.AudioRecord
-import android.media.MediaRecorder
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 import timber.log.Timber
-import kotlin.math.sqrt
+import java.util.concurrent.atomic.AtomicReference
 
-/** Reads the microphone while started and reports each buffer's pitch (-1 = no clear note) and level. */
+/** One reading of the microphone; [at] is when its last sample arrived, in the milliseconds of [MicCapture]'s clock. */
+data class MicReading(
+    val sound: Sound,
+    val at: Double,
+)
+
+/** Waits before opening the microphone again: at first quickly, then without draining the battery. */
+fun micRetryDelayMs(failures: Int): Long = (100L shl (failures - 1).coerceIn(0, 5)).coerceAtMost(2000L)
+
+/**
+ * Listens to the microphone while started, and never gives up: any failure is reported and retried.
+ * Keeps only the newest reading, so a busy screen skips readings instead of falling behind.
+ */
 class MicCapture(
-    private val onReading: (hz: Double, level: Double) -> Unit,
+    private val source: MicSource,
+    private val errors: ErrorReporter,
+    private val now: () -> Double,
+    sampleRate: Int = SAMPLE_RATE,
+    private val dispatcher: CoroutineDispatcher = Dispatchers.IO,
 ) {
-    private companion object {
+    companion object {
         const val SAMPLE_RATE = 44100
-        const val BUFFER_SIZE = 4096
-        const val RETRY_MS = 1000L
+
+        /** New samples per reading, about 23 ms. */
+        const val HOP = 1024
+
+        /** Readings, about a second, after which an earlier failure is over. */
+        private const val STEADY_READINGS = 43
+        private const val SILENCED_CHECK_READINGS = 10
     }
 
-    private val detector = PitchDetector(SAMPLE_RATE)
+    private val detectorRate = sampleRate
+    private val latest = AtomicReference<MicReading?>()
     private var job: Job? = null
 
-    /** Call only with RECORD_AUDIO granted. */
+    /** The newest reading since the last call, if any. */
+    fun take(): MicReading? = latest.getAndSet(null)
+
     fun start(scope: CoroutineScope) {
         if (job?.isActive == true) return
-        job =
-            scope.launch(Dispatchers.IO) {
-                while (isActive) {
-                    val record = open()
-                    if (record != null) {
-                        try {
-                            listen(record)
-                        } finally {
-                            runCatching { record.stop() }
-                            record.release()
-                            Timber.d("micCapture: released")
-                        }
-                    }
-                    // Another app can hold the microphone; keep trying until stopped.
-                    delay(RETRY_MS)
-                }
-            }
+        latest.set(null)
+        job = scope.launch(dispatcher) { keepListening() }
     }
 
     fun stop() {
         job?.cancel()
         job = null
+        latest.set(null)
     }
 
-    @SuppressLint("MissingPermission")
-    private fun open(): AudioRecord? =
-        runCatching {
-            val minBytes =
-                AudioRecord.getMinBufferSize(SAMPLE_RATE, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_FLOAT)
-            val record =
-                AudioRecord(
-                    // The source with the least gain control and noise suppression on most phones.
-                    MediaRecorder.AudioSource.VOICE_RECOGNITION,
-                    SAMPLE_RATE,
-                    AudioFormat.CHANNEL_IN_MONO,
-                    AudioFormat.ENCODING_PCM_FLOAT,
-                    maxOf(minBytes, BUFFER_SIZE * Float.SIZE_BYTES * 2),
-                )
-            if (record.state != AudioRecord.STATE_INITIALIZED) {
-                record.release()
-                error("AudioRecord not initialized")
+    private suspend fun keepListening() {
+        var failures = 0
+        while (currentCoroutineContext().isActive) {
+            try {
+                source.open().use { stream -> listen(stream) { failures = 0 } }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                failures++
+                if (failures == 1) errors.report("microphone", e)
             }
-            record.startRecording()
-            record
-        }.onFailure { Timber.w(it, "micCapture: could not open the microphone") }.getOrNull()
+            delay(micRetryDelayMs(failures))
+        }
+    }
 
-    private suspend fun listen(record: AudioRecord) =
-        withContext(Dispatchers.IO) {
-            Timber.d("micCapture: listening")
-            val buffer = FloatArray(BUFFER_SIZE)
-            while (isActive) {
-                val read = record.read(buffer, 0, BUFFER_SIZE, AudioRecord.READ_BLOCKING)
-                if (read < 0) return@withContext
-                if (read < BUFFER_SIZE) continue
-                val hz = detector.detectPitch(buffer)
-                val level = sqrt(buffer.sumOf { (it * it).toDouble() } / BUFFER_SIZE)
-                Timber.v("micCapture: hz=%.1f level=%.3f", hz, level)
-                withContext(Dispatchers.Main) { onReading(hz, level) }
+    private suspend fun listen(
+        stream: MicStream,
+        onSteady: () -> Unit,
+    ) {
+        Timber.d("micCapture: listening")
+        val detector = PitchDetector(detectorRate)
+        val frame = FloatArray(maxOf(detector.frameSize, HOP))
+        val waiting = FloatArray(HOP)
+        stream.read(frame, 0, frame.size)
+        var readings = 0
+        var silenced = false
+        while (true) {
+            if (readings % SILENCED_CHECK_READINGS == 0) silenced = stream.silenced
+            val at = now()
+            val sound = detector.listen(frame)
+            currentCoroutineContext().ensureActive()
+            if (!silenced) latest.set(MicReading(sound, at))
+            if (++readings == STEADY_READINGS) onSteady()
+
+            frame.copyInto(frame, 0, HOP)
+            stream.read(frame, frame.size - HOP, HOP)
+            // After a hiccup, catch up with the sound of now instead of working through the backlog.
+            while (true) {
+                val more = stream.readWaiting(waiting, 0, HOP)
+                if (more == 0) break
+                frame.copyInto(frame, 0, more)
+                waiting.copyInto(frame, frame.size - more, 0, more)
+                if (more < HOP) break
             }
         }
+    }
 }

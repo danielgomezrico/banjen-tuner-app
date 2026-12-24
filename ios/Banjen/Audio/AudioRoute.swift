@@ -2,9 +2,10 @@ import AVFoundation
 
 /// The app's audio session: what it may do, and whether sound goes to the ears or into the room.
 enum AudioRoute {
-    // A2DP can also be a speaker; iOS doesn't tell them apart.
+    // Bluetooth can be headphones or a speaker, and iOS doesn't tell them apart. It is taken as a speaker,
+    // because there the microphone would hear Banjen's own tone.
     private static let headphonePorts: Set<AVAudioSession.Port> = [
-        .headphones, .bluetoothA2DP, .bluetoothLE, .bluetoothHFP, .usbAudio,
+        .headphones, .bluetoothHFP, .usbAudio,
     ]
 
     static var headphonesConnected: Bool {
@@ -16,14 +17,16 @@ enum AudioRoute {
     static func askForMic() async -> Bool { await AVAudioApplication.requestRecordPermission() }
 
     /// `.playback` keeps the tone audible when the silent switch is on; recording needs `.playAndRecord`.
-    static func setRecording(_ recording: Bool) {
+    static func setRecording(_ recording: Bool) throws {
         let session = AVAudioSession.sharedInstance()
         if recording {
-            try? session.setCategory(.playAndRecord, mode: .default, options: [.defaultToSpeaker, .allowBluetoothA2DP])
-            try? session.setAllowHapticsAndSystemSoundsDuringRecording(true)
+            try session.setCategory(.playAndRecord, mode: .default, options: [.defaultToSpeaker, .allowBluetoothA2DP])
+            try session.setAllowHapticsAndSystemSoundsDuringRecording(true)
+            // Short buffers bring the string's sound to the screen sooner.
+            try session.setPreferredIOBufferDuration(0.01)
         } else {
-            try? session.setCategory(.playback, mode: .default)
+            try session.setCategory(.playback, mode: .default)
         }
-        try? session.setActive(true)
+        try session.setActive(true)
     }
 }
