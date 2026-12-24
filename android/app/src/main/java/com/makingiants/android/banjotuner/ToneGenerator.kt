@@ -3,6 +3,7 @@ package com.makingiants.android.banjotuner
 import android.media.AudioAttributes
 import android.media.AudioFormat
 import android.media.AudioTrack
+import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -73,8 +74,13 @@ fun calculateLoopSampleCount(
     } ?: nominal
 }
 
-class ToneGenerator {
-    private val scope = CoroutineScope(Dispatchers.Default + SupervisorJob())
+class ToneGenerator(
+    errors: ErrorReporter,
+) {
+    private val scope =
+        CoroutineScope(
+            Dispatchers.Default + SupervisorJob() + CoroutineExceptionHandler { _, error -> errors.report("tone", error) },
+        )
     private val trackMutex = Mutex()
     private var audioTrack: AudioTrack? = null
     private var activeJob: Job? = null

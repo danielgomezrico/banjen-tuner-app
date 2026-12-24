@@ -46,7 +46,7 @@ final class EarViewModel {
             ? prefs.integer(forKey: KEY_REFERENCE_PITCH) : DEFAULT_PITCH
         self.referencePitch = clampPitch(savedPitch)
 
-        tuner.retarget(stringCount: currentTuning.notes.count, selected: -1, hz: 0)
+        tuner.retarget(targetsHz: targetsHz, selected: -1)
         if prefs.bool(forKey: Self.micCheckKey) && AudioRoute.micGranted { tuner.turnOnMic() }
         routeTask = Task { [weak self] in
             for await _ in NotificationCenter.default.notifications(named: AVAudioSession.routeChangeNotification).map({ _ in () }) {
@@ -59,6 +59,8 @@ final class EarViewModel {
         guard let note = currentTuning.notes[safe: index] else { return 0 }
         return note.frequency * calculatePitchRatio(referencePitch)
     }
+
+    private var targetsHz: [Float] { currentTuning.notes.indices.map(effectiveHz) }
 
     // MARK: - Microphone check
 
@@ -116,7 +118,7 @@ final class EarViewModel {
         isVolumeLow = false
         instrumentIndex = index
         tuningIndex = 0
-        tuner.retarget(stringCount: currentTuning.notes.count, selected: -1, hz: 0)
+        tuner.retarget(targetsHz: targetsHz, selected: -1)
         prefs.set(index, forKey: KEY_INSTRUMENT_INDEX)
         prefs.set(0, forKey: KEY_TUNING_INDEX)
     }
@@ -124,7 +126,7 @@ final class EarViewModel {
     func selectTuning(_ index: Int) {
         isVolumeLow = false
         tuningIndex = index
-        tuner.retarget(stringCount: currentTuning.notes.count, selected: -1, hz: 0)
+        tuner.retarget(targetsHz: targetsHz, selected: -1)
         prefs.set(index, forKey: KEY_TUNING_INDEX)
     }
 
@@ -133,11 +135,7 @@ final class EarViewModel {
     func setReferencePitch(_ pitch: Int) {
         referencePitch = clampPitch(pitch)
         prefs.set(referencePitch, forKey: KEY_REFERENCE_PITCH)
-        tuner.retarget(
-            stringCount: currentTuning.notes.count,
-            selected: selectedStringIndex,
-            hz: effectiveHz(selectedStringIndex)
-        )
+        tuner.retarget(targetsHz: targetsHz, selected: selectedStringIndex)
     }
 
     // MARK: - Session mode
@@ -159,7 +157,7 @@ final class EarViewModel {
                     try? await Task.sleep(for: .milliseconds(Self.sessionStepMs))
                     if Task.isCancelled { return }
                     let mic = self.tuner.state
-                    let holding = mic.listening && mic.phase != .inTune
+                    let holding = mic.hearing && mic.phase != .inTune
                     waited = holding ? Self.sessionInTuneFromMs : waited + Self.sessionStepMs
                 }
             }

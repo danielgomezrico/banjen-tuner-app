@@ -21,46 +21,46 @@ class PitchDetectorTest {
         }
 
     @Test
-    fun `detectPitch returns correct frequency for A4 440Hz sine wave`() {
+    fun `listen returns correct frequency for A4 440Hz sine wave`() {
         val samples = generateSineWave(440.0)
-        val detected = detector.detectPitch(samples)
+        val detected = detector.listen(samples).hz
         assertTrue(detected > 0, "Expected positive frequency, got $detected")
         assertTrue(abs(detected - 440.0) < 5.0, "Expected ~440Hz, got $detected")
     }
 
     @Test
-    fun `detectPitch returns correct frequency for D4 293Hz banjo string`() {
+    fun `listen returns correct frequency for D4 293Hz banjo string`() {
         val samples = generateSineWave(293.66)
-        val detected = detector.detectPitch(samples)
+        val detected = detector.listen(samples).hz
         assertTrue(abs(detected - 293.66) < 3.0, "Expected ~293.66Hz, got $detected")
     }
 
     @Test
-    fun `detectPitch returns correct frequency for B3 247Hz banjo string`() {
+    fun `listen returns correct frequency for B3 247Hz banjo string`() {
         val samples = generateSineWave(246.94)
-        val detected = detector.detectPitch(samples)
+        val detected = detector.listen(samples).hz
         assertTrue(abs(detected - 246.94) < 3.0, "Expected ~246.94Hz, got $detected")
     }
 
     @Test
-    fun `detectPitch returns correct frequency for G3 196Hz banjo string`() {
+    fun `listen returns correct frequency for G3 196Hz banjo string`() {
         val samples = generateSineWave(196.00)
-        val detected = detector.detectPitch(samples)
+        val detected = detector.listen(samples).hz
         assertTrue(abs(detected - 196.00) < 3.0, "Expected ~196.00Hz, got $detected")
     }
 
     @Test
-    fun `detectPitch returns correct frequency for D3 147Hz banjo string`() {
+    fun `listen returns correct frequency for D3 147Hz banjo string`() {
         val samples = generateSineWave(146.83, numSamples = 8192)
-        val detected = detector.detectPitch(samples)
+        val detected = detector.listen(samples).hz
         assertTrue(abs(detected - 146.83) < 3.0, "Expected ~146.83Hz, got $detected")
     }
 
     @Test
-    fun `detectPitch returns negative for silence`() {
+    fun `listen returns no note for silence`() {
         val samples = FloatArray(4096) { 0.0f }
-        val detected = detector.detectPitch(samples)
-        assertTrue(detected < 0, "Expected no pitch for silence, got $detected")
+        val detected = detector.listen(samples).hz
+        assertEquals(0.0, detected, "Expected no pitch for silence, got $detected")
     }
 
     @Test
@@ -108,38 +108,38 @@ class PitchDetectorTest {
 
     // --- Edge case 1: NaN input propagation ---
     @Test
-    fun `detectPitch returns sentinel and never NaN for all-NaN buffer`() {
+    fun `listen returns sentinel and never NaN for all-NaN buffer`() {
         val input = FloatArray(4096) { Float.NaN }
-        val r = detector.detectPitch(input)
-        assertFalse(r.isNaN(), "detectPitch must not return NaN for NaN input, got $r")
-        assertFalse(r.isInfinite(), "detectPitch must not return Infinite for NaN input, got $r")
-        assertEquals(-1.0, r, 0.0)
+        val r = detector.listen(input).hz
+        assertFalse(r.isNaN(), "listen must not return NaN for NaN input, got $r")
+        assertFalse(r.isInfinite(), "listen must not return Infinite for NaN input, got $r")
+        assertEquals(0.0, r, 0.0)
     }
 
     // --- Edge case 2: Constant non-zero buffer ---
     @Test
-    fun `detectPitch returns sentinel and never NaN for constant non-zero buffer`() {
+    fun `listen returns sentinel and never NaN for constant non-zero buffer`() {
         val input = FloatArray(4096) { 1.0f }
-        val r = detector.detectPitch(input)
-        assertFalse(r.isNaN(), "detectPitch must not return NaN for constant buffer, got $r")
-        assertEquals(-1.0, r, 0.0)
+        val r = detector.listen(input).hz
+        assertFalse(r.isNaN(), "listen must not return NaN for constant buffer, got $r")
+        assertEquals(0.0, r, 0.0)
     }
 
     // --- Edge case 3: Infinity input ---
     @Test
-    fun `detectPitch returns sentinel and never NaN for infinity buffer`() {
+    fun `listen returns sentinel and never NaN for infinity buffer`() {
         val input = FloatArray(4096) { Float.POSITIVE_INFINITY }
-        val r = detector.detectPitch(input)
-        assertFalse(r.isNaN(), "detectPitch must not return NaN for infinity input, got $r")
-        assertFalse(r.isInfinite(), "detectPitch must not return Infinite for infinity input, got $r")
-        assertEquals(-1.0, r, 0.0)
+        val r = detector.listen(input).hz
+        assertFalse(r.isNaN(), "listen must not return NaN for infinity input, got $r")
+        assertFalse(r.isInfinite(), "listen must not return Infinite for infinity input, got $r")
+        assertEquals(0.0, r, 0.0)
     }
 
     // --- Edge case 4: Empty buffer ---
     @Test
-    fun `detectPitch returns sentinel for empty buffer`() {
-        val r = detector.detectPitch(FloatArray(0))
-        assertEquals(-1.0, r, 0.0)
+    fun `listen returns sentinel for empty buffer`() {
+        val r = detector.listen(FloatArray(0)).hz
+        assertEquals(0.0, r, 0.0)
     }
 
     // --- Edge case 5: classifyTuning boundary exactness ---
@@ -148,4 +148,47 @@ class PitchDetectorTest {
         assertEquals(TuningStatus.IN_TUNE, detector.classifyTuning(10.0))
         assertEquals(TuningStatus.IN_TUNE, detector.classifyTuning(-10.0))
     }
+
+    @Test
+    fun `any plucked string gives its pitch or no note, and never a lower one`() {
+        var heard = 0
+        var octaveUp = 0
+        val runs = 1000
+        property(runs) { random ->
+            val pluck = Pluck.random(random)
+            val hz = PitchDetector(pluck.sampleRate).listen(pluck.samples(4096, from = random.nextInt(4000))).hz
+            if (hz > 0) {
+                heard++
+                val cents = 1200 * kotlin.math.log2(hz / pluck.hz)
+                // Noise can bury a very weak fundamental. An octave up is harmless: it never says "tighten".
+                if (abs(cents - 1200) < 20) octaveUp++ else assertTrue(abs(cents) < 5, "$cents cents off: $pluck")
+            }
+        }
+        assertTrue(heard > runs * 0.95, "only $heard of $runs heard")
+        assertTrue(octaveUp <= runs * 0.005, "$octaveUp of $runs an octave up")
+    }
+
+    @Test
+    fun `any garbage of any size is survived`() =
+        property { random ->
+            val odd = floatArrayOf(Float.NaN, Float.POSITIVE_INFINITY, Float.NEGATIVE_INFINITY, Float.MAX_VALUE, 0f, 1f, -1f)
+            val garbage = random.nextInt(3) == 0
+            val samples =
+                FloatArray(random.nextInt(0, 6000)) {
+                    if (garbage && random.nextInt(50) == 0) odd.random(random) else random.nextFloat() * 2 - 1
+                }
+            val sound = detector.listen(samples)
+            assertTrue(sound.hz == 0.0 || sound.hz in 80.0..1100.0, "$sound")
+            assertTrue(sound.level.isFinite(), "$sound")
+        }
+
+    @Test
+    fun `every string of every tuning is heard, slack or tight`() =
+        ALL_INSTRUMENTS.flatMap { it.tunings }.flatMap { it.notes }.map { it.frequency.toDouble() }.distinct().forEach { target ->
+            listOf(-500.0, -20.0, 0.0, 20.0, 400.0).forEach { cents ->
+                val hz = target * Math.pow(2.0, cents / 1200)
+                val pluck = Pluck(hz, listOf(0.3, 1.0, 0.5, 0.2), List(4) { it.toDouble() }, noise = 0.05)
+                assertEquals(0.0, 1200 * kotlin.math.log2(detector.listen(pluck.samples(4096)).hz / hz), 2.0, "$hz Hz")
+            }
+        }
 }

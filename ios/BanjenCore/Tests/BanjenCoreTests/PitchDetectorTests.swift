@@ -76,13 +76,13 @@ struct PitchDetectorTests {
         #expect(detector.classifyTuning(-100.0) == .flat)
     }
 
-    // MARK: detectPitch
+    // MARK: listen
 
-    @Test func detectPitch_emptySamples_returnsNegative() {
-        #expect(detector.detectPitch([]) == -1.0)
+    @Test func listen_emptySamples_hearsNothing() {
+        #expect(detector.listen([]).hz == 0)
     }
 
-    @Test func detectPitch_sineTone_detectsFrequency() {
+    @Test func listen_sineTone_detectsFrequency() {
         // Generate a 440 Hz sine wave at 44100 Hz
         let sampleRate = 44100
         let frequency = 440.0
@@ -91,9 +91,41 @@ struct PitchDetectorTests {
         for i in 0 ..< numSamples {
             samples[i] = Float(sin(2.0 * Double.pi * frequency * Double(i) / Double(sampleRate)))
         }
-        let detected = detector.detectPitch(samples)
+        let detected = detector.listen(samples).hz
         #expect(detected > 0, "Expected positive frequency, got \(detected)")
         // Within 1% tolerance
         #expect(abs(detected - frequency) / frequency < 0.01, "Expected ~440 Hz, got \(detected)")
+    }
+
+    @Test func listen_anyPluckedString_givesItsPitchOrNoNoteAndNeverALowerOne() throws {
+        var heard = 0
+        var octaveUp = 0
+        let runs = 400
+        try property(runs: runs) { random in
+            let pluck = Pluck.random(using: &random)
+            let samples = pluck.samples(4096, from: Int.random(in: 0 ..< 4000, using: &random))
+            let hz = PitchDetector(sampleRate: pluck.sampleRate).listen(samples).hz
+            guard hz > 0 else { return }
+            heard += 1
+            let cents = 1200 * log2(hz / pluck.hz)
+            // Noise can bury a very weak fundamental. An octave up is harmless: it never says "tighten".
+            if abs(cents - 1200) < 20 { octaveUp += 1 } else { try require(abs(cents) < 5, "\(cents) cents off: \(pluck)") }
+        }
+        #expect(Double(heard) > Double(runs) * 0.95)
+        #expect(octaveUp <= runs / 200)
+    }
+
+    @Test func listen_anyGarbageOfAnySize_isSurvived() throws {
+        let odd: [Float] = [.nan, .infinity, -.infinity, .greatestFiniteMagnitude, 0, 1, -1]
+        try property(runs: 200) { random in
+            let garbage = Int.random(in: 0 ..< 3, using: &random) == 0
+            let samples = (0 ..< Int.random(in: 0 ..< 6000, using: &random)).map { _ in
+                garbage && Int.random(in: 0 ..< 50, using: &random) == 0
+                    ? odd.randomElement(using: &random)! : Float.random(in: -1 ... 1, using: &random)
+            }
+            let sound = detector.listen(samples)
+            try require(sound.hz == 0 || (80 ... 1100).contains(sound.hz), "\(sound)")
+            try require(sound.level.isFinite, "\(sound)")
+        }
     }
 }

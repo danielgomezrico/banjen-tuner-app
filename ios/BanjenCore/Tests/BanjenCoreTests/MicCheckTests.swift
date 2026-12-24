@@ -3,24 +3,26 @@ import XCTest
 
 final class MicCheckTests: XCTestCase {
     private let target = 196.0
-    private var check = MicCheck(stringCount: 4)
+    private let targets = [146.83, 196.0, 246.94, 293.66]
+    private var check = MicCheck()
     private var now = 0.0
 
     override func setUp() {
-        check = MicCheck(stringCount: 4)
+        check = MicCheck()
         now = 0
+        check.retarget(targets: targets, selected: -1, now: now)
     }
 
     private func hz(_ cents: Double) -> Double { target * pow(2, cents / 1200) }
 
-    /// Runs at 60 fps with a reading every 96 ms. `cents` nil = silence. Returns the confirmations seen.
+    /// Runs at 60 fps with a reading every 32 ms. `cents` nil = silence. Returns the confirmations seen.
     @discardableResult
     private func run(_ ms: Double, cents: Double? = nil, level: Double? = nil) -> Int {
         let level = level ?? (cents == nil ? 0 : 0.1)
         var confirmations = 0
         for step in 1 ... Int(ms / 16) {
             now += 16
-            if step % 6 == 0 { check.hear(hz: cents.map(hz) ?? -1, level: level, now: now) }
+            if step % 2 == 0 { check.hear(Sound(hz: cents.map(hz) ?? 0, level: level), at: now, now: now) }
             if check.tick(now: now) { confirmations += 1 }
         }
         return confirmations
@@ -95,11 +97,15 @@ final class MicCheckTests: XCTestCase {
         XCTAssertEqual(run(1000, cents: 0), 1)
     }
 
-    func testSpeakerToneWaitsWhileTheStringIsClose() {
+    func testSpeakerToneNeverStartsWhileAStringSounds() {
         start(headphones: false)
         run(MicCheck.toneMs + 400)
-        run(8000, cents: 20)
-        XCTAssertFalse(check.wantsTone)
+        for cents in [20.0, -80, 90] {
+            for _ in 0 ..< 80 {
+                run(100, cents: cents)
+                XCTAssertFalse(check.wantsTone, "\(cents) cents")
+            }
+        }
         run(MicCheck.listenMs + 700)
         XCTAssertTrue(check.wantsTone)
     }
@@ -134,7 +140,7 @@ final class MicCheckTests: XCTestCase {
     func testOneWildReadingIsIgnored() {
         start()
         run(400, cents: 0)
-        check.hear(hz: target * 2, level: 0.1, now: now)
+        check.hear(Sound(hz: target * 2, level: 0.1), at: now, now: now)
         run(48)
         XCTAssertEqual(check.phase, .hold)
     }
@@ -156,7 +162,7 @@ final class MicCheckTests: XCTestCase {
     func testRetargetClearsResults() {
         start()
         run(1200, cents: 0)
-        check.retarget(stringCount: 5, selected: 1, targetHz: 198, now: now)
+        check.retarget(targets: targets + [392], selected: 1, now: now)
         run(100)
         XCTAssertTrue(check.done.isEmpty)
         XCTAssertEqual(check.phase, .waiting)
@@ -183,10 +189,137 @@ final class MicCheckTests: XCTestCase {
         start()
         for _ in 0 ..< 60 {
             now += 16
-            check.hear(hz: target, level: 0.1, now: now)
+            check.hear(Sound(hz: target, level: 0.1), at: now, now: now)
             check.tick(now: now, reducedMotion: true)
         }
         XCTAssertEqual(check.moment, MatchMoment.restMs)
+    }
+
+    func testAdviceDisappearsSoonAfterTheSoundDoes() {
+        start()
+        run(400, cents: -40)
+        XCTAssertEqual(check.phase, .flat)
+        run(MicCheck.silenceMs + 32)
+        XCTAssertEqual(check.phase, .waiting)
+        XCTAssertEqual(check.hz, 0)
+    }
+
+    func testAReadingThatArrivesLateIsNotAdvice() {
+        start()
+        for _ in 0 ..< 60 {
+            now += 16
+            check.hear(Sound(hz: hz(-40), level: 0.1), at: now - MicCheck.staleMs - 1, now: now)
+            check.tick(now: now)
+        }
+        XCTAssertEqual(check.phase, .waiting)
+    }
+
+    func testOnSpeakerASlightlyLateReadingStillCountsWhileTheStringSounds() {
+        start(headphones: false)
+        run(MicCheck.toneMs + 400)
+        for step in 0 ..< 60 {
+            now += 16
+            check.hear(Sound(hz: hz(step < 30 ? -80 : 40), level: 0.1), at: now - 100, now: now)
+            check.tick(now: now)
+        }
+        XCTAssertEqual(check.phase, .sharp)
+    }
+
+    func testOneReadingAloneIsNotAdvice() {
+        start()
+        check.hear(Sound(hz: hz(-40), level: 0.1), at: now, now: now)
+        check.tick(now: now)
+        XCTAssertEqual(check.phase, .waiting)
+    }
+
+    func testANeighbouringStringNeverSaysTighten() {
+        start()
+        check.select(2, targetHz: targets[2], now: now)
+        for _ in 0 ..< 60 {
+            now += 16
+            check.hear(Sound(hz: targets[1], level: 0.1), at: now, now: now)
+            check.tick(now: now)
+            XCTAssertTrue([.waiting, .noisy].contains(check.phase), "\(check.phase)")
+        }
+        XCTAssertEqual(check.phase, .noisy)
+    }
+
+    private func tickOnly(_ ms: Double) {
+        for _ in 0 ..< Int(ms / 16) {
+            now += 16
+            check.tick(now: now)
+        }
+    }
+
+    func testNoReadingsMeansTheMicrophoneIsNotWorkingAndTheToneGoesOn() {
+        start(headphones: false)
+        tickOnly(MicCheck.startMs - 100)
+        XCTAssertEqual(check.phase, .tone)
+        tickOnly(6000)
+        XCTAssertEqual(check.phase, .unavailable)
+        XCTAssertTrue(check.wantsTone)
+    }
+
+    func testAMicrophoneThatStopsIsNoticedWithinASecond() {
+        start()
+        run(400)
+        tickOnly(MicCheck.deafMs - 100)
+        XCTAssertEqual(check.phase, .waiting)
+        tickOnly(200)
+        XCTAssertEqual(check.phase, .unavailable)
+    }
+
+    func testTheMicrophoneComesBackWithoutHearingTheTone() {
+        start(headphones: false)
+        tickOnly(6000)
+        XCTAssertEqual(run(250, cents: 0), 0)
+        XCTAssertEqual(check.phase, .tone)
+        XCTAssertFalse(check.wantsTone)
+        XCTAssertEqual(run(1000, cents: 0), 1)
+    }
+
+    /// Any order of sounds, silences, stalls, late readings and taps.
+    func testTightenAlwaysRestsOnAFreshFlatReading() throws {
+        try property(runs: 400) { random in
+            now = 0
+            check = MicCheck()
+            check.retarget(targets: targets, selected: -1, now: now)
+            check.turnOn(now: now)
+            check.setHeadphones(Bool.random(using: &random), now: now)
+            var string = 1
+            check.select(string, targetHz: targets[string], now: now)
+            var lastFlat = -Double.infinity
+            var lastSharp = -Double.infinity
+            var at = 0.0
+            for _ in 0 ..< 40 {
+                let cents = Double.random(in: -700 ... 700, using: &random)
+                let drift = Double.random(in: -20 ... 20, using: &random)
+                let delay = Double.random(in: 0 ... (Int.random(in: 0 ..< 4, using: &random) == 0 ? 400 : 60), using: &random)
+                let sounds = Int.random(in: 0 ..< 4, using: &random) != 0
+                if Int.random(in: 0 ..< 6, using: &random) == 0 {
+                    string = Int.random(in: targets.indices, using: &random)
+                    check.select(string, targetHz: targets[string], now: now)
+                    lastFlat = -Double.infinity
+                }
+                if Int.random(in: 0 ..< 10, using: &random) == 0 { now += Double.random(in: 0 ... 1500, using: &random) }
+                for step in 0 ..< Int.random(in: 1 ..< 25, using: &random) {
+                    now += Double.random(in: 8 ... 30, using: &random)
+                    if sounds {
+                        let heard = cents + drift * Double(step)
+                        at = max(at + 0.01, now - delay)
+                        check.hear(Sound(hz: targets[string] * pow(2, heard / 1200), level: 0.1), at: at, now: now)
+                        if now - at <= MicCheck.staleMs && heard < 0 { lastFlat = at }
+                        if now - at <= MicCheck.staleMs && heard > 0 && heard < 600 { lastSharp = at }
+                    }
+                    check.tick(now: now)
+                    if check.phase == .flat || check.phase == .closeFlat {
+                        try require(now - lastFlat < MicCheck.silenceMs, "stale: \(now - lastFlat) ms")
+                        try require(lastFlat > lastSharp, "tighten on a sharp string")
+                    }
+                    try require(check.cents.isFinite && check.hz.isFinite, "not a number")
+                }
+            }
+        }
     }
 }
 

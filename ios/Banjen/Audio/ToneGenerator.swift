@@ -21,11 +21,11 @@ final class ToneGenerator {
     var isPlaying: Bool { playerNode.isPlaying }
 
     init() {
-        AudioRoute.setRecording(false)
+        ErrorReporter.attempt("audio session") { try AudioRoute.setRecording(false) }
         engine.attach(playerNode)
         let format = AVAudioFormat(standardFormatWithSampleRate: Double(TONE_SAMPLE_RATE), channels: 1)!
         engine.connect(playerNode, to: engine.mainMixerNode, format: format)
-        try? engine.start()
+        ErrorReporter.attempt("tone") { try engine.start() }
     }
 
     /// Start looping a sine tone at `frequency` Hz with a 200ms fade-in.
@@ -58,7 +58,9 @@ final class ToneGenerator {
             // task forever, and `playerNode.play()` below would never run.
             self.playerNode.volume = 0
             self.playerNode.scheduleBuffer(buffer, at: nil, options: .loops, completionHandler: nil)
-            if !self.engine.isRunning { try? self.engine.start() }
+            if !self.engine.isRunning { ErrorReporter.attempt("tone") { try self.engine.start() } }
+            // During a call the engine can't start, and playing on a stopped engine crashes.
+            guard self.engine.isRunning else { return }
             self.playerNode.play()
 
             await self.fadeIn()
