@@ -21,11 +21,11 @@ func micWords(_ state: MicCheckState) -> MicWords? {
     case .waiting: return MicWords(main: String(localized: "mic_word_play"), size: .soft)
     case .noisy:
         return MicWords(main: String(localized: "mic_word_noisy"), sub: String(localized: "mic_word_noisy_sub"), size: .soft)
-    case .flat: return MicWords(main: String(localized: "mic_word_tighten"))
-    case .closeFlat: return MicWords(main: String(localized: "mic_word_tighten"), sub: aLittle)
-    case .hold: return MicWords(main: String(localized: "mic_word_hold"))
-    case .closeSharp: return MicWords(main: String(localized: "mic_word_loosen"), sub: aLittle)
-    case .sharp: return MicWords(main: String(localized: "mic_word_loosen"))
+    case .flat: return MicWords(main: String(localized: "mic_word_low"), sub: state.sure ? String(localized: "mic_word_tighten") : "")
+    case .closeFlat: return MicWords(main: String(localized: "mic_word_low"), sub: String(localized: "mic_word_tighten") + "\n" + aLittle)
+    case .hold: return MicWords(main: String(localized: "mic_word_right"), sub: String(localized: "mic_word_hold"))
+    case .closeSharp: return MicWords(main: String(localized: "mic_word_high"), sub: String(localized: "mic_word_loosen") + "\n" + aLittle)
+    case .sharp: return MicWords(main: String(localized: "mic_word_high"), sub: state.sure ? String(localized: "mic_word_loosen") : "")
     case .inTune:
         let main = state.allDone ? String(localized: "mic_word_all_in_tune") : String(localized: "mic_word_in_tune")
         return MicWords(main: main, size: .confirm)
@@ -78,7 +78,7 @@ struct MicCheckStrip: View {
                             .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
-                } else if state.selected >= 0 {
+                } else if state.active >= 0 {
                     Text(hzText)
                         .font(.system(size: 14).monospacedDigit())
                         .foregroundColor(softInk)
@@ -167,8 +167,8 @@ struct MicIntroSheet: View {
             onPrimary: onTurnOn
         ) {
             HStack(alignment: .top, spacing: 0) {
-                LegendItem(label: String(localized: "mic_word_tighten"), yours: -11)
-                LegendItem(label: String(localized: "mic_word_loosen"), yours: 11)
+                LegendItem(label: String(localized: "mic_word_low").replacingOccurrences(of: "\n", with: " "), yours: -11)
+                LegendItem(label: String(localized: "mic_word_high").replacingOccurrences(of: "\n", with: " "), yours: 11)
                 LegendItem(
                     label: String(localized: "mic_word_in_tune").replacingOccurrences(of: "\n", with: " "), yours: nil
                 )

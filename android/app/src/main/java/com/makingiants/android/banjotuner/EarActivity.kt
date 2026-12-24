@@ -573,7 +573,7 @@ class EarActivity : ComponentActivity() {
                 if (mic.enabled) {
                     MicCheckStrip(
                         state = mic,
-                        noteName = currentTuningModel.notes.getOrNull(selected)?.name,
+                        noteName = currentTuningModel.notes.getOrNull(mic.active)?.name,
                         onTurnOff = ::turnOff,
                         onFix = { showMicBlocked = true },
                         modifier = Modifier.align(Alignment.BottomCenter),

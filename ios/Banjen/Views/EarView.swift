@@ -55,7 +55,7 @@ struct EarView: View {
                 if mic.enabled {
                     MicCheckStrip(
                         state: mic,
-                        noteName: viewModel.currentTuning.notes[safe: mic.selected]?.name ?? "",
+                        noteName: viewModel.currentTuning.notes[safe: mic.active]?.name ?? "",
                         onTurnOff: { viewModel.turnOffMicCheck() },
                         onFix: { viewModel.showMicBlocked = true }
                     )

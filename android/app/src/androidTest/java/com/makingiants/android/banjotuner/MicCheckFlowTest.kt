@@ -9,6 +9,7 @@ import android.os.SystemClock
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performSemanticsAction
@@ -16,6 +17,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.LargeTest
 import androidx.test.platform.app.InstrumentationRegistry
 import org.junit.After
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -65,13 +67,14 @@ class MicCheckFlowTest {
     private fun tapString(index: Int) = rule.onNodeWithTag("button_${index + 1}").performSemanticsAction(SemanticsActions.OnClick)
 
     /**
-     * Sounds the selected string while its pitch glides from [from] to 0 cents, until [phase] shows.
+     * Sounds the selected string, or [string] when none is, while its pitch glides from [from] to 0 cents, until [phase] shows.
      * Readings come from the main thread, so a slow test machine doesn't leave silences between them.
      */
     private fun playUntil(
         phase: MicCheckPhase,
         from: Double = 0.0,
         glideMs: Long = 1,
+        string: Int = tuner.check.selected,
     ) {
         val handler = Handler(Looper.getMainLooper())
         val start = SystemClock.elapsedRealtime()
@@ -79,7 +82,7 @@ class MicCheckFlowTest {
             object : Runnable {
                 override fun run() {
                     val p = ((SystemClock.elapsedRealtime() - start).toDouble() / glideMs).coerceAtMost(1.0)
-                    val hz = tuner.state.targetHz * 2.0.pow(from * (1 - p) / 1200)
+                    val hz = tuner.check.targets[string] * 2.0.pow(from * (1 - p) / 1200)
                     val now = SystemClock.elapsedRealtimeNanos() / 1e6
                     tuner.check.hear(Sound(hz, 0.1), now, now)
                     handler.postDelayed(this, 40)
@@ -119,5 +122,22 @@ class MicCheckFlowTest {
         tapString(1)
         playUntil(MicCheckPhase.IN_TUNE)
         playUntil(MicCheckPhase.FLAT, from = -35.0, glideMs = Long.MAX_VALUE)
+    }
+
+    @Test
+    fun pluckingWithoutTappingAString_saysLowHighAndInTune() {
+        turnOnWithHeadphones()
+        for ((phase, cents, words) in listOf(
+            Triple(MicCheckPhase.FLAT, -40.0, R.string.mic_word_low to R.string.mic_word_tighten),
+            Triple(MicCheckPhase.SHARP, 40.0, R.string.mic_word_high to R.string.mic_word_loosen),
+        )) {
+            playUntil(phase, from = cents, glideMs = Long.MAX_VALUE, string = 1)
+            assertEquals(1, tuner.state.active)
+            assertEquals(-1, tuner.state.selected)
+            val (main, sub) = words.toList().map { rule.activity.getString(it).replace('\n', ' ') }
+            rule.onNodeWithContentDescription("$main. $sub").assertIsDisplayed()
+        }
+        playUntil(MicCheckPhase.IN_TUNE, string = 1)
+        assertEquals(setOf(1), tuner.state.done)
     }
 }

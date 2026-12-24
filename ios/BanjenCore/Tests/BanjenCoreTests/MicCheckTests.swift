@@ -34,6 +34,73 @@ final class MicCheckTests: XCTestCase {
         check.select(string, targetHz: target, now: now)
     }
 
+    private func listenToAll(headphones: Bool = true) {
+        check.turnOn(now: now)
+        check.setHeadphones(headphones, now: now)
+        check.select(-1, targetHz: 0, now: now)
+        run(400)
+    }
+
+    func testWithNoStringSelectedThePluckedOneGetsAdviceAndNoTone() {
+        for headphones in [true, false] {
+            listenToAll(headphones: headphones)
+            XCTAssertEqual(check.phase, .idle)
+            for (cents, phase) in [(-40.0, MicCheckPhase.flat), (40, .sharp), (0, .hold)] {
+                run(300, cents: cents)
+                XCTAssertEqual(check.phase, phase, "\(cents) cents")
+                XCTAssertEqual(check.active, 1)
+                XCTAssertEqual(check.selected, -1)
+                XCTAssertFalse(check.wantsTone)
+            }
+        }
+    }
+
+    func testWithNoStringSelectedEveryStringCanBeTunedInTurn() {
+        listenToAll()
+        for (index, target) in targets.enumerated() {
+            XCTAssertEqual(run(1200, cents: 1200 * log2(target / self.target)), 1)
+            XCTAssertEqual(check.active, index)
+        }
+        XCTAssertTrue(check.allDone)
+    }
+
+    func testTurningThePegPastTheMiddleKeepsTheString() {
+        listenToAll()
+        run(300, cents: 0)
+        for cents in stride(from: 0.0, through: 260, by: 10) { run(32, cents: cents) }
+        XCTAssertEqual(check.active, 1)
+        XCTAssertEqual(check.phase, .sharp)
+        XCTAssertFalse(check.sure)
+    }
+
+    func testAHeardStringLeavesTheScreenAfterAWhileButStaysDone() {
+        listenToAll()
+        run(1200, cents: 0)
+        XCTAssertEqual(check.phase, .inTune)
+        run(MicCheck.followMs + 100)
+        XCTAssertEqual(check.phase, .idle)
+        XCTAssertEqual(check.active, -1)
+        XCTAssertEqual(check.done, [1])
+    }
+
+    func testSlidingSoundsLikeSpeechPickNoString() {
+        listenToAll()
+        for step in 0 ..< 60 {
+            now += 32
+            check.hear(Sound(hz: hz(step % 2 == 0 ? -60 : 60), level: 0.1), at: now, now: now)
+            check.tick(now: now)
+            XCTAssertEqual(check.phase, .idle)
+        }
+    }
+
+    func testTheFadingToneOfAStringJustStoppedIsNotAString() {
+        start(headphones: false)
+        run(500, cents: 0)
+        check.select(-1, targetHz: 0, now: now)
+        run(280, cents: 0)
+        XCTAssertEqual(check.phase, .idle)
+    }
+
     func testOffIgnoresTheMicrophone() {
         run(1000, cents: 0)
         XCTAssertEqual(check.phase, .off)

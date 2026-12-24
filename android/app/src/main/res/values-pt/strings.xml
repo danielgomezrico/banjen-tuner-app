@@ -18,10 +18,13 @@
   <string name="mic_is_off">Microfone desligado</string>
   <string name="mic_turn_off">Desligar</string>
   <string name="mic_turn_off_label">Desligar a verificação com microfone</string>
+  <string name="mic_word_low">Muito\nbaixa</string>
+  <string name="mic_word_high">Muito\nalta</string>
+  <string name="mic_word_right">Bem\naí</string>
   <string name="mic_word_tighten">Aperte</string>
   <string name="mic_word_loosen">Afrouxe</string>
   <string name="mic_word_a_little">só um pouco</string>
-  <string name="mic_word_hold">Deixe\nassim</string>
+  <string name="mic_word_hold">Deixe assim</string>
   <string name="mic_word_in_tune">Afinada</string>
   <string name="mic_word_all_in_tune">Todas\nafinadas</string>
   <string name="mic_word_play">Toque\na\ncorda…</string>
@@ -32,7 +35,7 @@
   <string name="mic_word_tone">Espere\no tom\nparar</string>
   <string name="mic_word_tone_sub">Depois toque\na corda</string>
   <string name="mic_status_listening">Ouvindo</string>
-  <string name="mic_status_idle">Ouvindo. Toque numa corda</string>
+  <string name="mic_status_idle">Ouvindo. Toque uma corda no banjo ou na tela</string>
   <string name="mic_status_speaker">O tom e o microfone se revezam</string>
   <string name="mic_status_noisy">Barulho demais para ouvir</string>
   <string name="mic_status_unavailable">Sem som do microfone. Outro app está usando?</string>

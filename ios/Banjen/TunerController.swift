@@ -6,6 +6,8 @@ import UIKit
 struct MicCheckState: Equatable {
     var phase = MicCheckPhase.off
     var selected = -1
+    var active = -1
+    var sure = true
     var done: Set<Int> = []
     var allDone = false
     var headphones = true
@@ -168,6 +170,8 @@ final class TunerController {
         let next = MicCheckState(
             phase: check.phase,
             selected: check.selected,
+            active: check.active,
+            sure: check.sure,
             done: check.done,
             allDone: check.allDone,
             headphones: check.headphones,
