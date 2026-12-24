@@ -3,6 +3,7 @@ package com.makingiants.android.banjotuner
 import android.media.AudioAttributes
 import android.media.AudioFormat
 import android.media.AudioTrack
+import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -11,6 +12,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
+import kotlinx.coroutines.job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -73,8 +75,13 @@ fun calculateLoopSampleCount(
     } ?: nominal
 }
 
-class ToneGenerator {
-    private val scope = CoroutineScope(Dispatchers.Default + SupervisorJob())
+class ToneGenerator(
+    errors: ErrorReporter,
+) {
+    private val scope =
+        CoroutineScope(
+            Dispatchers.Default + SupervisorJob() + CoroutineExceptionHandler { _, error -> errors.report("tone", error) },
+        )
     private val trackMutex = Mutex()
     private var audioTrack: AudioTrack? = null
     private var activeJob: Job? = null
@@ -99,6 +106,13 @@ class ToneGenerator {
 
     val isPlaying: Boolean
         get() = audioTrack?.playState == AudioTrack.PLAYSTATE_PLAYING
+
+    /** Also true while a tone starts, fades out or drains from the hardware, even one already replaced. */
+    val isAudible: Boolean
+        get() =
+            isPlaying ||
+                scope.coroutineContext.job.children
+                    .any { it !== warmJob && !it.isCompleted }
 
     /**
      * Begin playing a tone at [frequency] Hz with a short fade-in.

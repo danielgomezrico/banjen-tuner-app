@@ -12,6 +12,8 @@ import kotlinx.coroutines.CoroutineScope
 data class MicCheckState(
     val phase: MicCheckPhase = MicCheckPhase.OFF,
     val selected: Int = -1,
+    val active: Int = -1,
+    val sure: Boolean = true,
     val done: Set<Int> = emptySet(),
     val allDone: Boolean = false,
     val headphones: Boolean = true,
@@ -21,6 +23,9 @@ data class MicCheckState(
     val enabled get() = phase != MicCheckPhase.OFF
     val denied get() = phase == MicCheckPhase.DENIED
     val listening get() = enabled && !denied
+
+    /** Whether a verdict can still come. */
+    val hearing get() = listening && phase != MicCheckPhase.UNAVAILABLE
 }
 
 /** Owns the selected string: its reference tone and, when turned on, the microphone check. Main thread only. */
@@ -28,13 +33,15 @@ class TunerController(
     private val tone: ToneGenerator,
     private val scope: CoroutineScope,
     private val isHeadphonesOn: () -> Boolean,
+    source: MicSource,
+    private val errors: ErrorReporter,
     private val onInTune: (string: Int, allDone: Boolean) -> Unit,
 ) {
     private companion object {
-        const val HZ_REFRESH_MS = 250.0
+        const val HZ_REFRESH_MS = 100.0
     }
 
-    val check = MicCheck(stringCount = 0)
+    val check = MicCheck()
 
     var state by mutableStateOf(MicCheckState())
         private set
@@ -44,7 +51,7 @@ class TunerController(
         private set
 
     @VisibleForTesting
-    internal val capture = MicCapture { hz, level -> check.hear(hz, level, now()) }
+    internal val capture = MicCapture(source, errors, ::now)
     private var targetHz = 0f
     private var soundingHz = 0f
     private var hzShownAt = 0.0
@@ -66,12 +73,11 @@ class TunerController(
 
     /** The tuning or the reference pitch changed. */
     fun retarget(
-        stringCount: Int,
+        targetsHz: List<Float>,
         index: Int,
-        hz: Float,
     ) {
-        check.retarget(stringCount, index, hz.toDouble(), now())
-        select(index, hz)
+        check.retarget(targetsHz.map { it.toDouble() }, index, now())
+        select(index, targetsHz.getOrElse(index) { 0f })
     }
 
     /** Call only with RECORD_AUDIO granted. */
@@ -114,13 +120,18 @@ class TunerController(
     }
 
     fun tick(reducedMotion: Boolean) {
-        if (check.tick(now(), reducedMotion)) onInTune(check.selected, check.allDone)
+        followTone()
+        capture.take()?.let { check.hear(it.sound, it.at, now()) }
+        if (check.tick(now(), reducedMotion)) onInTune(check.active, check.allDone)
         syncTone()
         publish()
         if (check.enabled) frame++
     }
 
+    private fun followTone() = check.setToneSounding(soundingHz > 0f || tone.isAudible, now())
+
     private fun refresh() {
+        followTone()
         check.tick(now())
         syncTone()
         publish()
@@ -135,12 +146,18 @@ class TunerController(
     }
 
     private fun publish() {
-        val refreshHz = now() - hzShownAt >= HZ_REFRESH_MS
+        if (check.phase == MicCheckPhase.UNAVAILABLE && state.phase != MicCheckPhase.UNAVAILABLE) {
+            errors.report("microphone", MicException("no sound arrives"))
+        }
+        // A number for a string that went quiet disappears at once.
+        val refreshHz = check.hz <= 0 || now() - hzShownAt >= HZ_REFRESH_MS
         if (refreshHz) hzShownAt = now()
         state =
             MicCheckState(
                 phase = check.phase,
                 selected = check.selected,
+                active = check.active,
+                sure = check.sure,
                 done = check.done,
                 allDone = check.allDone,
                 headphones = check.headphones,

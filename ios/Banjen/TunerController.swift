@@ -6,6 +6,8 @@ import UIKit
 struct MicCheckState: Equatable {
     var phase = MicCheckPhase.off
     var selected = -1
+    var active = -1
+    var sure = true
     var done: Set<Int> = []
     var allDone = false
     var headphones = true
@@ -15,6 +17,8 @@ struct MicCheckState: Equatable {
     var enabled: Bool { phase != .off }
     var denied: Bool { phase == .denied }
     var listening: Bool { enabled && !denied }
+    /// Whether a verdict can still come.
+    var hearing: Bool { listening && phase != .unavailable }
 }
 
 /// Owns the selected string: its reference tone and, when turned on, the microphone check.
@@ -22,17 +26,17 @@ struct MicCheckState: Equatable {
 @Observable
 @MainActor
 final class TunerController {
-    private static let hzRefreshMs = 250.0
+    private static let hzRefreshMs = 100.0
 
     private(set) var state = MicCheckState()
 
     /// Read by the canvas, which redraws on its own clock.
-    @ObservationIgnored private(set) var check = MicCheck(stringCount: 0)
+    @ObservationIgnored private(set) var check = MicCheck()
 
     @ObservationIgnored private let tone = ToneGenerator()
-    @ObservationIgnored private lazy var capture = PitchCaptureEngine { [weak self] hz, level in
-        guard let self else { return }
-        self.check.hear(hz: hz, level: level, now: self.now)
+    @ObservationIgnored private lazy var capture = PitchCaptureEngine { [weak self] in
+        // Starting to record stops a tone that was already sounding.
+        self?.soundingHz = 0
     }
     @ObservationIgnored private let haptic = UINotificationFeedbackGenerator()
     @ObservationIgnored private var link: CADisplayLink?
@@ -54,14 +58,14 @@ final class TunerController {
     func deselect() { select(-1, hz: 0) }
 
     /// The tuning or the reference pitch changed.
-    func retarget(stringCount: Int, selected: Int, hz: Float) {
-        check.retarget(stringCount: stringCount, selected: selected, targetHz: Double(hz), now: now)
-        select(selected, hz: hz)
+    func retarget(targetsHz: [Float], selected: Int) {
+        check.retarget(targets: targetsHz.map(Double.init), selected: selected, now: now)
+        select(selected, hz: targetsHz[safe: selected] ?? 0)
     }
 
     /// Call only once the microphone permission is granted.
     func turnOnMic() {
-        AudioRoute.setRecording(true)
+        ErrorReporter.attempt("audio session") { try AudioRoute.setRecording(true) }
         check.setHeadphones(AudioRoute.headphonesConnected, now: now)
         check.turnOn(now: now)
         // Changing the session's category stops a tone that was already sounding.
@@ -74,7 +78,7 @@ final class TunerController {
 
     func denyMic() {
         capture.stop()
-        AudioRoute.setRecording(false)
+        ErrorReporter.attempt("audio session") { try AudioRoute.setRecording(false) }
         soundingHz = 0
         check.turnOn(now: now)
         check.deny()
@@ -84,7 +88,7 @@ final class TunerController {
 
     func turnOffMic() {
         capture.stop()
-        AudioRoute.setRecording(false)
+        ErrorReporter.attempt("audio session") { try AudioRoute.setRecording(false) }
         soundingHz = 0
         check.turnOff()
         stopTicking()
@@ -134,6 +138,8 @@ final class TunerController {
     }
 
     @objc private func onFrame() {
+        followTone()
+        if let reading = capture.take() { check.hear(reading.sound, at: reading.at, now: now) }
         if check.tick(now: now, reducedMotion: UIAccessibility.isReduceMotionEnabled) {
             haptic.notificationOccurred(.success)
         }
@@ -141,7 +147,10 @@ final class TunerController {
         publish()
     }
 
+    private func followTone() { check.setToneSounding(soundingHz > 0 || tone.isAudible, now: now) }
+
     private func refresh() {
+        followTone()
         check.tick(now: now)
         syncTone()
         publish()
@@ -156,11 +165,17 @@ final class TunerController {
     }
 
     private func publish() {
-        let refreshHz = now - hzShownAt >= Self.hzRefreshMs
+        if check.phase == .unavailable && state.phase != .unavailable {
+            ErrorReporter.report(MicError.noSound, during: "microphone")
+        }
+        // A number for a string that went quiet disappears at once.
+        let refreshHz = check.hz <= 0 || now - hzShownAt >= Self.hzRefreshMs
         if refreshHz { hzShownAt = now }
         let next = MicCheckState(
             phase: check.phase,
             selected: check.selected,
+            active: check.active,
+            sure: check.sure,
             done: check.done,
             allDone: check.allDone,
             headphones: check.headphones,

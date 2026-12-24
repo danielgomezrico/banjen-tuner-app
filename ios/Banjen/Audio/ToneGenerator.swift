@@ -1,5 +1,6 @@
 import AVFoundation
 import BanjenCore
+import QuartzCore
 
 /// iOS ToneGenerator — plays a looping synthesized sine tone via AVAudioEngine.
 ///
@@ -20,12 +21,16 @@ final class ToneGenerator {
 
     var isPlaying: Bool { playerNode.isPlaying }
 
+    /// Also true while the last samples are on their way to the speaker, which takes long over Bluetooth.
+    var isAudible: Bool { isPlaying || CACurrentMediaTime() < silentAt }
+    private var silentAt = 0.0
+
     init() {
-        AudioRoute.setRecording(false)
+        ErrorReporter.attempt("audio session") { try AudioRoute.setRecording(false) }
         engine.attach(playerNode)
         let format = AVAudioFormat(standardFormatWithSampleRate: Double(TONE_SAMPLE_RATE), channels: 1)!
         engine.connect(playerNode, to: engine.mainMixerNode, format: format)
-        try? engine.start()
+        ErrorReporter.attempt("tone") { try engine.start() }
     }
 
     /// Start looping a sine tone at `frequency` Hz with a 200ms fade-in.
@@ -37,7 +42,7 @@ final class ToneGenerator {
             // Fade out and stop any current tone before starting the replacement.
             if self.playerNode.isPlaying {
                 await self.fadeOut()
-                self.playerNode.stop()
+                self.stopPlayer()
             }
             guard !Task.isCancelled else { return }
 
@@ -58,7 +63,9 @@ final class ToneGenerator {
             // task forever, and `playerNode.play()` below would never run.
             self.playerNode.volume = 0
             self.playerNode.scheduleBuffer(buffer, at: nil, options: .loops, completionHandler: nil)
-            if !self.engine.isRunning { try? self.engine.start() }
+            if !self.engine.isRunning { ErrorReporter.attempt("tone") { try self.engine.start() } }
+            // During a call the engine can't start, and playing on a stopped engine crashes.
+            guard self.engine.isRunning else { return }
             self.playerNode.play()
 
             await self.fadeIn()
@@ -71,8 +78,13 @@ final class ToneGenerator {
         fadeTask = Task { [weak self] in
             guard let self else { return }
             await self.fadeOut()
-            self.playerNode.stop()
+            self.stopPlayer()
         }
+    }
+
+    private func stopPlayer() {
+        if playerNode.isPlaying { silentAt = CACurrentMediaTime() + AVAudioSession.sharedInstance().outputLatency }
+        playerNode.stop()
     }
 
     /// Set the overall output level (used by session mode). Clamped to 0...1.

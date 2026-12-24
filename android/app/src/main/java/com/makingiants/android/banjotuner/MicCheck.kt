@@ -7,6 +7,9 @@ import kotlin.math.log2
 enum class MicCheckPhase {
     OFF,
     DENIED,
+
+    /** Permission is given, but no sound arrives: another app or a call has the microphone, or it failed. */
+    UNAVAILABLE,
     IDLE,
 
     /** Speaker only: Banjen's tone is sounding, so the microphone is ignored. */
@@ -25,9 +28,7 @@ enum class MicCheckPhase {
  * Decides what the microphone check shows. All times are milliseconds from one monotonic clock.
  * Not thread-safe: call it from the main thread. Mirrors MicCheck.swift.
  */
-class MicCheck(
-    stringCount: Int,
-) {
+class MicCheck {
     companion object {
         const val HOLD_MS = 500.0
         const val TONE_MS = 2500.0
@@ -37,9 +38,29 @@ class MicCheck(
         private const val EXIT_CENTS = 14.0
         private const val EXIT_MS = 400.0
 
-        /** The tone's fade-out plus the room's echo. */
-        private const val TONE_TAIL_MS = 300.0
-        private const val SILENCE_MS = 600.0
+        /** The room's echo after the tone, plus the length of one reading. */
+        const val ECHO_MS = 100.0
+
+        /** Advice older than this is gone: the player is still turning the peg. */
+        const val SILENCE_MS = 250.0
+
+        /** A reading that took longer than this to get here says nothing about the string now. */
+        const val STALE_MS = 150.0
+        private const val MEDIAN_MS = 120.0
+
+        /** One reading alone may be a knock or the pick. */
+        private const val MIN_READINGS = 2
+        private const val SMOOTHING_MS = 45.0
+
+        /** Without any reading for this long, the microphone is not working. */
+        const val DEAF_MS = 1000.0
+
+        /** The first reading takes longer: a microphone can need over a second to start. */
+        const val START_MS = 2500.0
+
+        /** At least this flat and right on the pitch of another string, it probably is that other string. */
+        private const val WRONG_STRING_CENTS = 150.0
+        private const val SAME_PITCH_CENTS = 35.0
         private const val NOISY_MS = 1500.0
         private const val NOISE_LEVEL = 0.02
 
@@ -55,6 +76,19 @@ class MicCheck(
         /** Farther than this from a string that is already in tune, the player has moved to another string. */
         private const val OTHER_STRING_CENTS = 200.0
 
+        /** With no string selected, this many alike readings in a row are a string; speech and knocks rarely are. */
+        private const val STEADY_READINGS = 4
+        private const val STEADY_CENTS = 35.0
+
+        /** Turning a peg never moves the pitch this far between two readings; another string does. */
+        private const val LEAP_CENTS = 80.0
+
+        /** Farther than this from the nearest string, it may be another string that is badly out of tune. */
+        private const val SURE_CENTS = 100.0
+
+        /** How long a string that was only heard, not selected, stays on screen. */
+        const val FOLLOW_MS = 3000.0
+
         /** Farthest offset drawn; the line stops at the edge of its column. */
         const val MAX_DRAWN_CENTS = 60.0
     }
@@ -65,6 +99,12 @@ class MicCheck(
         private set
     var selected = -1
         private set
+
+    /** The string the readings are compared with: the selected one, or else the one being plucked; -1 when none. */
+    val active: Int get() = if (selected >= 0) selected else followed
+
+    /** Whether [active] is certainly the string being plucked, so it is safe to say which way to turn its peg. */
+    val sure: Boolean get() = selected >= 0 || abs(cents) <= SURE_CENTS
     var phase = MicCheckPhase.OFF
         private set
     var done: Set<Int> = emptySet()
@@ -83,7 +123,7 @@ class MicCheck(
         private set
     var headphones = true
         private set
-    var stringCount = stringCount
+    var targets: List<Double> = emptyList()
         private set
 
     /** Whether Banjen's reference tone should be sounding now. */
@@ -106,12 +146,27 @@ class MicCheck(
     var beat = 0.0
         private set
 
-    val allDone: Boolean get() = stringCount > 0 && done.size == stringCount
+    val allDone: Boolean get() = targets.isNotEmpty() && done.size == targets.size
 
-    private var recent: List<Double> = emptyList()
+    private class Heard(
+        val cents: Double,
+        val at: Double,
+    )
+
+    private var followed = -1
+    private var followedAt = 0.0
+
+    /** Readings that don't belong to [followed]; their cents are from 1 Hz. */
+    private var strangers: List<Heard> = emptyList()
+    private var toneSounding = false
+    private var quietUntil = 0.0
+    private var recent: List<Heard> = emptyList()
     private var raw = 0.0
     private var hasCents = false
     private var lastHeard = Double.NEGATIVE_INFINITY
+    private var lastReading = 0.0
+    private var started = false
+    private var deaf = false
     private var loudSince: Double? = null
     private var holdSince: Double? = null
     private var offSince: Double? = null
@@ -122,6 +177,9 @@ class MicCheck(
     fun turnOn(now: Double) {
         enabled = true
         denied = false
+        started = false
+        deaf = false
+        lastReading = now
         restart(now)
     }
 
@@ -130,6 +188,7 @@ class MicCheck(
         denied = false
         done = emptySet()
         forgetPitch()
+        unfollow()
         confirmed = false
         phase = MicCheckPhase.OFF
         moment = -1.0
@@ -144,6 +203,7 @@ class MicCheck(
         done = emptySet()
         confirmed = false
         forgetPitch()
+        unfollow()
     }
 
     fun select(
@@ -158,14 +218,13 @@ class MicCheck(
 
     /** A new reference pitch or tuning moves every target, so earlier results no longer hold. */
     fun retarget(
-        stringCount: Int,
+        targets: List<Double>,
         selected: Int,
-        targetHz: Double,
         now: Double,
     ) {
-        this.stringCount = stringCount
+        this.targets = targets
         done = emptySet()
-        select(selected, targetHz, now)
+        select(selected, targets.getOrElse(selected) { 0.0 }, now)
     }
 
     fun setHeadphones(
@@ -177,31 +236,98 @@ class MicCheck(
         restart(now)
     }
 
-    /** One microphone reading. [detectedHz] <= 0 means no clear note; [level] is the RMS, 0..1. */
-    fun hear(
-        detectedHz: Double,
-        level: Double,
+    /** Whether Banjen's tone can really be heard now, its fade-out included; it ends later than [wantsTone]. */
+    fun setToneSounding(
+        on: Boolean,
         now: Double,
     ) {
-        if (!enabled || denied || selected < 0 || targetHz <= 0 || isMuted(now)) return
-        if (confirmed && now - confirmedAt < HAPTIC_MS) return
+        if (toneSounding && !on) quietUntil = now + ECHO_MS
+        toneSounding = on
+    }
+
+    /** One microphone reading, recorded [at] and processed [now]. */
+    fun hear(
+        sound: Sound,
+        at: Double,
+        now: Double,
+    ) {
+        if (!enabled || denied) return
+        if (at < lastReading) return
+        lastReading = at
+        started = true
+        if (deaf && now - lastReading < DEAF_MS) {
+            deaf = false
+            // The tone was sounding all along; on speaker, it is the microphone's turn.
+            cycleStart = now - TONE_MS
+        }
+        if (now - at > STALE_MS || isMuted(at) || isMuted(now)) return
+        if (confirmed && at - confirmedAt < HAPTIC_MS) return
+        if (selected < 0 && !follow(sound, at, now)) return
+        if (targetHz <= 0) return
+        val detectedHz = sound.hz
+        val level = sound.level
         val distance = if (detectedHz > 0) 1200 * log2(detectedHz / targetHz) else Double.POSITIVE_INFINITY
         if (level < QUIET_LEVEL || abs(distance) > FARTHEST_CENTS) {
-            loudSince = if (level > NOISE_LEVEL) loudSince ?: now else null
+            loudSince = if (level > NOISE_LEVEL) loudSince ?: at else null
             return
         }
-        if (confirmed && abs(distance) > OTHER_STRING_CENTS) return
+        if (confirmed && abs(distance) > OTHER_STRING_CENTS) {
+            forgetPitch()
+            return
+        }
         loudSince = null
-        if (now - lastHeard > SILENCE_MS) recent = emptyList()
-        lastHeard = now
-        recent = recent.takeLast(2) + distance
-        raw = recent.sorted()[recent.size / 2]
-        if (!hasCents) {
+        lastHeard = at
+        followedAt = at
+        recent = recent.filter { at - it.at < MEDIAN_MS } + Heard(distance, at)
+        if (recent.size < MIN_READINGS && !hasCents) return
+        // Never keep saying "tighten" to a string that just went sharp.
+        val turnedSharp = distance > 0 && hasCents && (cents < -IN_TUNE_CENTS || median() < -IN_TUNE_CENTS)
+        if (turnedSharp) recent = recent.filter { it.cents > 0 }
+        raw = median()
+        if (!hasCents || turnedSharp) {
             cents = raw
             hasCents = true
         }
         hz = detectedHz
     }
+
+    /** With no string selected, finds the one being plucked. Returns whether this reading belongs to it. */
+    private fun follow(
+        sound: Sound,
+        at: Double,
+        now: Double,
+    ): Boolean {
+        if (sound.hz <= 0 || sound.level < QUIET_LEVEL) return followed >= 0
+        val last = recent.lastOrNull()
+        if (last != null && at - last.at < SILENCE_MS && abs(1200 * log2(sound.hz / targetHz) - last.cents) < LEAP_CENTS) {
+            strangers = emptyList()
+            return true
+        }
+        val pitch = 1200 * log2(sound.hz)
+        val alike = strangers.lastOrNull()?.let { at - it.at < SILENCE_MS && abs(pitch - it.cents) < STEADY_CENTS } == true
+        strangers = (if (alike) strangers else emptyList()) + Heard(pitch, at)
+        if (strangers.size < STEADY_READINGS) return false
+
+        fun distance(index: Int) = abs(pitch - 1200 * log2(targets[index]))
+        val nearest = targets.indices.minByOrNull(::distance)?.takeIf { distance(it) <= FARTHEST_CENTS } ?: return false
+        if (nearest == followed) {
+            strangers = emptyList()
+            forgetPitch()
+        } else {
+            restart(now)
+            followed = nearest
+            targetHz = targets[nearest]
+        }
+        return true
+    }
+
+    private fun unfollow() {
+        followed = -1
+        strangers = emptyList()
+        if (selected < 0) targetHz = 0.0
+    }
+
+    private fun median() = recent.map { it.cents }.sorted()[recent.size / 2]
 
     /** Advances to [now]. Returns true on the one tick that confirms a string. */
     fun tick(
@@ -214,18 +340,21 @@ class MicCheck(
 
         val sounding = hasCents && now - lastHeard < SILENCE_MS
         if (sounding) {
-            cents += (raw - cents) * (1 - exp(-dt / 90))
+            cents += (raw - cents) * (1 - exp(-dt / SMOOTHING_MS))
         } else if (hasCents) {
             forgetPitch()
         }
 
-        val justConfirmed = judge(now, sounding)
+        if (followed >= 0 && now - followedAt >= FOLLOW_MS) restart(now)
 
-        // On speaker, never talk over a string that is nearly there or just confirmed.
-        if (confirmed || (sounding && abs(cents) <= CLOSE_CENTS)) {
-            cycleStart = now - TONE_MS - TONE_TAIL_MS
+        val justConfirmed = judge(now, sounding)
+        if (now - lastReading >= (if (started) DEAF_MS else START_MS)) deaf = true
+
+        // On speaker, never talk over a string that is sounding: its player is turning the peg right now.
+        if (confirmed || sounding) {
+            cycleStart = now - TONE_MS - ECHO_MS
         }
-        wantsTone = selected >= 0 && (denied || headphones || cyclePosition(now) < TONE_MS)
+        wantsTone = selected >= 0 && (denied || deaf || headphones || cyclePosition(now) < TONE_MS)
         phase = currentPhase(now, sounding)
         advanceVisuals(now, dt, sounding, reducedMotion)
         return justConfirmed
@@ -235,7 +364,7 @@ class MicCheck(
         now: Double,
         sounding: Boolean,
     ): Boolean {
-        if (denied || selected < 0) {
+        if (denied || active < 0) {
             holdSince = null
             return false
         }
@@ -248,14 +377,14 @@ class MicCheck(
             offSince = since
             if (now - since >= EXIT_MS) {
                 confirmed = false
-                done = done - selected
+                done = done - active
                 offSince = null
             }
             return false
         }
         if (!sounding || abs(cents) > IN_TUNE_CENTS) {
             holdSince = null
-            if (sounding) done = done - selected
+            if (sounding && sure) done = done - active
             return false
         }
         val since = holdSince ?: now
@@ -264,7 +393,7 @@ class MicCheck(
         confirmed = true
         confirmedAt = now
         holdSince = null
-        done = done + selected
+        done = done + active
         return true
     }
 
@@ -276,10 +405,12 @@ class MicCheck(
         val distance = abs(cents)
         return when {
             denied -> MicCheckPhase.DENIED
-            selected < 0 -> MicCheckPhase.IDLE
             confirmed -> MicCheckPhase.IN_TUNE
+            deaf -> MicCheckPhase.UNAVAILABLE
+            active < 0 -> MicCheckPhase.IDLE
             isMuted(now) -> MicCheckPhase.TONE
             !sounding -> if (loud != null && now - loud >= NOISY_MS) MicCheckPhase.NOISY else MicCheckPhase.WAITING
+            isOtherString() -> MicCheckPhase.NOISY
             distance <= IN_TUNE_CENTS -> MicCheckPhase.HOLD
             distance <= CLOSE_CENTS -> if (cents < 0) MicCheckPhase.CLOSE_FLAT else MicCheckPhase.CLOSE_SHARP
             else -> if (cents < 0) MicCheckPhase.FLAT else MicCheckPhase.SHARP
@@ -305,14 +436,22 @@ class MicCheck(
                 reducedMotion -> MatchMoment.REST_MS
                 else -> now - confirmedAt
             }
-        yours = ease(yours, if (sounding) 1.0 else 0.0, 110.0)
+        yours = ease(yours, if (sounding && phase != MicCheckPhase.NOISY) 1.0 else 0.0, 110.0)
         gather = ease(gather, if (holding) 1.0 else 0.0, if (holding) 150.0 else 110.0)
         if (sounding) beat += MatchMoment.beatHz(targetHz, cents) * dt / 1000
     }
 
+    /** Plucking a lower neighbour must not tell the player to tighten the selected string until it snaps. */
+    private fun isOtherString() =
+        cents < -WRONG_STRING_CENTS &&
+            targets.withIndex().any { (index, target) ->
+                index != active && abs(1200 * log2(targetHz / target) + cents) < SAME_PITCH_CENTS
+            }
+
     private fun cyclePosition(now: Double) = (now - cycleStart) % (TONE_MS + LISTEN_MS)
 
-    private fun isMuted(now: Double) = !headphones && !confirmed && cyclePosition(now) < TONE_MS + TONE_TAIL_MS
+    /** On speaker the microphone would hear Banjen's own tone, so the two take turns. */
+    private fun isMuted(now: Double) = !headphones && (wantsTone || toneSounding || now < quietUntil)
 
     private fun restart(now: Double) {
         cycleStart = now
@@ -324,6 +463,7 @@ class MicCheck(
         gather = 0.0
         moment = -1.0
         forgetPitch()
+        unfollow()
     }
 
     private fun forgetPitch() {

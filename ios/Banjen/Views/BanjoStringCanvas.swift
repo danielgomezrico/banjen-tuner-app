@@ -391,7 +391,7 @@ struct BanjoStringCanvas: View {
 
         let listening = tuner.map(\.check).flatMap { $0.enabled && !$0.denied ? $0 : nil }
         let painter = listening.map { MicCheckPainter(check: $0, reducedMotion: reducedMotion) }
-        let live = notes.indices.contains(listening?.selected ?? -1) ? painter : nil
+        let live = notes.indices.contains(listening?.active ?? -1) ? painter : nil
 
         func column(_ i: Int) -> StringColumn {
             StringColumn(
@@ -403,13 +403,13 @@ struct BanjoStringCanvas: View {
         var words: MicWordsLayout?
         if let live, let tuner, let text = micWords(tuner.state) {
             words = MicWordsLayout(
-                text, ctx: ctx, size: size, centerX: column(live.check.selected).centerX,
+                text, ctx: ctx, size: size, centerX: column(live.check.active).centerX,
                 top: labelY + 66, bottom: h - bottomInset - micStripHeight
             )
         }
         if let live, live.check.moment >= 0 {
-            let matched = column(live.check.selected)
-            let palette = stringPalette[(live.check.selected + (5 - n)) % 5]
+            let matched = column(live.check.active)
+            let palette = stringPalette[(live.check.active + (5 - n)) % 5]
             live.drawGlow(ctx, size: size, centerX: matched.centerX, color: lerpColor(palette.idle, palette.active, 0.6))
             live.drawEchoes(
                 ctx, size: size, column: matched, color: palette.idle,
@@ -427,12 +427,12 @@ struct BanjoStringCanvas: View {
 
             let vibrationAmp = anim.vibration.value(at: now)
             let colorFactor = anim.color.value(at: now)
-            let distance = live.map { abs(i - $0.check.selected) } ?? 0
+            let distance = live.map { abs(i - $0.check.active) } ?? 0
             let opacityFactor = live?.asideAlpha(distance: distance) ?? anim.opacity.value(at: now)
             let sway = live?.sway(distance: distance) ?? 0
             let ordinal = stringOrdinal(n - i)
 
-            if let live, i == live.check.selected {
+            if let live, i == live.check.active {
                 live.drawPair(
                     ctx, column: column(i), wordsBottom: words.map { $0.bounds.maxY + 8 } ?? gapBottom,
                     idle: palette.idle, active: palette.active, seconds: now.truncatingRemainder(dividingBy: 3600)

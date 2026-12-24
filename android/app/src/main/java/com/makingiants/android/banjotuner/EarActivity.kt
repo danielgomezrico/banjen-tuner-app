@@ -137,11 +137,18 @@ class EarActivity : ComponentActivity() {
     }
 
     @VisibleForTesting
-    internal val toneGenerator by lazy { ToneGenerator() }
+    internal val toneGenerator by lazy { ToneGenerator(CrashlyticsReporter) }
 
     @VisibleForTesting
     internal val tuner: TunerController by lazy {
-        TunerController(toneGenerator, lifecycleScope, headphones::isConnected, ::onStringInTune)
+        TunerController(
+            toneGenerator,
+            lifecycleScope,
+            headphones::isConnected,
+            PhoneMicSource(MicCapture.SAMPLE_RATE),
+            CrashlyticsReporter,
+            ::onStringInTune,
+        )
     }
 
     private val headphones: HeadphoneMonitor by lazy {
@@ -238,13 +245,31 @@ class EarActivity : ComponentActivity() {
         val bundle = Bundle()
         params.forEach { (key, value) ->
             when (value) {
-                is String -> bundle.putString(key, value)
-                is Int -> bundle.putInt(key, value)
-                is Long -> bundle.putLong(key, value)
-                is Double -> bundle.putDouble(key, value)
-                is Boolean -> bundle.putBoolean(key, value)
+                is String -> {
+                    bundle.putString(key, value)
+                }
+
+                is Int -> {
+                    bundle.putInt(key, value)
+                }
+
+                is Long -> {
+                    bundle.putLong(key, value)
+                }
+
+                is Double -> {
+                    bundle.putDouble(key, value)
+                }
+
+                is Boolean -> {
+                    bundle.putBoolean(key, value)
+                }
+
                 null -> {}
-                else -> bundle.putString(key, value.toString())
+
+                else -> {
+                    bundle.putString(key, value.toString())
+                }
             }
         }
         analytics.logEvent(name, bundle)
@@ -390,6 +415,8 @@ class EarActivity : ComponentActivity() {
         fun effectiveHz(index: Int): Float =
             currentTuningModel.notes.getOrNull(index)?.let { it.frequency * calculatePitchRatio(referencePitch.intValue) } ?: 0f
 
+        fun targetsHz() = currentTuningModel.notes.indices.map(::effectiveHz)
+
         val isVolumeLow = remember { mutableStateOf(false) }
         val volumeLowMessage = stringResource(id = R.string.volume_low_message)
         var volumeWarning by remember { mutableStateOf<Job?>(null) }
@@ -434,7 +461,7 @@ class EarActivity : ComponentActivity() {
         }
 
         LaunchedEffect(currentTuningModel) {
-            tuner.retarget(currentTuningModel.notes.size, -1, 0f)
+            tuner.retarget(targetsHz(), -1)
             if (autoPlayIndex in currentTuningModel.notes.indices && !autoPlayed) {
                 autoPlayed = true
                 isVolumeLow.value = isVolumeLow()
@@ -453,9 +480,9 @@ class EarActivity : ComponentActivity() {
                 var waited = 0L
                 while (waited < SECONDS_PER_STRING * 1000L) {
                     delay(SESSION_STEP_MS)
-                    val listening = tuner.state.listening
+                    val hearing = tuner.state.hearing
                     val inTune = tuner.state.phase == MicCheckPhase.IN_TUNE
-                    waited = if (listening && !inTune) SESSION_IN_TUNE_FROM_MS else waited + SESSION_STEP_MS
+                    waited = if (hearing && !inTune) SESSION_IN_TUNE_FROM_MS else waited + SESSION_STEP_MS
                 }
             }
             // Leave the last "in tune" on screen instead of clearing it.
@@ -546,7 +573,7 @@ class EarActivity : ComponentActivity() {
                 if (mic.enabled) {
                     MicCheckStrip(
                         state = mic,
-                        noteName = currentTuningModel.notes.getOrNull(selected)?.name,
+                        noteName = currentTuningModel.notes.getOrNull(mic.active)?.name,
                         onTurnOff = ::turnOff,
                         onFix = { showMicBlocked = true },
                         modifier = Modifier.align(Alignment.BottomCenter),
@@ -677,7 +704,7 @@ class EarActivity : ComponentActivity() {
                     PitchControl(referencePitch) { newPitch ->
                         prefs.edit().putInt(KEY_REFERENCE_PITCH, newPitch).apply()
                         Timber.d("pitchAdjust: newA=%d", newPitch)
-                        tuner.retarget(currentTuningModel.notes.size, selected, effectiveHz(selected))
+                        tuner.retarget(targetsHz(), selected)
                     }
                     Spacer(modifier = Modifier.height(8.dp))
                     MicCheckSettingRow(mic) { on -> if (on) askForMicCheck() else turnOff() }
