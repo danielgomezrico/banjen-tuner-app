@@ -33,14 +33,26 @@ data class MicCheckState(
     val hearing get() = listening && phase != MicCheckPhase.UNAVAILABLE
 }
 
+/** The tone of a string, played until it is stopped. */
+interface ReferenceTone {
+    /** Also true while the tone fades out: the microphone still hears it. */
+    val isAudible: Boolean
+
+    fun play(frequency: Float)
+
+    fun stop()
+}
+
 /** Owns the selected string: its reference tone and, when turned on, the microphone check. Main thread only. */
 class TunerController(
-    private val tone: ToneGenerator,
+    private val tone: ReferenceTone,
     private val scope: CoroutineScope,
     private val isHeadphonesOn: () -> Boolean,
     source: MicSource,
-    private val errors: ErrorReporter,
+    errors: ErrorReporter,
     private val onInTune: (string: Int, allDone: Boolean) -> Unit,
+    /** Milliseconds that never jump. The listening thread asks for them too. */
+    private val now: () -> Double = { SystemClock.elapsedRealtimeNanos() / 1e6 },
 ) {
     private companion object {
         const val HZ_REFRESH_MS = 100.0
@@ -56,12 +68,13 @@ class TunerController(
         private set
 
     @VisibleForTesting
-    internal val capture = MicCapture(source, errors, ::now)
+    internal val capture = MicCapture(source, errors, now)
     private var targetHz = 0f
     private var soundingHz = 0f
     private var hzShownAt = 0.0
 
-    private fun now() = SystemClock.elapsedRealtimeNanos() / 1e6
+    /** When the last reading was taken, whatever it said. */
+    private var heardAt = 0.0
 
     fun select(
         index: Int,
@@ -88,6 +101,9 @@ class TunerController(
 
     /** Call only with RECORD_AUDIO granted. */
     fun turnOnMic() {
+        // What the phone said before is over; the first readings bring its word of now.
+        check.setMicOff(false)
+        heardAt = now()
         check.setHeadphones(isHeadphonesOn(), now())
         check.turnOn(now())
         capture.start(scope)
@@ -127,19 +143,32 @@ class TunerController(
 
     fun tick(reducedMotion: Boolean) {
         followTone()
-        val time = now()
-        for (reading in capture.take()) check.hear(reading.sound, reading.at, time)
-        if (check.tick(now(), reducedMotion)) onInTune(check.active, check.allDone)
-        syncTone()
-        publish()
+        hearAll()
+        advance(reducedMotion)
         if (check.enabled) frame++
+    }
+
+    private fun hearAll() {
+        val readings = capture.take()
+        val time = now()
+        for (reading in readings) {
+            heardAt = time
+            check.setMicOff(reading.silenced)
+            check.hear(reading.sound, reading.at, time)
+        }
+        // Nothing arrives at all: what the last reading said about the phone's switch may no longer be the reason.
+        if (time - heardAt >= MicCheck.DEAF_MS) check.setMicOff(false)
     }
 
     private fun followTone() = check.setToneSounding(soundingHz > 0f || tone.isAudible, now())
 
     private fun refresh() {
         followTone()
-        check.tick(now())
+        advance(reducedMotion = false)
+    }
+
+    private fun advance(reducedMotion: Boolean) {
+        if (check.tick(now(), reducedMotion)) onInTune(check.active, check.allDone)
         syncTone()
         publish()
     }
@@ -153,9 +182,6 @@ class TunerController(
     }
 
     private fun publish() {
-        if (check.phase == MicCheckPhase.UNAVAILABLE && state.phase != MicCheckPhase.UNAVAILABLE) {
-            errors.report("microphone", MicException("no sound arrives"))
-        }
         // A number for a string that went quiet disappears at once.
         val refreshHz = check.hz <= 0 || now() - hzShownAt >= HZ_REFRESH_MS
         if (refreshHz) hzShownAt = now()

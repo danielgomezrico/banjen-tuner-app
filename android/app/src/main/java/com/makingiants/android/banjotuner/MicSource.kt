@@ -19,10 +19,10 @@ fun interface MicSource {
 }
 
 interface MicStream : Closeable {
-    /** Another app holds the microphone and Android sends zeros instead of sound. */
+    /** Android says that this app gets no sound: another app or a call has the microphone, or the phone's is switched off. */
     val silenced: Boolean
 
-    /** Waits for [count] samples. */
+    /** Waits for [count] samples. Fails when the stream is closed, also while it waits. */
     fun read(
         into: FloatArray,
         offset: Int,
@@ -35,11 +35,15 @@ interface MicStream : Closeable {
         offset: Int,
         count: Int,
     ): Int
+
+    /** Called from another thread than the one that reads, because that one may be waiting. */
+    override fun close()
 }
 
-/** Open it only with RECORD_AUDIO granted. */
+/** Open it only with RECORD_AUDIO granted. [isMicMuted] tells whether the microphone is off for the whole phone. */
 class PhoneMicSource(
     private val sampleRate: Int,
+    private val isMicMuted: () -> Boolean = { false },
 ) : MicSource {
     @SuppressLint("MissingPermission")
     override fun open(): MicStream {
@@ -65,21 +69,26 @@ class PhoneMicSource(
         } catch (e: IllegalStateException) {
             record.release()
             throw MicException("could not start the recorder", e)
-        } catch (e: MicException) {
+        } catch (e: Exception) {
             record.release()
             throw e
         }
-        return PhoneMicStream(record)
+        return PhoneMicStream(record, isMicMuted)
     }
 }
 
 private class PhoneMicStream(
     private val record: AudioRecord,
+    private val isMicMuted: () -> Boolean,
 ) : MicStream {
+    // Android only flags the app that lost the microphone. A phone whose microphone is muted flags nobody.
     override val silenced: Boolean
         get() =
-            Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q &&
-                record.activeRecordingConfiguration?.isClientSilenced == true
+            isMicMuted() ||
+                (
+                    Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q &&
+                        record.activeRecordingConfiguration?.isClientSilenced == true
+                )
 
     override fun read(
         into: FloatArray,
@@ -104,6 +113,7 @@ private class PhoneMicStream(
         return read
     }
 
-    // release() also stops, and unlike stop() it doesn't throw when the recorder is already dead.
+    // release() also stops, which ends a read that waits on another thread, and unlike stop() it doesn't
+    // throw when the recorder is already dead.
     override fun close() = record.release()
 }
