@@ -527,7 +527,7 @@ private fun legendStyle(labels: List<String>): TextStyle {
         val style = TextStyle(fontSize = 16.sp, textAlign = TextAlign.Center)
         val widest = labels.flatMap { it.split(' ') }.maxOf { measurer.measure(it, style, maxLines = 1).size.width }
         val room = with(density) { ((sheet - SheetSide * 2) / 3 - 4.dp).toPx() }
-        style.copy(fontSize = style.fontSize * (room / widest).coerceIn(0.5f, 1f))
+        style.copy(fontSize = density.shrunk(style.fontSize, (room / widest).coerceIn(0.5f, 1f)))
     }
 }
 

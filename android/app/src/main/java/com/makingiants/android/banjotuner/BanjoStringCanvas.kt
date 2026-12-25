@@ -793,18 +793,18 @@ private fun DrawScope.drawStringLabel(
     isDone: Boolean,
 ) {
     // Increased letter size for the note names and ordinals (floating on strings).
-    val primarySp = (20f + (24f - 20f) * fontScale.coerceIn(0f, 1f)) * fit
-    val secondarySp = (13f + (15f - 13f) * fontScale.coerceIn(0f, 1f)) * fit
+    val primarySp = 20f + (24f - 20f) * fontScale.coerceIn(0f, 1f)
+    val secondarySp = 13f + (15f - 13f) * fontScale.coerceIn(0f, 1f)
     val primaryStyle =
         TextStyle(
-            fontSize = primarySp.sp,
+            fontSize = shrunk(primarySp.sp, fit),
             fontWeight = FontWeight.Medium,
             color = color.copy(alpha = alpha.coerceIn(0f, 1f)),
             letterSpacing = 0.8.sp,
         )
     val secondaryStyle =
         TextStyle(
-            fontSize = secondarySp.sp,
+            fontSize = shrunk(secondarySp.sp, fit),
             fontWeight = FontWeight.Normal,
             color = color.copy(alpha = (alpha * 0.85f).coerceIn(0f, 1f)),
             letterSpacing = 0.3.sp,

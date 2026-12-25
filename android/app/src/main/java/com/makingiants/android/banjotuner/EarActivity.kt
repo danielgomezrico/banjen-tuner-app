@@ -87,6 +87,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
@@ -706,8 +707,11 @@ class EarActivity : ComponentActivity() {
                     )
                 }
 
+                val offersNext = sessionModeActive.value && sessionWait.offersNext
+
                 // Overlay: BANJEN wordmark + pill buttons float over the canvas
                 CanvasOverlay(
+                    showsName = !(offersNext && isShort),
                     isSessionActive = sessionModeActive.value,
                     isStringActive = selected >= 0,
                     onSessionClick = {
@@ -744,17 +748,18 @@ class EarActivity : ComponentActivity() {
                     },
                 )
 
-                // Under the session's stop button, or beside it on a short screen: nothing else is there, so that no
-                // text makes room for it.
-                if (sessionModeActive.value && sessionWait.offersNext) {
+                // Under the top row, where nothing else is, so that no text makes room for it. A short screen has the
+                // labels there: the button takes the place of the app's name.
+                if (offersNext) {
                     MicNextStringButton(
                         isLast = selected == currentTuningModel.notes.lastIndex,
                         onClick = { sessionSkips = true },
                         modifier =
                             Modifier
-                                .align(if (isShort) Alignment.TopStart else Alignment.TopCenter)
+                                .align(Alignment.TopCenter)
                                 .windowInsetsPadding(WindowInsets.statusBars)
-                                .padding(start = if (isShort) 72.dp else 0.dp, top = if (isShort) 4.dp else 64.dp),
+                                .padding(horizontal = if (isShort) 64.dp else 0.dp)
+                                .padding(top = if (isShort) 4.dp else 64.dp),
                     )
                 }
             }
@@ -1135,6 +1140,7 @@ class EarActivity : ComponentActivity() {
 
     @Composable
     private fun CanvasOverlay(
+        showsName: Boolean,
         isSessionActive: Boolean,
         isStringActive: Boolean,
         onSessionClick: () -> Unit,
@@ -1174,6 +1180,7 @@ class EarActivity : ComponentActivity() {
 
                 Text(
                     text = "BANJEN",
+                    modifier = Modifier.alpha(if (showsName) 1f else 0f),
                     style =
                         androidx.compose.ui.text.TextStyle(
                             fontSize = 20.sp,

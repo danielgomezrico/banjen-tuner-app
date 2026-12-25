@@ -23,6 +23,8 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlin.math.PI
@@ -200,6 +202,12 @@ private const val NOTE_GROWTH = 0.7f
 /** How far a grown note pushes its ordinal down, in heights of the note; the letters leave some of their line empty. */
 private const val ORDINAL_PUSH = 0.6f
 
+/** [size] drawn [fit] times as large. Android enlarges small text more than big text, so a multiplied sp comes out too large. */
+internal fun Density.shrunk(
+    size: TextUnit,
+    fit: Float,
+): TextUnit = if (fit < 1f) (size.toPx() * fit).toSp() else size
+
 /** The tallest that [drawMatchLabel] gets, at the player's text size. */
 internal fun DrawScope.matchLabelHeight(measurer: TextMeasurer): Float {
     val note = measurer.measure("G3", NoteStyle).size.height
@@ -216,8 +224,8 @@ internal fun DrawScope.drawMatchLabel(
     color: Color,
     fit: Float,
 ) {
-    val primary = measurer.measure(note, NoteStyle.copy(color = color, fontSize = NoteStyle.fontSize * fit))
-    val secondary = measurer.measure(ordinal, OrdinalStyle.copy(color = color, fontSize = OrdinalStyle.fontSize * fit))
+    val primary = measurer.measure(note, NoteStyle.copy(color = color, fontSize = shrunk(NoteStyle.fontSize, fit)))
+    val secondary = measurer.measure(ordinal, OrdinalStyle.copy(color = color, fontSize = shrunk(OrdinalStyle.fontSize, fit)))
     val moment = check.moment
     val grow = if (moment < 0) 0f else ((MatchMoment.wordScale(moment) - 0.55) / 0.45).toFloat()
     scale(1 + NOTE_GROWTH * grow, Offset(centerX, y)) {

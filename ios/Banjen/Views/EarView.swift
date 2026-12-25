@@ -55,6 +55,7 @@ struct EarView: View {
             // Top overlay row + volume-low banner (respect safe areas — inset below status bar)
             VStack(spacing: 0) {
                 CanvasOverlayRow(
+                    showsName: !(isShort && viewModel.sessionOffersNext),
                     isSessionActive: viewModel.sessionModeActive,
                     isStringActive: viewModel.selectedStringIndex >= 0,
                     onSessionClick: { viewModel.startSessionMode() },
@@ -63,11 +64,12 @@ struct EarView: View {
                 )
                 .padding(.horizontal, 12)
                 .padding(.vertical, 8)
-                .overlay(alignment: .leading) {
-                    if isShort { nextStringButton.padding(.leading, 72) }
+                .overlay {
+                    if isShort { nextStringButton.padding(.horizontal, 64) }
                 }
 
-                // Here, or beside the stop button on a short screen, nothing else is: no text makes room for it.
+                // Here nothing else is, so that no text makes room for it. A short screen has the labels here: there
+                // the button takes the place of the app's name.
                 if !isShort { nextStringButton }
 
                 Spacer()
@@ -183,6 +185,7 @@ struct EarView: View {
 // MARK: - CanvasOverlayRow
 
 private struct CanvasOverlayRow: View {
+    let showsName: Bool
     let isSessionActive: Bool
     let isStringActive: Bool
     let onSessionClick: () -> Void
@@ -204,6 +207,7 @@ private struct CanvasOverlayRow: View {
                 .font(.system(size: 20, weight: .medium))
                 .foregroundColor(AppColors.title)
                 .tracking(4)
+                .opacity(showsName ? 1 : 0)
 
             Spacer()
 
