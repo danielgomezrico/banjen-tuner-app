@@ -77,7 +77,7 @@ fun calculateLoopSampleCount(
 
 class ToneGenerator(
     errors: ErrorReporter,
-) {
+) : ReferenceTone {
     private val scope =
         CoroutineScope(
             Dispatchers.Default + SupervisorJob() + CoroutineExceptionHandler { _, error -> errors.report("tone", error) },
@@ -108,7 +108,7 @@ class ToneGenerator(
         get() = audioTrack?.playState == AudioTrack.PLAYSTATE_PLAYING
 
     /** Also true while a tone starts, fades out or drains from the hardware, even one already replaced. */
-    val isAudible: Boolean
+    override val isAudible: Boolean
         get() =
             isPlaying ||
                 scope.coroutineContext.job.children
@@ -118,7 +118,7 @@ class ToneGenerator(
      * Begin playing a tone at [frequency] Hz with a short fade-in.
      * If a tone is already playing it fades out first. Safe to call from the main thread.
      */
-    fun play(frequency: Float) {
+    override fun play(frequency: Float) {
         activeJob?.cancel()
         Timber.d("play: freq=%fHz replacing=%b", frequency, audioTrack != null)
         activeJob =
@@ -182,7 +182,7 @@ class ToneGenerator(
      * Stop the currently playing tone with a short fade-out to avoid a click.
      * Safe to call from the main thread — returns immediately.
      */
-    fun stop() {
+    override fun stop() {
         Timber.d("stop: wasPlaying=%b", isPlaying)
         activeJob?.cancel()
         activeJob =

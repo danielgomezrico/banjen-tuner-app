@@ -7,11 +7,11 @@ import kotlinx.coroutines.cancel
 import org.junit.After
 import org.junit.Test
 import java.util.concurrent.CopyOnWriteArrayList
+import java.util.concurrent.CountDownLatch
 import java.util.concurrent.atomic.AtomicInteger
 import kotlin.math.abs
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
-import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class MicCaptureTest {
@@ -27,11 +27,10 @@ class MicCaptureTest {
     @After
     fun tearDown() = scope.cancel()
 
-    /** Plays [pluck]; [onRead] can fail. [backlog] samples wait after the first read. */
+    /** Plays [pluck]; [onRead] can fail. */
     private inner class FakeStream(
         private val pluck: Pluck,
         @Volatile override var silenced: Boolean = false,
-        private var backlog: Int = 0,
         private val onRead: (Int) -> Unit = {},
     ) : MicStream {
         @Volatile var position = 0
@@ -52,13 +51,7 @@ class MicCaptureTest {
             into: FloatArray,
             offset: Int,
             count: Int,
-        ): Int {
-            val taken = minOf(backlog, count)
-            backlog -= taken
-            pluck.samples(taken, position).copyInto(into, offset)
-            position += taken
-            return taken
-        }
+        ) = 0
 
         override fun close() {
             closed.incrementAndGet()
@@ -100,7 +93,7 @@ class MicCaptureTest {
         capture.stop()
         awaitTrue { closed.get() == 1 }
         Thread.sleep(20)
-        assertNull(capture.take())
+        assertEquals(emptyList(), capture.take())
         assertTrue(reports.isEmpty() && crashes.isEmpty())
     }
 
@@ -132,6 +125,23 @@ class MicCaptureTest {
     }
 
     @Test
+    fun `a microphone that fails to open after the stop is no failure`() {
+        val stopped = CountDownLatch(1)
+        val capture =
+            capture {
+                stopped.await()
+                throw MicException("let go")
+            }
+        capture.start(scope)
+        awaitTrue { opened.get() == 1 }
+        capture.stop()
+        stopped.countDown()
+        Thread.sleep(50)
+        assertTrue(reports.isEmpty() && crashes.isEmpty())
+        assertEquals(1, opened.get())
+    }
+
+    @Test
     fun `failing right after every start counts as one failure`() {
         val capture = capture { FakeStream(pluck()) { if (it == 2) throw MicException("flaky") } }
         capture.start(scope)
@@ -140,24 +150,46 @@ class MicCaptureTest {
     }
 
     @Test
-    fun `silence forced by another app is not a reading`() {
-        val stream = FakeStream(pluck(), silenced = true)
+    fun `silence that Android forces on the app is marked, for as long as it lasts`() {
+        val stream = FakeStream(pluck().copy(level = 0.0), silenced = true)
         val capture = capture { stream }
         capture.start(scope)
-        awaitTrue { stream.position > 100_000 }
-        assertNull(capture.take())
+        awaitTrue { capture.take().any { it.silenced } }
         stream.silenced = false
-        assertHears(capture, 196.0)
+        awaitTrue { capture.take().any { !it.silenced } }
+        assertTrue(reports.isEmpty())
     }
 
     @Test
-    fun `skips a backlog instead of working through it`() {
+    fun `the first readings are not silenced by a word that is already out of date`() {
         var stream: FakeStream? = null
-        val capture = capture { FakeStream(pluck(), backlog = 44100).also { stream = it } }
+        val capture =
+            capture {
+                FakeStream(pluck().copy(level = 0.0), silenced = true) { if (it == 5) stream!!.silenced = false }.also { stream = it }
+            }
         capture.start(scope)
-        assertHears(capture, 196.0)
-        assertHears(capture, 196.0)
-        assertTrue(stream!!.position >= 44100)
+        val readings = ArrayList<MicReading>()
+        awaitTrue { readings.addAll(capture.take()) && readings.size > 40 }
+        assertTrue(readings.none { it.silenced })
+    }
+
+    @Test
+    fun `sound that arrives anyway is heard, whatever Android says about the microphone`() {
+        val capture = capture { FakeStream(pluck(), silenced = true) }
+        capture.start(scope)
+        val readings = ArrayList<MicReading>()
+        awaitTrue { readings.addAll(capture.take()) && readings.size > 60 }
+        assertTrue(readings.takeLast(30).none { it.silenced })
+        assertEquals(196.0, readings.last().sound.hz, 0.5)
+    }
+
+    @Test
+    fun `exact silence without a word from Android is delivered, for the check to say so`() {
+        val capture = capture { FakeStream(pluck().copy(level = 0.0)) }
+        capture.start(scope)
+        val reading = assertNotNull(capture.await())
+        assertEquals(0.0, reading.sound.level)
+        assertTrue(!reading.silenced)
     }
 
     @Test
