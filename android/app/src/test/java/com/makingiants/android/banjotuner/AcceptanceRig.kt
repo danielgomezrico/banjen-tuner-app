@@ -75,10 +75,10 @@ internal class AppAdviser(
     private val check = MicCheck()
 
     init {
-        check.retarget(setup.targets, setup.selected, 0.0)
+        check.retarget(setup.targets, setup.selected, UPTIME_MS)
         detector.highestHz = check.highestHz
-        check.setHeadphones(setup.headphones, 0.0)
-        check.turnOn(0.0)
+        check.setHeadphones(setup.headphones, UPTIME_MS)
+        check.turnOn(UPTIME_MS)
     }
 
     override val frameSize = detector.frameSize
@@ -86,17 +86,22 @@ internal class AppAdviser(
     override fun toneSounds(
         on: Boolean,
         now: Double,
-    ) = check.setToneSounding(on, now)
+    ) = check.setToneSounding(on, UPTIME_MS + now)
 
     override fun hear(
         frame: FloatArray,
         at: Double,
         now: Double,
-    ) = check.hear(detector.listen(frame), at, now)
+    ) = check.hear(detector.listen(frame), UPTIME_MS + at, UPTIME_MS + now)
 
     override fun tick(now: Double): Shown {
-        val confirms = check.tick(now)
+        val confirms = check.tick(UPTIME_MS + now)
         return Shown(now, check.phase, check.cents, check.sure, check.active, confirms, check.wantsTone, check.hint)
+    }
+
+    private companion object {
+        /** The clock of a phone does not start with the app. */
+        const val UPTIME_MS = 36_000_000.0
     }
 }
 
