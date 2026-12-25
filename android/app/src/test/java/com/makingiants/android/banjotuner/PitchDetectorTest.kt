@@ -175,6 +175,26 @@ class PitchDetectorTest {
         assertTrue(octaveUp <= runs * 0.005, "$octaveUp of $runs an octave up")
     }
 
+    /** The sound of a cricket or a charger must not take the time in which the strings are read. */
+    @Test
+    fun `a high tone in the room costs no more than a share of a reading's time`() =
+        listOf(44100, 48000).forEach { rate ->
+            val detector = PitchDetector(rate)
+            for (hz in 1000..16000 step 250) {
+                for (string in listOf(0.0, 0.5)) {
+                    val samples =
+                        FloatArray(5000) {
+                            val time = 2 * PI * it / rate
+                            (0.01 * (sin(hz * time) + string * (sin(196 * time) + sin(392 * time)))).toFloat()
+                        }
+                    val before = detector.work
+                    detector.listen(samples)
+                    val work = detector.work - before
+                    assertTrue(work < 5_000_000, "$hz Hz at $rate, string $string: $work")
+                }
+            }
+        }
+
     @Test
     fun `any garbage of any size is survived`() =
         property { random ->

@@ -83,6 +83,13 @@ class PitchDetector(
         const val SHORTEST_PART = 8
         const val PART_STEP = 3
 
+        /**
+         * The same for a first look, which only settles what is far from any tone: this much is left of it. Each
+         * step is one sample longer than the last, so that no tone looks alike at all of them.
+         */
+        const val GLANCE_STEP = 32
+        const val NEARLY_ALL = 0.8
+
         /** A note two, three, five or seven times higher shares every second, third, fifth or seventh overtone. */
         val SHARED = intArrayOf(2, 3, 5, 7)
     }
@@ -114,6 +121,19 @@ class PitchDetector(
 
     /** The periods of this frame that were found to be several of a tone above the range. */
     private val tooShort = ArrayList<Double>()
+
+    /** For one period: the numbers of parts that it cannot be made of; and the last lag each number was counted for. */
+    private val ruledOut = BooleanArray(maxLag / SHORTEST_PART + 2)
+    private val counted = IntArray(ruledOut.size)
+
+    /** How far each part begins after the first, in samples: whole ones and the rest. */
+    private val shifts = IntArray(ruledOut.size)
+    private val nexts = DoubleArray(ruledOut.size)
+
+    /** How many samples were looked at to find the tones above the range, in all. A reading has little time. */
+    internal var work = 0L
+        private set
+    private var frameEnergy = 0.0
     private var sharpness = 0.0
     private var soft = 0.0
     private val mellowing = (1 - exp(-2 * PI * MELLOW_HZ / sampleRate)).toFloat()
@@ -122,16 +142,17 @@ class PitchDetector(
     fun listen(samples: FloatArray): Sound {
         if (samples.size < frameSize) return Sound(0.0, 0.0)
         filter(samples)
-        var energy = 0.0
-        for (i in 0 until compared) energy += filtered[i] * filtered[i]
-        val level = sqrt(energy / compared)
+        frameEnergy = 0.0
+        for (i in 0 until compared) frameEnergy += filtered[i] * filtered[i]
+        val level = sqrt(frameEnergy / compared)
         if (!level.isFinite()) return Sound(0.0, 0.0)
         if (level < SILENCE) return Sound(0.0, level)
         compare()
         val pitches = ArrayList<Pitch>()
         tooShort.clear()
+        counted.fill(0)
         for (lag in minLag..maxLag) {
-            if (isDip(lag) && depth(lag) <= ROUGH_APERIODICITY && !isAboveRange(lag, energy * window / compared)) {
+            if (isDip(lag) && depth(lag) <= ROUGH_APERIODICITY && !isAboveRange(lag)) {
                 val period = refine(lag)
                 pitches += Pitch(sampleRate / period, depth(lag), own(period), sharpness, soft)
             }
@@ -272,43 +293,44 @@ class PitchDetector(
         return if (total > 0) kept / total else 0.0
     }
 
-    /** The frame between two samples. */
-    private fun at(position: Double): Double {
-        val index = position.toInt()
-        val part = position - index
-        return filtered[index] * (1 - part) + filtered[index + 1] * part
-    }
-
     /**
      * Whether the sound repeats after a part of [lag] that is too short to be read: then [lag] is several
      * periods of a tone above the range. What does not repeat after [lag] either, noise, is left out of the
      * count: it says nothing about which of the two it is.
      */
-    private fun isAboveRange(
-        lag: Int,
-        energy: Double,
-    ): Boolean {
-        if (energy <= 0) return false
+    private fun isAboveRange(lag: Int): Boolean {
         val whole = lag + offset(lag)
-        val noise = difference[lag] / (2 * energy)
+        val noise = difference[lag] / (2 * frameEnergy * window / compared)
 
         fun isMadeOf(parts: Int): Boolean {
             val octaves = parts and (parts - 1) == 0
-            val share = beside(whole, parts) - noise * (parts - 1) / parts
-            return share <= (if (octaves) ODD_SHARE else PART_SHARE)
+            val share = (if (octaves) ODD_SHARE else PART_SHARE) + noise * (parts - 1) / parts
+            return !leavesNearlyAll(whole, parts) && beside(whole, parts, share) <= share
         }
         // Several of a period that was turned down are no better than one.
         for (period in tooShort) {
             val parts = Math.round(whole / period).toInt()
             if (parts > 1 && abs(whole / (parts * period) - 1) < SAME_PERIOD && isMadeOf(parts)) return true
         }
-        var parts = lag / minLag + 1
-        while (whole >= SHORTEST_PART * parts) {
-            if (dipNear(whole / parts) <= PART_DEPTH && isMadeOf(parts)) {
+        val most = (whole / SHORTEST_PART).toInt()
+        ruledOut.fill(false)
+        for (parts in lag / minLag + 1..most) {
+            if (ruledOut[parts] || dipNear(whole / parts) > PART_DEPTH) continue
+            // What does not repeat after a half does not after a quarter either, nor after any part of a half.
+            // Few parts are quick to count, many are not: without this, a high tone in the room takes a whole
+            // reading's time for each of its many dips.
+            for (few in 2..parts / 2) {
+                if (parts % few != 0 || counted[few] == lag) continue
+                counted[few] = lag
+                if (leavesNearlyAll(whole, few)) {
+                    for (many in few..most step few) ruledOut[many] = true
+                    break
+                }
+            }
+            if (!ruledOut[parts] && isMadeOf(parts)) {
                 tooShort += whole
                 return true
             }
-            parts++
         }
         return false
     }
@@ -328,25 +350,72 @@ class PitchDetector(
     /**
      * The share of the frame that does not repeat after one of [parts] equal parts of [period]: what is left
      * of each sample without the mean of the samples that lie whole parts after it. For a string that is
-     * nearly all of it: its lowest overtones cancel in that mean.
+     * nearly all of it: its lowest overtones cancel in that mean. It counts no further than it takes to know
+     * that it is more than [enough].
      */
     private fun beside(
         period: Double,
         parts: Int,
+        enough: Double,
     ): Double {
         val count = compared - (maxLag + 3)
         var total = 0.0
+        for (i in 0 until count step PART_STEP) total += filtered[i] * filtered[i]
+        if (total <= 0) return 1.0
+        split(period, parts)
         var kept = 0.0
+        for (i in 0 until count step PART_STEP) {
+            kept += rest(i, parts)
+            if (kept > enough * total) break
+        }
+        return kept / total
+    }
+
+    /** Whether a look at a few samples is enough to tell that [beside] is far more than any tone leaves. */
+    private fun leavesNearlyAll(
+        period: Double,
+        parts: Int,
+    ): Boolean {
+        val count = compared - (maxLag + 3)
+        split(period, parts)
+        var total = 0.0
+        var kept = 0.0
+        var looks = 0
         var i = 0
         while (i < count) {
-            var mean = 0.0
-            for (part in 0 until parts) mean += at(i + part * period / parts)
-            val rest = filtered[i] - mean / parts
-            kept += rest * rest
             total += filtered[i] * filtered[i]
-            i += PART_STEP
+            kept += rest(i, parts)
+            i += GLANCE_STEP + looks++
         }
-        return if (total > 0) kept / total else 1.0
+        // A look that finds little of the sound says nothing.
+        return kept >= NEARLY_ALL * total && total / looks >= frameEnergy / compared / 2
+    }
+
+    /** Where the [parts] of [period] begin. */
+    private fun split(
+        period: Double,
+        parts: Int,
+    ) {
+        for (part in 0 until parts) {
+            val shift = part * period / parts
+            shifts[part] = shift.toInt()
+            nexts[part] = shift - shifts[part]
+        }
+    }
+
+    /** The energy of the sample at [i] without the mean of those that lie whole parts after it. */
+    private fun rest(
+        i: Int,
+        parts: Int,
+    ): Double {
+        var mean = 0.0
+        for (part in 0 until parts) {
+            val index = i + shifts[part]
+            mean += filtered[index] * (1 - nexts[part]) + filtered[index + 1] * nexts[part]
+        }
+        work += parts
+        val rest = filtered[i] - mean / parts
+        return rest * rest
     }
 
     private fun isDip(lag: Int) = normalized[lag] < normalized[lag - 1] && normalized[lag] <= normalized[lag + 1]
