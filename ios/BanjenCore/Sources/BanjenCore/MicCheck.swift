@@ -1089,6 +1089,7 @@ public struct MicCheck: Sendable {
             lastOfFollowed = strangers.last.map(fromTarget)
         }
         followedPluck = pluck
+        followedAt = at
         strangers = []
         return true
     }
@@ -1189,7 +1190,8 @@ public struct MicCheck: Sendable {
             hz = 0
         }
 
-        if followed >= 0 && now - followedAt >= Self.followMs { restart(now: now) }
+        // A pluck that has just begun may be that string again: it gets its time to become a note.
+        if followed >= 0 && now - followedAt >= Self.followMs + (plucked ? Self.pluckMs : 0) { restart(now: now) }
         // A knock is a pluck that no string followed.
         if plucked && !sounding && now - max(pluckedAt, lastHeard) >= Self.pluckMs { plucked = false }
 

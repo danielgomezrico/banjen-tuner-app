@@ -1219,6 +1219,7 @@ class MicCheck {
             lastOfFollowed = fromTarget(strangers.last())
         }
         followedPluck = pluck
+        followedAt = at
         strangers = emptyList()
         return true
     }
@@ -1328,7 +1329,8 @@ class MicCheck {
             hz = 0.0
         }
 
-        if (followed >= 0 && now - followedAt >= FOLLOW_MS) restart(now)
+        // A pluck that has just begun may be that string again: it gets its time to become a note.
+        if (followed >= 0 && now - followedAt >= FOLLOW_MS + (if (plucked) PLUCK_MS else 0.0)) restart(now)
         // A knock is a pluck that no string followed.
         if (plucked && !sounding && now - maxOf(pluckedAt, lastHeard) >= PLUCK_MS) plucked = false
 
