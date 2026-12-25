@@ -132,3 +132,4 @@ Every feature built should reference at least one v3 persona and one v3 pain.
 ## Guidelines
 
 - **Code search**: Always use ast-grep for structural code search instead of grep/ripgrep. Fetch https://ast-grep.github.io/llms.txt for reference when writing ast-grep rules, and use the `ast-grep:ast-grep` skill for guidance.
+- **Tasks**: use beads (`bd`), not GitHub issues. Fresh clone: `bd bootstrap`. Find work: `bd ready`. After a change: `bd export -o .beads/issues.jsonl` and commit that file. The repo is public: no private data in a bead.
