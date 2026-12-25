@@ -1,6 +1,7 @@
 import SwiftUI
 import AVFoundation
 import BanjenCore
+import UIKit
 
 @Observable
 @MainActor
@@ -14,19 +15,38 @@ final class EarViewModel {
     var selectedStringIndex: Int { tuner.state.selected }
     var sessionModeActive: Bool = false
     var isVolumeLow: Bool = false
-    var showMicIntro = false
-    var showMicBlocked = false
+    private(set) var micAccess: MicAccess
+    /// The line about the check being off is on screen.
     private(set) var micJustTurnedOff = false
+    /// What a screen reader says about the check, and the string it is about.
+    private(set) var micSaid = MicMessage.nothing
+    private(set) var micSaidString = -1
+    private(set) var sessionWait = MicSessionWait()
 
     // MARK: - Computed
     var currentInstrument: Instrument { ALL_INSTRUMENTS[instrumentIndex] }
     var currentTuning: Tuning { currentInstrument.tunings[tuningIndex] }
+    var micMessage: MicMessage { MicMessage(tuner.state, waitingLong: sessionWait.offersNext) }
+
+    /// What VoiceOver finds above the strip: what was said last, or else what the screen says now.
+    var micAdviceText: String {
+        micSaid == .nothing ? micSaidText(micMessage, note: noteName(tuner.state.active)) : micSaidText(micSaid, note: noteName(micSaidString))
+    }
+
+    private func noteName(_ index: Int) -> String? { currentTuning.notes[safe: index]?.name }
 
     // MARK: - Dependencies
     let tuner = TunerController()
     private var routeTask: Task<Void, Never>?
+    private var interruptionTask: Task<Void, Never>?
+    private var micOffTask: Task<Void, Never>?
     private var sessionTask: Task<Void, Never>?
     private let prefs: UserDefaults
+    @ObservationIgnored private var micSpeech = MicSpeech()
+    @ObservationIgnored private var screenAwake = MicScreenAwake()
+    /// The player asked for the session's next string.
+    private var sessionSkips = false
+    private var asksForMicAfterSettings = false
 
     init() {
         let prefs = UserDefaults(suiteName: PREFS_NAME) ?? .standard
@@ -46,11 +66,23 @@ final class EarViewModel {
             ? prefs.integer(forKey: KEY_REFERENCE_PITCH) : DEFAULT_PITCH
         self.referencePitch = clampPitch(savedPitch)
 
+        self.micAccess = MicAccess(
+            choice: prefs.bool(forKey: Self.micCheckKey) ? .on : prefs.bool(forKey: Self.micWantedKey) ? .wanted : .off
+        )
+
         tuner.retarget(targetsHz: targetsHz, selected: -1)
-        if prefs.bool(forKey: Self.micCheckKey) && AudioRoute.micGranted { tuner.turnOnMic() }
+        tuner.onTick = { [weak self] now in self?.followMic(now: now) }
+        onMicEvent(.opened(AudioRoute.micPermission))
         routeTask = Task { [weak self] in
             for await _ in NotificationCenter.default.notifications(named: AVAudioSession.routeChangeNotification).map({ _ in () }) {
                 self?.tuner.routeChanged()
+            }
+        }
+        interruptionTask = Task { [weak self] in
+            let types = NotificationCenter.default.notifications(named: AVAudioSession.interruptionNotification)
+                .compactMap { $0.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt }
+            for await type in types where type == AVAudioSession.InterruptionType.began.rawValue {
+                self?.tuner.wasInterrupted()
             }
         }
     }
@@ -65,43 +97,89 @@ final class EarViewModel {
     // MARK: - Microphone check
 
     private static let micCheckKey = "mic_check"
+    private static let micWantedKey = "mic_check_wanted"
+    private static let micOffNoticeMs = 6000
 
-    func askForMicCheck() {
-        if AudioRoute.micGranted { turnOnMicCheck() } else { showMicIntro = true }
+    /// Everything on the way to the microphone and back goes through here, so `micStep` decides all of it.
+    func onMicEvent(_ event: MicEvent) {
+        let step = micStep(micAccess, event)
+        if step.access.choice != micAccess.choice {
+            prefs.set(step.access.choice == .on, forKey: Self.micCheckKey)
+            prefs.set(step.access.choice == .wanted, forKey: Self.micWantedKey)
+        }
+        micAccess = step.access
+        for effect in step.effects { perform(effect) }
     }
 
-    /// The app has explained itself; now the system asks.
-    func requestMic() {
-        showMicIntro = false
-        Task {
-            if await AudioRoute.askForMic() {
-                turnOnMicCheck()
-            } else {
-                tuner.denyMic()
-                showMicBlocked = true
-            }
+    private func perform(_ effect: MicEffect) {
+        switch effect {
+        case .ask:
+            Task { onMicEvent(.answered(granted: await AudioRoute.askForMic())) }
+        case .openSettings:
+            guard let page = URL(string: UIApplication.openSettingsURLString) else { return }
+            UIApplication.shared.open(page)
+        case .listen:
+            micOffTask?.cancel()
+            micJustTurnedOff = false
+            screenAwake.used(now: tuner.now)
+            tuner.turnOnMic()
+        case .stop:
+            tuner.turnOffMic()
+            micSpeech = MicSpeech()
+            micSaid = .nothing
+            keepScreenOn(false)
+        case .sayOff:
+            sayMicOff()
         }
     }
 
-    private func turnOnMicCheck() {
-        prefs.set(true, forKey: Self.micCheckKey)
-        tuner.turnOnMic()
+    func askForMicCheck() { onMicEvent(.tapped(AudioRoute.micPermission)) }
+
+    /// Asked for in the settings sheet: the next sheet can only come once that one is gone.
+    func askForMicCheckAfterSettings() { asksForMicAfterSettings = true }
+
+    func settingsClosed() {
+        guard asksForMicAfterSettings else { return }
+        asksForMicAfterSettings = false
+        askForMicCheck()
     }
 
-    func turnOffMicCheck() {
-        prefs.set(false, forKey: Self.micCheckKey)
-        tuner.turnOffMic()
+    private func sayMicOff() {
         micJustTurnedOff = true
-        Task {
-            try? await Task.sleep(for: .milliseconds(2500))
+        sayAloud(String(localized: "mic_is_off"))
+        micOffTask?.cancel()
+        micOffTask = Task {
+            do { try await Task.sleep(for: .milliseconds(Self.micOffNoticeMs)) } catch { return }
             micJustTurnedOff = false
         }
     }
+
+    /// What goes along with the check on every frame: what is said aloud, and whether the screen may go dark.
+    private func followMic(now: Double) {
+        let mic = tuner.state
+        micSpeech.update(micMessage, now: now)
+        if micSpeech.said != micSaid {
+            micSaidString = mic.active
+            micSaid = micSpeech.said
+            if micSaid != .nothing { sayAloud(micSaidText(micSaid, note: noteName(micSaidString))) }
+        }
+        if mic.hz > 0 { screenAwake.used(now: now) }
+        keepScreenOn(screenAwake.isOn(listening: mic.listening, now: now))
+    }
+
+    /// The player's hands are on the banjo, so the phone would go dark in the middle of a string.
+    private func keepScreenOn(_ on: Bool) {
+        if UIApplication.shared.isIdleTimerDisabled != on { UIApplication.shared.isIdleTimerDisabled = on }
+    }
+
+    /// A finger on the screen.
+    func touched() { screenAwake.used(now: tuner.now) }
 
     // MARK: - String selection
 
     func selectString(_ index: Int) {
         guard !sessionModeActive else { return }
+        touched()
         if index == -1 {
             tuner.deselect()
             isVolumeLow = false
@@ -141,34 +219,48 @@ final class EarViewModel {
     // MARK: - Session mode
 
     private static let sessionStepMs = 100
-    /// How far into a string's time the session waits until it is in tune.
-    private static let sessionInTuneFromMs = 2500
 
-    /// Goes through every string. With the microphone check on, a string is left only once it is in tune.
+    /// Goes through every string. With the microphone check on, a string is left only once it is in tune, or
+    /// when the player asks for the next one.
     func startSessionMode() {
         guard !sessionModeActive else { return }
+        touched()
         sessionModeActive = true
+        sessionSkips = false
         sessionTask = Task { [weak self] in
             for index in self?.currentTuning.notes.indices ?? 0 ..< 0 {
                 guard let self else { return }
                 self.tuner.select(index, hz: self.effectiveHz(index))
-                var waited = 0
-                while waited < SECONDS_PER_STRING * 1000 {
+                self.sessionWait = MicSessionWait()
+                while !self.sessionWait.over && !self.sessionSkips {
                     try? await Task.sleep(for: .milliseconds(Self.sessionStepMs))
                     if Task.isCancelled { return }
                     let mic = self.tuner.state
-                    let holding = mic.hearing && mic.phase != .inTune
-                    waited = holding ? Self.sessionInTuneFromMs : waited + Self.sessionStepMs
+                    self.sessionWait = self.sessionWait.after(
+                        ms: Self.sessionStepMs, hearing: mic.hearing, inTune: mic.phase == .inTune
+                    )
                 }
+                self.sessionSkips = false
             }
             guard let self else { return }
+            self.sessionWait = MicSessionWait()
             // Leave the last "in tune" on screen instead of clearing it.
             if self.tuner.state.listening { self.sessionModeActive = false } else { self.exitSessionMode() }
         }
     }
 
+    var sessionOffersNext: Bool { sessionModeActive && sessionWait.offersNext }
+    var sessionIsOnLastString: Bool { selectedStringIndex == currentTuning.notes.count - 1 }
+
+    func nextSessionString() {
+        touched()
+        sessionSkips = true
+    }
+
     func exitSessionMode() {
+        touched()
         sessionModeActive = false
+        sessionWait = MicSessionWait()
         sessionTask?.cancel()
         sessionTask = nil
         tuner.deselect()
@@ -199,12 +291,20 @@ final class EarViewModel {
     func onBackground() {
         if sessionModeActive { exitSessionMode() }
         tuner.pause()
+        keepScreenOn(false)
     }
 
-    func onForeground() { tuner.resume() }
+    func onForeground() {
+        touched()
+        // The permission may have been given or taken away in the phone's settings meanwhile.
+        onMicEvent(.returned(AudioRoute.micPermission, listening: tuner.state.listening))
+        tuner.resume()
+    }
 
     func release() {
         routeTask?.cancel()
+        interruptionTask?.cancel()
+        keepScreenOn(false)
         tuner.release()
     }
 }

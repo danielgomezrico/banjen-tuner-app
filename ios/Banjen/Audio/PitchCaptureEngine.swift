@@ -5,67 +5,99 @@ import QuartzCore
 enum MicError: Error {
     case noInput
     case noSound
+    /// The microphone was open and then ended, or never sent anything.
+    case stopped
 }
 
-/// Listens to the microphone while started, and never gives up: any failure is reported and retried.
+/// Listens to the microphone while started, and never gives up: a failure is reported once and retried, at first
+/// quickly and then more slowly.
 /// Mirrors Android's MicCapture.
 @MainActor
 final class PitchCaptureEngine {
     /// How often the engine is checked. Calls, other apps and new headphones all stop it.
     private static let checkMs = 100
-    /// After this long without a stop, an earlier failure is over.
-    private static let steadyChecks = 10
     private static let analyzeMs = 10
 
     private let onOpen: @MainActor () -> Void
     private var session: Session?
-    private var watch: Task<Void, Never>?
+    private var listening: Task<Void, Never>?
+
+    /// Whether something else on the phone has the microphone, as a call does.
+    private(set) var isTaken = false
+
+    /// The highest note a string of the tuning in use can sound: see `PitchDetector.highestHz`.
+    var highestHz = Double.greatestFiniteMagnitude {
+        didSet { session?.tracker.highestHz = highestHz }
+    }
 
     /// `onOpen` runs each time the microphone starts, because that can silence a sounding tone.
     init(onOpen: @escaping @MainActor () -> Void) {
         self.onOpen = onOpen
     }
 
-    /// The newest reading since the last call, if any.
-    func take() -> MicReading? { session?.tracker.take() }
+    /// The readings since the last call, oldest first.
+    func take() -> [MicReading] { session?.tracker.take() ?? [] }
 
     /// Call only once the microphone permission is granted.
     func start() {
-        guard watch == nil else { return }
-        watch = Task { [weak self] in
-            var failures = 0
-            var steady = 0
+        guard listening == nil else { return }
+        listening = Task { [weak self] in
+            var watch = MicWatch()
             while !Task.isCancelled {
                 guard let self else { return }
-                var wait = Self.checkMs
-                if let session = self.session, session.isAlive {
-                    steady += 1
-                    if steady == Self.steadyChecks { failures = 0 }
-                } else {
-                    steady = 0
-                    self.close()
-                    do {
-                        try self.open()
-                    } catch {
-                        failures += 1
-                        if failures == 1 { ErrorReporter.report(error, during: "microphone") }
-                        wait = micRetryDelayMs(failures: failures)
-                    }
-                }
+                let wait = self.check(&watch)
                 do { try await Task.sleep(for: .milliseconds(wait)) } catch { return }
             }
         }
     }
 
     func stop() {
-        watch?.cancel()
-        watch = nil
+        listening?.cancel()
+        listening = nil
+        isTaken = false
         close()
+    }
+
+    /// A call or another app has taken the microphone. The phone doesn't always tell when it is over, so the
+    /// microphone is simply opened again as soon as the phone allows it.
+    func wasInterrupted() {
+        guard listening != nil else { return }
+        isTaken = true
+        close()
+    }
+
+    /// Opens the microphone unless it is open and works. Returns after how many milliseconds to look again.
+    private func check(_ watch: inout MicWatch) -> Int {
+        guard let session else {
+            do {
+                try open()
+                isTaken = false
+                return Self.checkMs
+            } catch {
+                // The one reason that the phone gives in words: a call is going on.
+                if (error as NSError).code == AVAudioSession.ErrorCode.insufficientPriority.rawValue { isTaken = true }
+                return retry(&watch, after: error)
+            }
+        }
+        if session.isAlive {
+            watch.runs(delivers: session.delivers, now: CACurrentMediaTime() * 1000)
+            return Self.checkMs
+        }
+        close()
+        return retry(&watch, after: MicError.stopped)
+    }
+
+    private func retry(_ watch: inout MicWatch, after error: Error) -> Int {
+        let retry = watch.failed()
+        if retry.isNews { ErrorReporter.report(error, during: "microphone") }
+        return retry.afterMs
     }
 
     private func open() throws {
         try AudioRoute.setRecording(true)
-        session = try Session()
+        let session = try Session()
+        session.tracker.highestHz = highestHz
+        self.session = session
         onOpen()
     }
 
@@ -87,6 +119,8 @@ final class PitchCaptureEngine {
             let quietMs = CACurrentMediaTime() * 1000 - max(openedAt, newest)
             return engine.isRunning && quietMs < (newest > 0 ? MicCheck.deafMs : MicCheck.startMs)
         }
+
+        var delivers: Bool { tracker.newestAt > 0 }
 
         init() throws {
             let input = engine.inputNode
@@ -129,10 +163,14 @@ final class PitchCaptureEngine {
             AVAudioSinkNode { time, frameCount, buffers in
                 let first = UnsafeMutableAudioBufferListPointer(UnsafeMutablePointer(mutating: buffers)).first
                 guard let samples = first?.mData?.assumingMemoryBound(to: Float.self) else { return noErr }
-                let recorded = time.pointee.mFlags.contains(.hostTimeValid)
+                let arrived = AVAudioTime.seconds(forHostTime: mach_absolute_time())
+                let captured = time.pointee.mFlags.contains(.hostTimeValid)
                     ? AVAudioTime.seconds(forHostTime: time.pointee.mHostTime) + Double(frameCount) / sampleRate
-                    : AVAudioTime.seconds(forHostTime: mach_absolute_time())
-                tracker.push(UnsafeBufferPointer(start: samples, count: Int(frameCount)), at: recorded * 1000)
+                    : arrived
+                tracker.push(
+                    UnsafeBufferPointer(start: samples, count: Int(frameCount)),
+                    at: micRecordedAt(captured: captured * 1000, arrived: arrived * 1000)
+                )
                 return noErr
             }
         }

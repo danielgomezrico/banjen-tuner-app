@@ -329,7 +329,7 @@
 				ENABLE_USER_SELECTED_FILES = readonly;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = Banjen/Info.plist;
-				INFOPLIST_KEY_NSMicrophoneUsageDescription = "Banjen uses the microphone to check whether your string is in tune.";
+				INFOPLIST_KEY_NSMicrophoneUsageDescription = "Banjen listens to your string and shows if it is in tune. The sound is not recorded and never leaves your phone.";
 				"INFOPLIST_KEY_UIApplicationSceneManifest_Generation[sdk=iphoneos*]" = YES;
 				"INFOPLIST_KEY_UIApplicationSceneManifest_Generation[sdk=iphonesimulator*]" = YES;
 				"INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents[sdk=iphoneos*]" = YES;
@@ -378,7 +378,7 @@
 				ENABLE_USER_SELECTED_FILES = readonly;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = Banjen/Info.plist;
-				INFOPLIST_KEY_NSMicrophoneUsageDescription = "Banjen uses the microphone to check whether your string is in tune.";
+				INFOPLIST_KEY_NSMicrophoneUsageDescription = "Banjen listens to your string and shows if it is in tune. The sound is not recorded and never leaves your phone.";
 				"INFOPLIST_KEY_UIApplicationSceneManifest_Generation[sdk=iphoneos*]" = YES;
 				"INFOPLIST_KEY_UIApplicationSceneManifest_Generation[sdk=iphonesimulator*]" = YES;
 				"INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents[sdk=iphoneos*]" = YES;

@@ -22,14 +22,10 @@ struct SettingsSheet: View {
 
                 MicCheckSettingRow(state: viewModel.tuner.state) { on in
                     if on {
+                        viewModel.askForMicCheckAfterSettings()
                         dismiss()
-                        // Two sheets can't be on screen at once.
-                        Task {
-                            try? await Task.sleep(for: .milliseconds(600))
-                            viewModel.askForMicCheck()
-                        }
                     } else {
-                        viewModel.turnOffMicCheck()
+                        viewModel.onMicEvent(.turnedOff)
                     }
                 }
                 .padding(.top, 8)

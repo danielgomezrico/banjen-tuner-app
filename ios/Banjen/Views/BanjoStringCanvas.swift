@@ -99,10 +99,6 @@ private func computeStringPhysics(_ notes: [Note]) -> [StringPhysics] {
     }
 }
 
-private func ordinalSuffix(_ n: Int) -> String {
-    switch n { case 1: "st"; case 2: "nd"; case 3: "rd"; default: "th" }
-}
-
 private func stringOrdinal(_ n: Int) -> String { "\(n)ª" }
 
 // MARK: - Time-driven tween engine
@@ -179,6 +175,9 @@ struct BanjoStringCanvas: View {
     let notes: [Note]
     let selectedString: Int
     let tuner: TunerController?
+    /// What the microphone check says now, and at which text size.
+    let micWords: MicWords?
+    let textScale: MicTextScale
     /// The canvas bleeds under the home indicator; the strip above it does not.
     let bottomInset: CGFloat
     let onStringSelected: (Int) -> Void
@@ -196,10 +195,13 @@ struct BanjoStringCanvas: View {
     @Environment(\.accessibilityReduceMotion) private var reducedMotion
 
     init(
-        notes: [Note], selectedString: Int, tuner: TunerController? = nil, bottomInset: CGFloat = 0,
+        notes: [Note], selectedString: Int, tuner: TunerController? = nil, micWords: MicWords? = nil,
+        textScale: MicTextScale = MicTextScale(), bottomInset: CGFloat = 0,
         onStringSelected: @escaping (Int) -> Void
     ) {
         self.tuner = tuner
+        self.micWords = micWords
+        self.textScale = textScale
         self.bottomInset = bottomInset
         self.notes = notes
         self.selectedString = selectedString
@@ -401,10 +403,11 @@ struct BanjoStringCanvas: View {
         }
 
         var words: MicWordsLayout?
-        if let live, let tuner, let text = micWords(tuner.state) {
+        if listening != nil, let micWords {
             words = MicWordsLayout(
-                text, ctx: ctx, size: size, centerX: column(live.check.active).centerX,
-                top: labelY + 66, bottom: h - bottomInset - micStripHeight
+                micWords, scale: textScale, ctx: ctx, size: size,
+                centerX: live.map { column($0.check.active).centerX } ?? w / 2,
+                top: labelY + 66, bottom: h - bottomInset - textScale.stripHeight, onPaper: live == nil
             )
         }
         if let live, live.check.moment >= 0 {
@@ -652,12 +655,10 @@ struct BanjoStringCanvas: View {
     private var accessibilityOverlay: some View {
         HStack(spacing: 0) {
             ForEach(0..<notes.count, id: \.self) { i in
-                let ordinalNum = notes.count - i
-                let suffix = ordinalSuffix(ordinalNum)
                 let noteName = notes[i].name
                 let isSelected = selectedString == i
-                let description = "\(ordinalNum)\(suffix) string, note \(noteName). Double tap to play."
-                let clickLabel = isSelected ? "Stop \(noteName)" : "Play \(noteName)"
+                let description = String(format: String(localized: "string_description"), notes.count - i, noteName)
+                let action = isSelected ? String(localized: "string_stop") : String(localized: "string_play")
 
                 Color.clear
                     .contentShape(Rectangle())
@@ -665,8 +666,9 @@ struct BanjoStringCanvas: View {
                     .accessibilityLabel(description)
                     .accessibilityAddTraits(.isButton)
                     .accessibilityAddTraits(isSelected ? .isSelected : [])
-                    .accessibilityValue(isInTune(i) ? inTuneText : "")
-                    .accessibilityAction(named: clickLabel) {
+                    .accessibilityValue(isInTune(i) ? inTuneText : isSelected ? String(localized: "string_playing") : "")
+                    .accessibilityHint(String(format: action, noteName))
+                    .accessibilityAction {
                         onStringSelected(isSelected ? -1 : i)
                     }
                     .allowsHitTesting(false)

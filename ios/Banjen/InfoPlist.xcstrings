@@ -1,0 +1,35 @@
+{
+  "sourceLanguage" : "en",
+  "strings" : {
+    "NSMicrophoneUsageDescription" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Banjen listens to your string and shows if it is in tune. The sound is not recorded and never leaves your phone."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Banjen escucha tu cuerda y muestra si está afinada. El sonido no se graba y nunca sale de tu teléfono."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Banjen ascolta la tua corda e mostra se è accordata. Il suono non viene registrato e non esce mai dal telefono."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O Banjen ouve a sua corda e mostra se ela está afinada. O som não é gravado e nunca sai do seu telefone."
+          }
+        }
+      }
+    }
+  },
+  "version" : "1.1"
+}

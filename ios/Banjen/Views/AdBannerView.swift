@@ -22,16 +22,22 @@ struct AdBannerView: View {
         return id
     }()
 
+    /// Once built the banner is kept and only hidden, so that coming back to the idle screen loads no new ad.
+    let isVisible: Bool
+
     var body: some View {
         // Floats over the (cream) tuning surface like Android's AdView — transparent
         // until a banner actually loads, so no dark box shows over the canvas.
-        BannerContainer(adUnitID: Self.bannerUnitID)
+        BannerContainer(adUnitID: Self.bannerUnitID, isVisible: isVisible)
             .frame(width: 320, height: 50)
+            .allowsHitTesting(isVisible)
+            .accessibilityHidden(!isVisible)
     }
 }
 
 private struct BannerContainer: UIViewRepresentable {
     let adUnitID: String
+    let isVisible: Bool
 
     func makeCoordinator() -> Coordinator { Coordinator() }
 
@@ -39,6 +45,7 @@ private struct BannerContainer: UIViewRepresentable {
         let banner = BannerView(adSize: AdSizeBanner) // 320×50 standard banner
         banner.adUnitID = adUnitID
         banner.delegate = context.coordinator
+        banner.isHidden = !isVisible
         context.coordinator.banner = banner
         if let rootVC = Self.rootViewController() {
             banner.rootViewController = rootVC
@@ -49,6 +56,7 @@ private struct BannerContainer: UIViewRepresentable {
     }
 
     func updateUIView(_ uiView: BannerView, context: Context) {
+        uiView.isHidden = !isVisible
         // Root view controller can be nil during the very first render; load once it exists.
         if !context.coordinator.didLoad, let rootVC = Self.rootViewController() {
             uiView.rootViewController = rootVC
