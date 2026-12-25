@@ -1,0 +1,7 @@
+{
+  "database": "dolt",
+  "backend": "dolt",
+  "dolt_mode": "embedded",
+  "dolt_database": "banjen",
+  "project_id": "c8d8d8d4-1385-4ad4-8107-32fdba21a56f"
+}

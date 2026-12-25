@@ -187,3 +187,10 @@ android/fastlane/README.md
 
 # iOS — secrets injected at build time (never commit real ids/keys)
 ios/Config/Ads.local.xcconfig
+
+# Beads / Dolt files (added by bd init)
+.dolt/
+*.db
+.beads-credential-key
+.beads/proxieddb/
+*.gate.lock*
