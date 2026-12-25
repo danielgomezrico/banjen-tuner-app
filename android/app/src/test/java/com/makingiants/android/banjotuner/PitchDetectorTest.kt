@@ -152,19 +152,26 @@ class PitchDetectorTest {
     @Test
     fun `any plucked string gives its pitch or no note, and never a lower one`() {
         var heard = 0
+        var quiet = 0
+        var heardInQuiet = 0
         var octaveUp = 0
         val runs = 1000
         property(runs) { random ->
             val pluck = Pluck.random(random)
             val hz = PitchDetector(pluck.sampleRate).listen(pluck.samples(4096, from = random.nextInt(4000))).hz
+            // 15 dB over the hiss of the room: here a string must be heard, below that it may be declined.
+            val inQuiet = pluck.noise <= 0.3
+            if (inQuiet) quiet++
             if (hz > 0) {
                 heard++
+                if (inQuiet) heardInQuiet++
                 val cents = 1200 * kotlin.math.log2(hz / pluck.hz)
                 // Noise can bury a very weak fundamental. An octave up is harmless: it never says "tighten".
                 if (abs(cents - 1200) < 20) octaveUp++ else assertTrue(abs(cents) < 5, "$cents cents off: $pluck")
             }
         }
-        assertTrue(heard > runs * 0.95, "only $heard of $runs heard")
+        assertTrue(heardInQuiet > quiet * 0.97, "only $heardInQuiet of $quiet heard in a quiet room")
+        assertTrue(heard > runs * 0.93, "only $heard of $runs heard")
         assertTrue(octaveUp <= runs * 0.005, "$octaveUp of $runs an octave up")
     }
 
