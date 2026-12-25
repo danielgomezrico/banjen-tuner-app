@@ -142,6 +142,9 @@ class MicCheck {
 
         /** The same string plucked again has this much of its own again. */
         private const val OWN_AGAIN = 0.7
+        private const val MASKED = 3.0
+        private const val MASK_OWN = 0.9
+        private const val MASK_CENTS = 200.0
 
         /** Two clean notes farther apart than this are not one string ringing on. */
         private const val MOVED_CENTS = 12.0
@@ -217,6 +220,7 @@ class MicCheck {
          */
         private const val LEAK_CENTS = 20.0
         private const val LEAK_MS = 400.0
+        private const val RISE_MS = 130.0
         private const val LEAK_HELD = 0.8
 
         /** A pluck that is loud this long and still gives no pitch gets the hint to pluck again. A hint stays [HINT_MS]. */
@@ -445,6 +449,7 @@ class MicCheck {
     private var leaking = false
     private var leakSince: Double? = null
     private var leakHigh = 0.0
+    private var leakRises = false
 
     /** Only the player hears the tone, so the microphone can listen while it sounds. */
     private val alone get() = headphones && !leaking
@@ -871,7 +876,10 @@ class MicCheck {
         hz = note.hz
     }
 
-    /** Whether Banjen's own tone has reached the microphone: for [LEAK_MS] a tone at its pitch has held its level. */
+    /**
+     * Whether Banjen's own tone has reached the microphone: for [LEAK_MS] a tone at its pitch has held its level, or
+     * has risen for longer than the sound of a pluck does.
+     */
     private fun hearsOwnTone(
         sound: Sound,
         at: Double,
@@ -883,10 +891,12 @@ class MicCheck {
         if (!tone || since == null || sound.level < LEAK_HELD * leakHigh) {
             leakSince = if (tone) at else null
             leakHigh = sound.level
+            leakRises = true
             return false
         }
+        leakRises = leakRises && sound.level > leakHigh
         leakHigh = maxOf(leakHigh, sound.level)
-        return at - since >= LEAK_MS
+        return at - since >= if (leakRises) RISE_MS else LEAK_MS
     }
 
     private fun suggest(
@@ -1130,10 +1140,24 @@ class MicCheck {
         notes(sound)
             .filter { it.depth <= CLEAR_DEPTH && abs(1200 * log2(it.hz / target)) <= FARTHEST_CENTS }
             // What sounded like this before the pluck is not what was plucked.
-            .filter { note -> isOwn(note) && began.any { same(it, note.hz) } }
+            .filter { note -> isOwn(note) && began.any { same(it, note.hz) } && !isMasked(note, sound) }
             // A lower note that came with the pluck and repeats better: this one may be only its overtones.
             .filter { note -> note.under <= 0 || began.none { same(it, note.under) } }
             .minByOrNull { it.depth }
+
+    /**
+     * Whether [note] may be the string that rang before, with the string an octave above it plucked: that one takes
+     * most of the sound, and the two repeat together at a pitch that is neither's.
+     */
+    private fun isMasked(
+        note: Note,
+        sound: Sound,
+    ) = sound.pitches.any { it.hz > 1.5 * note.hz && it.own >= MASK_OWN } &&
+        before.any { old ->
+            old.pitches.any {
+                it.depth <= SURE_DEPTH && it.own > MASKED * note.own && abs(1200 * log2(it.hz / note.hz)) <= MASK_CENTS
+            }
+        }
 
     /**
      * Whether [note] has overtones that are only its own, more of them than noise alone leaves there. Without

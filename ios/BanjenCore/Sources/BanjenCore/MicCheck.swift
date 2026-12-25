@@ -114,6 +114,9 @@ public struct MicCheck: Sendable {
 
     /// The same string plucked again has this much of its own again.
     private static let ownAgain = 0.7
+    private static let masked = 3.0
+    private static let maskOwn = 0.9
+    private static let maskCents = 200.0
 
     /// Two clean notes farther apart than this are not one string ringing on.
     private static let movedCents = 12.0
@@ -177,6 +180,7 @@ public struct MicCheck: Sendable {
     /// No plucked banjo string holds its level like that.
     private static let leakCents = 20.0
     private static let leakMs = 400.0
+    private static let riseMs = 130.0
     private static let leakHeld = 0.8
 
     /// A pluck that is loud this long and still gives no pitch gets the hint to pluck again. A hint stays `hintMs`.
@@ -368,6 +372,7 @@ public struct MicCheck: Sendable {
     private var leaking = false
     private var leakSince: Double?
     private var leakHigh = 0.0
+    private var leakRises = false
 
     /// Only the player hears the tone, so the microphone can listen while it sounds.
     private var alone: Bool { headphones && !leaking }
@@ -796,10 +801,12 @@ public struct MicCheck: Sendable {
         guard tone, let since = leakSince, sound.level >= Self.leakHeld * leakHigh else {
             leakSince = tone ? at : nil
             leakHigh = sound.level
+            leakRises = true
             return false
         }
+        leakRises = leakRises && sound.level > leakHigh
         leakHigh = max(leakHigh, sound.level)
-        return at - since >= Self.leakMs
+        return at - since >= (leakRises ? Self.riseMs : Self.leakMs)
     }
 
     private mutating func suggest(_ what: MicHint, at: Double) {
@@ -1015,10 +1022,23 @@ public struct MicCheck: Sendable {
         notes(sound)
             .filter { $0.depth <= Self.clearDepth && abs(1200 * log2($0.hz / target)) <= Self.farthestCents }
             // What sounded like this before the pluck is not what was plucked.
-            .filter { note in isOwn(note) && began.contains { same($0, note.hz) } }
+            .filter { note in
+                isOwn(note) && began.contains { same($0, note.hz) } && !isMasked(note, sound)
+            }
             // A lower note that came with the pluck and repeats better: this one may be only its overtones.
             .filter { note in note.under <= 0 || !began.contains { same($0, note.under) } }
             .min { $0.depth < $1.depth }
+    }
+
+    /// Whether `note` may be the string that rang before, with the string an octave above it plucked: that one takes
+    /// most of the sound, and the two repeat together at a pitch that is neither's.
+    private func isMasked(_ note: Note, _ sound: Sound) -> Bool {
+        sound.pitches.contains { $0.hz > 1.5 * note.hz && $0.own >= Self.maskOwn } && before.contains { old in
+            old.pitches.contains {
+                $0.depth <= Self.sureDepth && $0.own > Self.masked * note.own
+                    && abs(1200 * log2($0.hz / note.hz)) <= Self.maskCents
+            }
+        }
     }
 
     /// Whether `note` has overtones that are only its own, more of them than noise alone leaves there. Without

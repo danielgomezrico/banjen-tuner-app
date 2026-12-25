@@ -145,6 +145,11 @@ class AcceptanceTest {
         listOf(
             // Another string is gone and the one that rang all the while comes out from under it.
             Triple("ringpair", 20, 7),
+            // The string an octave above the ringing one was plucked, and the two were read as the lower one, turned.
+            Triple("ringpair", 46, 5002),
+            // Banjen's own tone came out of the headphones and was read as the start of the pluck.
+            Triple("hpleakpluck", 44, 5001),
+            Triple("hpleakpluck", 56, 5002),
             // The app was held up while the string was turned and plucked again: "in tune" was for the old pitch.
             Triple("stallslip", 18, 202),
             // The pluck itself fell into the stall.
