@@ -22,8 +22,8 @@ public struct MicCheck: Sendable {
     static let closeCents = 25.0
     static let exitCents = 14.0
     static let exitMs = 400.0
-    /// The tone's fade-out plus the room's echo.
-    static let toneTailMs = 300.0
+    /// The room's echo after the tone, plus the length of one reading.
+    public static let echoMs = 100.0
     /// Advice older than this is gone: the player is still turning the peg.
     public static let silenceMs = 250.0
     /// A reading that took longer than this to get here says nothing about the string now.
@@ -49,12 +49,25 @@ public struct MicCheck: Sendable {
     static let hapticMs = 400.0
     /// Farther than this from a string that is already in tune, the player has moved to another string.
     static let otherStringCents = 200.0
+    /// With no string selected, this many alike readings in a row are a string; speech and knocks rarely are.
+    static let steadyReadings = 4
+    static let steadyCents = 35.0
+    /// Turning a peg never moves the pitch this far between two readings; another string does.
+    static let leapCents = 80.0
+    /// Farther than this from the nearest string, it may be another string that is badly out of tune.
+    static let sureCents = 100.0
+    /// How long a string that was only heard, not selected, stays on screen.
+    public static let followMs = 3000.0
     /// Farthest offset drawn; the line stops at the edge of its column.
     public static let maxDrawnCents = 60.0
 
     public private(set) var enabled = false
     public private(set) var denied = false
     public private(set) var selected = -1
+    /// The string the readings are compared with: the selected one, or else the one being plucked; -1 when none.
+    public var active: Int { selected >= 0 ? selected : followed }
+    /// Whether `active` is certainly the string being plucked, so it is safe to say which way to turn its peg.
+    public var sure: Bool { selected >= 0 || abs(cents) <= Self.sureCents }
     public private(set) var phase = MicCheckPhase.off
     public private(set) var done: Set<Int> = []
     public private(set) var confirmed = false
@@ -84,6 +97,12 @@ public struct MicCheck: Sendable {
         let at: Double
     }
 
+    private var followed = -1
+    private var followedAt = 0.0
+    /// Readings that don't belong to `followed`; their cents are from 1 Hz.
+    private var strangers: [Heard] = []
+    private var toneSounding = false
+    private var quietUntil = 0.0
     private var recent: [Heard] = []
     private var raw = 0.0
     private var hasCents = false
@@ -114,6 +133,7 @@ public struct MicCheck: Sendable {
         denied = false
         done = []
         forgetPitch()
+        unfollow()
         confirmed = false
         phase = .off
         moment = -1
@@ -128,6 +148,7 @@ public struct MicCheck: Sendable {
         done = []
         confirmed = false
         forgetPitch()
+        unfollow()
     }
 
     public mutating func select(_ index: Int, targetHz: Double, now: Double) {
@@ -149,6 +170,12 @@ public struct MicCheck: Sendable {
         restart(now: now)
     }
 
+    /// Whether Banjen's tone can really be heard now, its fade-out included; it ends later than `wantsTone`.
+    public mutating func setToneSounding(_ on: Bool, now: Double) {
+        if toneSounding && !on { quietUntil = now + Self.echoMs }
+        toneSounding = on
+    }
+
     /// One microphone reading, recorded `at` and processed `now`.
     public mutating func hear(_ sound: Sound, at: Double, now: Double) {
         guard enabled, !denied, at >= lastReading else { return }
@@ -156,11 +183,13 @@ public struct MicCheck: Sendable {
         started = true
         if deaf && now - lastReading < Self.deafMs {
             deaf = false
-            // The tone was sounding all along; on speaker, let it fade before listening.
+            // The tone was sounding all along; on speaker, it is the microphone's turn.
             cycleStart = now - Self.toneMs
         }
-        guard now - at <= Self.staleMs, selected >= 0, targetHz > 0, !isMuted(now: at), !isMuted(now: now) else { return }
+        guard now - at <= Self.staleMs, !isMuted(now: at), !isMuted(now: now) else { return }
         if confirmed && at - confirmedAt < Self.hapticMs { return }
+        if selected < 0 && !follow(sound, at: at, now: now) { return }
+        guard targetHz > 0 else { return }
         let distance = sound.hz > 0 ? 1200 * log2(sound.hz / targetHz) : .infinity
         if sound.level < Self.quietLevel || abs(distance) > Self.farthestCents {
             loudSince = sound.level > Self.noiseLevel ? (loudSince ?? at) : nil
@@ -172,6 +201,7 @@ public struct MicCheck: Sendable {
         }
         loudSince = nil
         lastHeard = at
+        followedAt = at
         recent = recent.filter { at - $0.at < Self.medianMs } + [Heard(cents: distance, at: at)]
         guard hasCents || recent.count >= Self.minReadings else { return }
         // Never keep saying "tighten" to a string that just went sharp.
@@ -180,6 +210,40 @@ public struct MicCheck: Sendable {
         raw = median()
         if !hasCents || turnedSharp { cents = raw; hasCents = true }
         hz = sound.hz
+    }
+
+    /// With no string selected, finds the one being plucked. Returns whether this reading belongs to it.
+    private mutating func follow(_ sound: Sound, at: Double, now: Double) -> Bool {
+        if sound.hz <= 0 || sound.level < Self.quietLevel { return followed >= 0 }
+        if let last = recent.last, at - last.at < Self.silenceMs,
+           abs(1200 * log2(sound.hz / targetHz) - last.cents) < Self.leapCents {
+            strangers = []
+            return true
+        }
+        let pitch = 1200 * log2(sound.hz)
+        let alike = strangers.last.map { at - $0.at < Self.silenceMs && abs(pitch - $0.cents) < Self.steadyCents } ?? false
+        strangers = (alike ? strangers : []) + [Heard(cents: pitch, at: at)]
+        if strangers.count < Self.steadyReadings { return false }
+
+        let distances = targets.map { abs(pitch - 1200 * log2($0)) }
+        guard let nearest = distances.indices.min(by: { distances[$0] < distances[$1] }),
+              distances[nearest] <= Self.farthestCents
+        else { return false }
+        if nearest == followed {
+            strangers = []
+            forgetPitch()
+        } else {
+            restart(now: now)
+            followed = nearest
+            targetHz = targets[nearest]
+        }
+        return true
+    }
+
+    private mutating func unfollow() {
+        followed = -1
+        strangers = []
+        if selected < 0 { targetHz = 0 }
     }
 
     private func median() -> Double { recent.map(\.cents).sorted()[recent.count / 2] }
@@ -198,15 +262,17 @@ public struct MicCheck: Sendable {
             forgetPitch()
         }
 
+        if followed >= 0 && now - followedAt >= Self.followMs { restart(now: now) }
+
         var justConfirmed = false
-        if denied || selected < 0 {
+        if denied || active < 0 {
             holdSince = nil
         } else if confirmed {
             if sounding && abs(cents) > Self.exitCents {
                 offSince = offSince ?? now
                 if now - offSince! >= Self.exitMs {
                     confirmed = false
-                    done.remove(selected)
+                    done.remove(active)
                     offSince = nil
                 }
             } else {
@@ -219,12 +285,12 @@ public struct MicCheck: Sendable {
                     confirmed = true
                     confirmedAt = now
                     holdSince = nil
-                    done.insert(selected)
+                    done.insert(active)
                     justConfirmed = true
                 }
             } else {
                 holdSince = nil
-                done.remove(selected)
+                if sure { done.remove(active) }
             }
         } else {
             holdSince = nil
@@ -234,8 +300,7 @@ public struct MicCheck: Sendable {
 
         // On speaker, never talk over a string that is sounding: its player is turning the peg right now.
         if confirmed || sounding {
-            // Readings still on their way were recorded a little earlier; they must not count as the tone's.
-            cycleStart = now - Self.toneMs - Self.toneTailMs - Self.staleMs
+            cycleStart = now - Self.toneMs - Self.echoMs
         }
         wantsTone = selected >= 0 && (denied || deaf || headphones || cyclePosition(now) < Self.toneMs)
         phase = currentPhase(now: now, sounding: sounding)
@@ -247,7 +312,7 @@ public struct MicCheck: Sendable {
         if denied { return .denied }
         if confirmed { return .inTune }
         if deaf { return .unavailable }
-        if selected < 0 { return .idle }
+        if active < 0 { return .idle }
         if isMuted(now: now) { return .tone }
         guard sounding else {
             if let loudSince, now - loudSince >= Self.noisyMs { return .noisy }
@@ -273,7 +338,7 @@ public struct MicCheck: Sendable {
     /// Plucking a lower neighbour must not tell the player to tighten the selected string until it snaps.
     private var isOtherString: Bool {
         cents < -Self.wrongStringCents && targets.indices.contains {
-            $0 != selected && abs(1200 * log2(targetHz / targets[$0]) + cents) < Self.samePitchCents
+            $0 != active && abs(1200 * log2(targetHz / targets[$0]) + cents) < Self.samePitchCents
         }
     }
 
@@ -281,8 +346,9 @@ public struct MicCheck: Sendable {
         (now - cycleStart).truncatingRemainder(dividingBy: Self.toneMs + Self.listenMs)
     }
 
+    /// On speaker the microphone would hear Banjen's own tone, so the two take turns.
     private func isMuted(now: Double) -> Bool {
-        !headphones && !confirmed && cyclePosition(now) < Self.toneMs + Self.toneTailMs
+        !headphones && (wantsTone || toneSounding || now < quietUntil)
     }
 
     private mutating func restart(now: Double) {
@@ -295,6 +361,7 @@ public struct MicCheck: Sendable {
         gather = 0
         moment = -1
         forgetPitch()
+        unfollow()
     }
 
     private mutating func forgetPitch() {

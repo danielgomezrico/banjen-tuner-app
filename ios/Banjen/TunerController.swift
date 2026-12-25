@@ -6,6 +6,8 @@ import UIKit
 struct MicCheckState: Equatable {
     var phase = MicCheckPhase.off
     var selected = -1
+    var active = -1
+    var sure = true
     var done: Set<Int> = []
     var allDone = false
     var headphones = true
@@ -136,6 +138,7 @@ final class TunerController {
     }
 
     @objc private func onFrame() {
+        followTone()
         if let reading = capture.take() { check.hear(reading.sound, at: reading.at, now: now) }
         if check.tick(now: now, reducedMotion: UIAccessibility.isReduceMotionEnabled) {
             haptic.notificationOccurred(.success)
@@ -144,7 +147,10 @@ final class TunerController {
         publish()
     }
 
+    private func followTone() { check.setToneSounding(soundingHz > 0 || tone.isAudible, now: now) }
+
     private func refresh() {
+        followTone()
         check.tick(now: now)
         syncTone()
         publish()
@@ -168,6 +174,8 @@ final class TunerController {
         let next = MicCheckState(
             phase: check.phase,
             selected: check.selected,
+            active: check.active,
+            sure: check.sure,
             done: check.done,
             allDone: check.allDone,
             headphones: check.headphones,

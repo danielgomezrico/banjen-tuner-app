@@ -19,10 +19,13 @@
   <string name="mic_is_off">Mic is off</string>
   <string name="mic_turn_off">Turn off</string>
   <string name="mic_turn_off_label">Turn off mic check</string>
+  <string name="mic_word_low">Too low</string>
+  <string name="mic_word_high">Too high</string>
+  <string name="mic_word_right">Right\nthere</string>
   <string name="mic_word_tighten">Tighten</string>
   <string name="mic_word_loosen">Loosen</string>
   <string name="mic_word_a_little">just a little</string>
-  <string name="mic_word_hold">Hold it\nthere</string>
+  <string name="mic_word_hold">Hold it</string>
   <string name="mic_word_in_tune">In\ntune</string>
   <string name="mic_word_all_in_tune">All in\ntune</string>
   <string name="mic_word_play">Play\nyour\nstring…</string>
@@ -33,8 +36,9 @@
   <string name="mic_word_tone">Wait for\nthe tone\nto stop</string>
   <string name="mic_word_tone_sub">Then play\nyour string</string>
   <string name="mic_status_listening">Listening</string>
-  <string name="mic_status_idle">Listening. Tap a string</string>
-  <string name="mic_status_speaker">Tone and mic take turns</string>
+  <string name="mic_status_idle">Listening. Play or tap a string</string>
+  <string name="mic_status_speaker">Tone and mic take turns. Wired headphones work best</string>
+  <string name="mic_tip_headphones">Wired headphones work best</string>
   <string name="mic_status_noisy">Too noisy to hear</string>
   <string name="mic_status_unavailable">Can\'t hear the mic. Is another app using it?</string>
   <string name="mic_status_blocked">Microphone is blocked</string>

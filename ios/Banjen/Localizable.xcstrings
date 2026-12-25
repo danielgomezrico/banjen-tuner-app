@@ -682,25 +682,25 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Listening. Tap a string"
+            "value" : "Listening. Play or tap a string"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Escuchando. Toca una cuerda"
-          }
-        },
-        "pt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ouvindo. Toque numa corda"
+            "value" : "Escuchando. Toca una cuerda del banjo o de la pantalla"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "In ascolto. Tocca una corda"
+            "value" : "In ascolto. Suona una corda o toccala sullo schermo"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ouvindo. Toque uma corda no banjo ou na tela"
           }
         }
       }
@@ -769,25 +769,25 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tone and mic take turns"
+            "value" : "Tone and mic take turns. Wired headphones work best"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "El tono y el micrófono se turnan"
+            "value" : "El tono y el micrófono se turnan. Mejor con audífonos de cable"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tono e microfono si alternano"
+            "value" : "Tono e microfono si alternano. Meglio con cuffie con filo"
           }
         },
         "pt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "O tom e o microfone se revezam"
+            "value" : "O tom e o microfone se revezam. Melhor com fones com fio"
           }
         }
       }
@@ -817,6 +817,35 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Sem som do microfone. Outro app está usando?"
+          }
+        }
+      }
+    },
+    "mic_tip_headphones" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wired headphones work best"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mejor con audífonos de cable"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Meglio con cuffie con filo"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Melhor com fones com fio"
           }
         }
       }
@@ -966,31 +995,60 @@
         }
       }
     },
+    "mic_word_high" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Too high"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Muy\nalta"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Troppo\nalta"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Muito\nalta"
+          }
+        }
+      }
+    },
     "mic_word_hold" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Hold it\nthere"
+            "value" : "Hold it"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Déjala\nahí"
-          }
-        },
-        "pt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Deixe\nassim"
+            "value" : "Déjala así"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ferma\ncosì"
+            "value" : "Ferma così"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deixe assim"
           }
         }
       }
@@ -1049,6 +1107,35 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Allenta"
+          }
+        }
+      }
+    },
+    "mic_word_low" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Too low"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Muy\nbaja"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Troppo\nbassa"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Muito\nbaixa"
           }
         }
       }
@@ -1136,6 +1223,35 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Suona\nla\ncorda…"
+          }
+        }
+      }
+    },
+    "mic_word_right" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Right\nthere"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Justo\nahí"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Proprio\nlì"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bem\naí"
           }
         }
       }

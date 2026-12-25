@@ -12,6 +12,8 @@ import kotlinx.coroutines.CoroutineScope
 data class MicCheckState(
     val phase: MicCheckPhase = MicCheckPhase.OFF,
     val selected: Int = -1,
+    val active: Int = -1,
+    val sure: Boolean = true,
     val done: Set<Int> = emptySet(),
     val allDone: Boolean = false,
     val headphones: Boolean = true,
@@ -118,14 +120,18 @@ class TunerController(
     }
 
     fun tick(reducedMotion: Boolean) {
+        followTone()
         capture.take()?.let { check.hear(it.sound, it.at, now()) }
-        if (check.tick(now(), reducedMotion)) onInTune(check.selected, check.allDone)
+        if (check.tick(now(), reducedMotion)) onInTune(check.active, check.allDone)
         syncTone()
         publish()
         if (check.enabled) frame++
     }
 
+    private fun followTone() = check.setToneSounding(soundingHz > 0f || tone.isAudible, now())
+
     private fun refresh() {
+        followTone()
         check.tick(now())
         syncTone()
         publish()
@@ -150,6 +156,8 @@ class TunerController(
             MicCheckState(
                 phase = check.phase,
                 selected = check.selected,
+                active = check.active,
+                sure = check.sure,
                 done = check.done,
                 allDone = check.allDone,
                 headphones = check.headphones,

@@ -410,20 +410,20 @@ fun BanjoStringCanvas(
 
             // Reading the frame counter redraws the canvas on every tick of the microphone check.
             val check = tuner?.takeIf { it.frame >= 0 }?.check?.takeIf { it.enabled && !it.denied }
-            val live = check?.takeIf { it.selected in notes.indices }
+            val live = check?.takeIf { it.active in notes.indices }
 
             fun column(i: Int) = StringColumn(bandWidth * (i + 0.5f), bandWidth, stringTop, gapTop, gapBottom, stringBottom)
 
             val words =
                 if (live != null && micWords != null) {
                     val wordsTop = labelY + 66.dp.toPx()
-                    layoutMicWords(textMeasurer, micWords, column(live.selected).centerX, wordsTop, h - MicStripHeight.toPx())
+                    layoutMicWords(textMeasurer, micWords, column(live.active).centerX, wordsTop, h - MicStripHeight.toPx())
                 } else {
                     null
                 }
             if (live != null && live.moment >= 0) {
-                val matched = column(live.selected)
-                val matchedPalette = stringPalette[(live.selected + (5 - numStrings)) % 5]
+                val matched = column(live.active)
+                val matchedPalette = stringPalette[(live.active + (5 - numStrings)) % 5]
                 drawMatchGlow(live, matched.centerX, glowColor(matchedPalette.idle, matchedPalette.active))
                 drawMatchEchoes(live, matched, matchedPalette.idle, words?.bounds?.inflate(6.dp.toPx()) ?: Rect.Zero)
             }
@@ -435,12 +435,12 @@ fun BanjoStringCanvas(
                 val p = physics[i]
                 val vibAmp = vibrationAmplitudes[i].value
                 val colorFactor = colorFactors[i].value
-                val distance = live?.let { abs(i - it.selected) } ?: 0
+                val distance = live?.let { abs(i - it.active) } ?: 0
                 val opacity = live?.let { asideAlpha(it, distance) } ?: stringOpacities[i].value
                 val sway = live?.let { sway(it, distance) } ?: 0f
                 val ordinal = stringOrdinal(numStrings - i)
 
-                if (live != null && i == live.selected) {
+                if (live != null && i == live.active) {
                     drawMicPair(
                         check = live,
                         column = column(i),

@@ -12,6 +12,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
+import kotlinx.coroutines.job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -105,6 +106,13 @@ class ToneGenerator(
 
     val isPlaying: Boolean
         get() = audioTrack?.playState == AudioTrack.PLAYSTATE_PLAYING
+
+    /** Also true while a tone starts, fades out or drains from the hardware, even one already replaced. */
+    val isAudible: Boolean
+        get() =
+            isPlaying ||
+                scope.coroutineContext.job.children
+                    .any { it !== warmJob && !it.isCompleted }
 
     /**
      * Begin playing a tone at [frequency] Hz with a short fade-in.

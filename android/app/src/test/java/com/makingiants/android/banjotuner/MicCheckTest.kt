@@ -1,6 +1,7 @@
 package com.makingiants.android.banjotuner
 
 import org.junit.Test
+import kotlin.math.log2
 import kotlin.math.pow
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -19,9 +20,11 @@ class MicCheckTest {
         ms: Double,
         cents: Double? = null,
         level: Double = if (cents == null) 0.0 else 0.1,
+        fadeOut: Boolean = false,
     ): Int =
         (1..(ms / 16).toInt()).count { step ->
             now += 16
+            check.setToneSounding(check.wantsTone || fadeOut, now)
             if (step % 2 == 0) check.hear(Sound(cents?.let(::hz) ?: 0.0, level), now, now)
             check.tick(now)
         }
@@ -291,7 +294,7 @@ class MicCheckTest {
     fun `the microphone comes back without hearing the tone`() {
         start(headphones = false)
         tickOnly(6000.0)
-        assertEquals(0, run(250.0, cents = 0.0))
+        assertEquals(0, run(250.0, cents = 0.0, fadeOut = true))
         assertEquals(MicCheckPhase.TONE, check.phase)
         assertFalse(check.wantsTone)
         assertEquals(1, run(1000.0, cents = 0.0))
@@ -350,5 +353,101 @@ class MicCheckTest {
             check.tick(now)
         }
         assertEquals(MicCheckPhase.SHARP, check.phase)
+    }
+
+    private fun listenToAll(headphones: Boolean = true) {
+        check.turnOn(now)
+        check.setHeadphones(headphones, now)
+        check.select(-1, 0.0, now)
+        run(400.0)
+    }
+
+    @Test
+    fun `with no string selected the plucked one gets advice, and no tone`() =
+        listOf(true, false).forEach { headphones ->
+            listenToAll(headphones)
+            assertEquals(MicCheckPhase.IDLE, check.phase)
+            mapOf(-40.0 to MicCheckPhase.FLAT, 40.0 to MicCheckPhase.SHARP, 0.0 to MicCheckPhase.HOLD).forEach { (cents, phase) ->
+                run(300.0, cents)
+                assertEquals(phase, check.phase, "$cents cents")
+                assertEquals(1, check.active)
+                assertEquals(-1, check.selected)
+                assertFalse(check.wantsTone)
+            }
+        }
+
+    @Test
+    fun `with no string selected every string can be tuned in turn`() {
+        listenToAll()
+        targets.forEachIndexed { index, target ->
+            assertEquals(1, run(1200.0, cents = 1200 * log2(target / this.target)))
+            assertEquals(index, check.active)
+        }
+        assertTrue(check.allDone)
+    }
+
+    @Test
+    fun `turning the peg past the middle keeps the string`() {
+        listenToAll()
+        run(300.0, cents = 0.0)
+        for (cents in 0..260 step 10) run(32.0, cents.toDouble())
+        assertEquals(1, check.active)
+        assertEquals(MicCheckPhase.SHARP, check.phase)
+        assertFalse(check.sure)
+    }
+
+    @Test
+    fun `a heard string leaves the screen after a while but stays done`() {
+        listenToAll()
+        run(1200.0, cents = 0.0)
+        assertEquals(MicCheckPhase.IN_TUNE, check.phase)
+        run(MicCheck.FOLLOW_MS + 100)
+        assertEquals(MicCheckPhase.IDLE, check.phase)
+        assertEquals(-1, check.active)
+        assertEquals(setOf(1), check.done)
+    }
+
+    @Test
+    fun `sliding sounds like speech pick no string`() {
+        listenToAll()
+        repeat(60) { step ->
+            now += 32
+            check.hear(Sound(hz(if (step % 2 == 0) -60.0 else 60.0), 0.1), now, now)
+            check.tick(now)
+            assertEquals(MicCheckPhase.IDLE, check.phase)
+        }
+    }
+
+    @Test
+    fun `the fading tone of a string just stopped is not a string`() {
+        start(headphones = false)
+        run(500.0, cents = 0.0)
+        check.select(-1, 0.0, now)
+        run(800.0, cents = 0.0, fadeOut = true)
+        run(MicCheck.ECHO_MS - 16, cents = 0.0)
+        assertEquals(MicCheckPhase.IDLE, check.phase)
+        run(300.0, cents = 0.0)
+        assertEquals(MicCheckPhase.HOLD, check.phase)
+    }
+
+    @Test
+    fun `on speaker nothing is heard until the tone has really ended`() {
+        start(headphones = false)
+        run(MicCheck.TONE_MS + 100)
+        assertFalse(check.wantsTone)
+        assertEquals(0, run(1500.0, cents = 0.0, fadeOut = true))
+        assertEquals(MicCheckPhase.TONE, check.phase)
+        assertEquals(0.0, check.hz)
+        assertEquals(1, run(1000.0, cents = 0.0))
+    }
+
+    @Test
+    fun `unplugging headphones stops listening while the tone sounds`() {
+        start()
+        run(300.0, cents = -40.0)
+        assertEquals(MicCheckPhase.FLAT, check.phase)
+        check.setHeadphones(false, now)
+        run(1000.0, cents = -40.0)
+        assertEquals(MicCheckPhase.TONE, check.phase)
     }
 }
