@@ -6,6 +6,7 @@ import com.makingiants.android.banjotuner.StagedMic.Companion.G3
 import com.makingiants.android.banjotuner.StagedMic.Companion.WORDS
 import org.junit.Ignore
 import org.junit.Test
+import kotlin.math.exp
 import kotlin.math.pow
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -102,6 +103,24 @@ class MicCheckTest {
         mic.room(1500.0)
         mic.pluck(800.0, string = 2)
         assertEquals(MicCheckPhase.FAR, check.phase)
+        assertEquals(setOf(1), check.done)
+    }
+
+    @Test
+    fun `the next string, only just plucked, does not end in tune`() {
+        mic.pluck(1000.0)
+        mic.forget()
+        mic.pluck(300.0, string = 2)
+        assertEquals(setOf(MicCheckPhase.IN_TUNE), mic.phases.toSet())
+    }
+
+    @Test
+    fun `the phone's own buzz does not take in tune back`() {
+        mic.pluck(400.0)
+        while (check.phase != MicCheckPhase.IN_TUNE) mic.ring(16.0)
+        mic.play(350.0) { t -> StagedMic.string(190.0, 0.3 * exp(-t / 300)) }
+        mic.room(500.0)
+        assertEquals(MicCheckPhase.IN_TUNE, check.phase)
         assertEquals(setOf(1), check.done)
     }
 
@@ -221,7 +240,10 @@ class MicCheckTest {
 
     @Test
     fun `denied says so whatever sounds`() {
+        mic.pluck(1200.0)
+        assertEquals(setOf(1), check.done)
         check.deny()
+        mic.forget()
         mic.pluck(1000.0)
         assertEquals(setOf(MicCheckPhase.DENIED), mic.phases.toSet())
         assertEquals(setOf(MicHint.NONE), mic.hints.toSet())

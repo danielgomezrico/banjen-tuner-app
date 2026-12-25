@@ -143,7 +143,7 @@ class MicCheckToneTest {
 
     @Test
     fun `a microphone that does not work keeps the tone on, and then takes its turn without hearing it`() {
-        speaker.nothing(6000.0)
+        speaker.nothing(8500.0)
         assertEquals(MicCheckPhase.UNAVAILABLE, speaker.check.phase)
         assertTrue(speaker.check.wantsTone)
         speaker.toneSounds = true
@@ -242,6 +242,13 @@ class MicCheckToneTest {
     fun `bars are empty while the speaker tone has its turn`() {
         speaker.onTick = { assertEquals(0, speaker.check.bars) }
         speaker.play(MicCheck.TONE_MS - 200) { StagedMic.string(G3, 0.2) }
+        speaker.onTick = {}
+        speaker.room(300.0)
+        // It is loud in the room until the tone starts, and after.
+        speaker.play(MicCheck.LISTEN_MS) { Sound(0.0, 0.2) }
+        speaker.play(1500.0) { Sound(0.0, 0.2) }
+        assertTrue(speaker.check.paused)
+        assertEquals(0, speaker.check.bars)
     }
 
     @Test

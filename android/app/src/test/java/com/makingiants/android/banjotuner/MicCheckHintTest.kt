@@ -109,12 +109,13 @@ class MicCheckHintTest {
         other: Double,
         cents: Double = -30.0,
         tapped: Boolean = true,
+        ms: Double = 1400.0,
     ) {
         mic.pluckHz(B3, 300.0, level = other * LOUD, fadePerSecond = 0.5)
         if (tapped) mic.tap(1)
         mic.forget()
         val ringing = mic.level
-        mic.play(1400.0) { t ->
+        mic.play(ms) { t ->
             val string = LOUD * exp(-t / 500)
             val level = hypot(string, ringing)
             val share = string * string / (level * level)
@@ -128,6 +129,13 @@ class MicCheckHintTest {
         pluckOver(other = 1.0)
         assertTrue(mic.phases.none { it in ANSWERS }, "${mic.phases}")
         assertOnly(MicHint.REST_OTHERS)
+    }
+
+    @Test
+    fun `another string that pulls the reading has to rest, and the screen says so while they ring`() {
+        pluckOver(other = 0.3, cents = -12.0, ms = 900.0)
+        assertTrue(mic.phases.none { it in ANSWERS }, "${mic.phases}")
+        assertEquals(MicHint.REST_OTHERS, check.hint)
     }
 
     @Ignore("core: the last reading of the other string answers for the new pluck, so its missing answer gets no reason")

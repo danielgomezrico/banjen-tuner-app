@@ -79,6 +79,14 @@ class MicCheckFollowTest {
         }
 
     @Test
+    fun `turn words take the doubt of the reading into account`() {
+        val doubtful = StagedMic.clear(G3 * 2.0.pow(-45.0 / 1200)).copy(soft = 0.065)
+        mic.play(500.0) { t -> Sound(doubtful.hz, LOUD * exp(-t / 500), listOf(doubtful)) }
+        assertEquals(MicCheckPhase.FLAT, check.phase)
+        assertFalse(check.sure)
+    }
+
+    @Test
     fun `a clear note of no string is not judged`() {
         mic.pluck(1000.0, cents = 200.0)
         assertNoString()

@@ -66,6 +66,31 @@ class PitchDetectorStringsTest {
             }
         }
 
+    @Test
+    fun `sharpness and softness say how far off a reading can be`() {
+        fun doubt(pitch: Pitch) = 800 * pitch.soft / pitch.sharpness
+        var quiet = 0.0
+        var noisy = 0.0
+        property(runs = 200) { random ->
+            val hz = strings.random(random)
+            val clear = Pluck.random(random, hz).copy(noise = 0.0, hum = 0.0, clipAt = 1.0, sampleRate = 44100, decayPerSecond = 2.0)
+            detector.listen(clear.samples(4096)).near(hz)?.let { quiet = maxOf(quiet, doubt(it)) }
+            val rough = clear.copy(noise = random.between(0.2, 0.9))
+            val pitch = detector.listen(rough.samples(4096, seed = random.nextInt())).near(hz) ?: return@property
+            noisy = maxOf(noisy, doubt(pitch))
+            assertTrue(abs(cents(pitch.hz, hz)) <= 3 + doubt(pitch), "$hz Hz read as $pitch")
+        }
+        assertTrue(quiet < 3, "a string in silence is up to $quiet cents in doubt")
+        assertTrue(noisy > 5, "noise leaves only $noisy cents of doubt")
+    }
+
+    @Test
+    fun `the sharp overtones of a stiff string do not pull its pitch`() =
+        strings.filter { it < 300 }.forEach { hz ->
+            val pluck = Pluck(hz, listOf(0.6, 0.6, 0.5, 0.5, 0.5, 0.6, 0.7, 0.8), List(8) { it.toDouble() }, stiffness = 5e-5)
+            assertEquals(0.0, cents(detector.listen(pluck.samples(4096)).hz, hz), 2.0, "$hz Hz")
+        }
+
     /** Two strings whose pitches are as small whole numbers repeat together at a pitch that neither has. */
     @Test
     fun `no third string is read from two`() {

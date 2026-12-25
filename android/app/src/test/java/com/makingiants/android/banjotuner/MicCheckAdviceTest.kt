@@ -12,6 +12,7 @@ import org.junit.Ignore
 import org.junit.Test
 import kotlin.math.exp
 import kotlin.math.pow
+import kotlin.math.sin
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
@@ -87,14 +88,18 @@ class MicCheckAdviceTest {
         }
 
     @Test
-    fun `tighten turns into loosen only after three readings over 60 ms`() {
+    fun `tighten turns into loosen only after readings that agree for 60 ms`() {
         mic.pluck(400.0, cents = -40.0)
-        mic.forget()
-        val before = mic.level
-        mic.play(2.5 * READING_MS) { StagedMic.string(hz(40.0), before * 0.95) }
-        assertFalse(MicCheckPhase.SHARP in mic.phases, "${mic.phases}")
-        mic.play(200.0) { t -> StagedMic.string(hz(40.0), before * 0.9 * exp(-t / 500)) }
-        assertEquals(MicCheckPhase.SHARP, check.phase)
+        var now = mic.now
+        val phases =
+            (1..6).map {
+                now += READING_MS
+                check.hear(StagedMic.string(hz(40.0), mic.level * 0.98.pow(it)), now, now)
+                check.tick(now)
+                check.phase
+            }
+        assertTrue(phases.take(3).none { it in ANSWERS - MicCheckPhase.HOLD }, "$phases")
+        assertEquals(MicCheckPhase.SHARP, phases.last())
     }
 
     @Test
@@ -127,6 +132,43 @@ class MicCheckAdviceTest {
         }
 
     @Test
+    fun `a held tone is no string either when it ends`() {
+        mic.play(2500.0) { t -> StagedMic.string(hz(-40.0), 0.05 * exp(-maxOf(0.0, t - 1200) / 500)) }
+        assertNoAnswer()
+    }
+
+    @Test
+    fun `a hum that swings with the noise of the room gets no answer`() {
+        mic.play(3000.0) { Sound(0.0, 0.02) }
+        mic.play(2000.0) { t -> StagedMic.string(hz(-40.0), 0.06 * (1 + 0.09 * sin(t / 32))) }
+        assertNoAnswer()
+    }
+
+    @Test
+    fun `a string whose level shivers still gets its answer`() {
+        var step = 0
+        mic.play(300.0) { t -> StagedMic.string(hz(-40.0), LOUD * exp(-t / 500)) }
+        mic.forget()
+        mic.play(500.0) { t -> StagedMic.string(hz(-40.0), 0.055 * exp(-t / 500) * (if (step++ % 3 == 0) 1.12 else 1.0)) }
+        assertEquals(setOf(MicCheckPhase.FLAT), mic.phases.toSet())
+    }
+
+    @Test
+    fun `a sound that swells long after a knock is no string`() {
+        mic.play(400.0) { t -> Sound(0.0, maxOf(StagedMic.ROOM, LOUD * exp(-t / 60))) }
+        mic.room(900.0)
+        mic.play(2500.0) { t -> StagedMic.string(hz(-40.0), 0.001 * exp(if (t < 1200) t / 300 else (4 - (t - 1200) / 500))) }
+        assertNoAnswer()
+    }
+
+    @Test
+    fun `under the hum of the microphone itself nothing is a string`() {
+        mic.play(1500.0) { Sound(0.0, 0.00001) }
+        mic.pluck(800.0, cents = -40.0, level = 0.00025)
+        assertNoAnswer()
+    }
+
+    @Test
     fun `a tone that swells gets no answer`() {
         mic.play(2000.0) { t -> StagedMic.string(hz(-40.0), 0.002 + 0.00003 * t) }
         assertNoAnswer()
@@ -144,7 +186,7 @@ class MicCheckAdviceTest {
     @Test
     fun `a knock with a pitch is not a string`() {
         repeat(5) {
-            mic.play(150.0) { t -> StagedMic.string(hz(-40.0), LOUD * exp(-t / 30)) }
+            mic.play(200.0) { t -> StagedMic.string(hz(-40.0), 0.8 * exp(-t / 30)) }
             mic.room(500.0)
         }
         assertNoAnswer()
@@ -230,6 +272,65 @@ class MicCheckAdviceTest {
     }
 
     @Test
+    fun `a screen that froze while the string rang does not confirm it`() {
+        mic.pluck(250.0)
+        assertEquals(MicCheckPhase.HOLD, check.phase)
+        var now = mic.now
+        repeat(26) {
+            now += READING_MS
+            check.hear(StagedMic.string(G3, mic.level * 0.96.pow(it + 1)), now, now)
+        }
+        assertFalse(check.tick(now))
+        assertTrue(check.done.isEmpty())
+    }
+
+    @Test
+    fun `time in tune of one string does not count for the next`() {
+        mic.pluck(450.0)
+        assertEquals(MicCheckPhase.HOLD, check.phase)
+        mic.tap(2)
+        mic.room(300.0)
+        assertEquals(0, mic.pluck(450.0, string = 2))
+        assertEquals(MicCheckPhase.HOLD, check.phase)
+    }
+
+    @Test
+    fun `a string that began while no readings came is asked for again`() {
+        mic.nothing(200.0)
+        mic.forget()
+        mic.play(1000.0) { t -> StagedMic.string(hz(-40.0), LOUD * exp(-t / 500)) }
+        assertNoAnswer()
+        assertTrue(MicHint.PLUCK_AGAIN in mic.hints)
+    }
+
+    @Test
+    fun `what sounds after a stall may be another string`() {
+        mic.pluck(300.0, cents = -40.0)
+        mic.nothing(300.0)
+        mic.forget()
+        mic.ring(1000.0, by = 1.0)
+        assertNoAnswer()
+    }
+
+    @Test
+    fun `a lost reading now and then changes nothing`() {
+        var step = 0
+        mic.pluck(300.0, cents = -40.0)
+        mic.forget()
+        mic.play(500.0) { t -> if (step++ % 3 == 1) null else StagedMic.string(hz(-40.0), mic.level * exp(-t / 500)) }
+        assertEquals(setOf(MicCheckPhase.FLAT), mic.phases.toSet())
+    }
+
+    @Test
+    fun `readings that arrive out of order are left out`() {
+        mic.pluck(400.0, cents = -40.0)
+        repeat(8) { check.hear(StagedMic.string(G3, mic.level), at = mic.now - 60 + it, now = mic.now) }
+        check.tick(mic.now + 1)
+        assertEquals(MicCheckPhase.FLAT, check.phase)
+        assertEquals(hz(-40.0), check.hz, 0.01)
+    }
+
+    @Test
     fun `after a tap advice needs a new pluck`() {
         mic.pluck(400.0, cents = -40.0)
         assertEquals(MicCheckPhase.FLAT, check.phase)
@@ -281,22 +382,77 @@ class MicCheckAdviceTest {
     }
 
     @Test
-    fun `a pitch that nothing sounds alone is no string`() {
-        // Two strings a fifth apart repeat together an octave below the lower one.
-        mic.play(1000.0) { t -> Sound(G3, LOUD * exp(-t / 500), listOf(StagedMic.clear(G3).copy(own = 0.001))) }
+    fun `a string that rings on quietly is not judged by the pluck of another one`() {
+        mic.pluck(300.0, cents = -40.0, level = 0.04)
+        mic.tap(1)
+        mic.forget()
+        val quiet = StagedMic.clear(hz(-40.0)).copy(own = 0.02)
+        mic.play(1000.0) { t -> Sound(D4, LOUD * exp(-t / 500), listOf(StagedMic.clear(D4), quiet)) }
+        assertNoAnswer()
+        assertTrue(MicCheckPhase.FAR in mic.phases)
+    }
+
+    @Test
+    fun `a knock does not make a ringing string the plucked one`() {
+        mic.pluckHz(D4, 300.0, level = 0.04)
+        mic.tap(1)
+        mic.forget()
+        mic.play(600.0) { t -> Sound(D4, LOUD * exp(-t / 500), listOf(StagedMic.clear(D4).copy(own = 0.02))) }
+        assertEquals(setOf(MicCheckPhase.WAITING), mic.phases.toSet())
+    }
+
+    @Test
+    fun `a pitch that nothing sounds alone is no string`() =
+        // Two strings a fifth apart repeat together an octave below the lower one. In a noisy room a part of
+        // the noise is left there too, but less than there is noise.
+        listOf(0.001 to 0.0, 0.004 to 0.002, 0.02 to 0.04).forEach { (own, depth) ->
+            val mic = StagedMic()
+            val shared = StagedMic.clear(G3).copy(own = own, depth = depth)
+            mic.play(1000.0) { t -> Sound(G3, LOUD * exp(-t / 500), listOf(shared)) }
+            assertTrue(mic.phases.none { it in ANSWERS }, "own $own of $depth: ${mic.phases}")
+        }
+
+    @Test
+    fun `the overtone of a lower string is not judged as the tapped one`() {
+        // The string an octave below repeats far better than its overtone does.
+        val overtone = StagedMic.clear(hz(-40.0)).copy(depth = 0.05, own = 0.3)
+        val lower = StagedMic.clear(hz(-40.0) / 2)
+        mic.play(1000.0) { t -> Sound(lower.hz, LOUD * exp(-t / 500), listOf(overtone, lower)) }
         assertNoAnswer()
     }
 
     @Test
+    fun `a far note that may be two is not said to be far`() {
+        val mic = StagedMic(string = 3)
+        val upper = StagedMic.clear(G3)
+        val lower = StagedMic.clear(G3 / 2)
+        mic.play(1000.0) { t -> Sound(lower.hz, LOUD * exp(-t / 500), listOf(upper, lower)) }
+        assertEquals(setOf(MicCheckPhase.WAITING), mic.phases.toSet())
+    }
+
+    @Test
+    fun `a string far off is said to be far in a noisier room too, but not a sound beyond its reach`() {
+        fun phase(cents: Double) =
+            StagedMic().run {
+                val rough = StagedMic.clear(hz(cents)).copy(depth = 0.08, own = 0.3)
+                play(1000.0) { t -> Sound(rough.hz, LOUD * exp(-t / 500), listOf(rough)) }
+                check.phase
+            }
+        assertEquals(MicCheckPhase.FAR, phase(400.0))
+        assertEquals(MicCheckPhase.WAITING, phase(900.0))
+    }
+
+    @Test
     fun `the high string is not read as the low one an octave below`() {
-        val mic = StagedMic(string = 0)
-        // A period of the high D is half of one of the low D: every multiple repeats too.
-        mic.play(1000.0) { t ->
-            val low = StagedMic.clear(D4 / 2).copy(own = 0.0001)
-            Sound(D4, LOUD * exp(-t / 500), listOf(StagedMic.clear(D4), low))
+        // A period of the high D is half of one of the low D: it repeats there too, with a little noise left.
+        listOf(0.0001 to 0.004, 0.03 to 0.02).forEach { (own, depth) ->
+            val mic = StagedMic(string = 0)
+            val high = StagedMic.clear(D4).copy(depth = depth)
+            val low = StagedMic.clear(D4 / 2).copy(own = own, depth = depth)
+            mic.play(1000.0) { t -> Sound(D4, LOUD * exp(-t / 500), listOf(high, low)) }
+            assertTrue(mic.phases.none { it in ANSWERS }, "own $own of $depth: ${mic.phases}")
+            assertEquals(MicCheckPhase.FAR, mic.check.phase)
         }
-        assertTrue(mic.phases.none { it in ANSWERS }, "${mic.phases}")
-        assertEquals(MicCheckPhase.FAR, mic.check.phase)
     }
 
     @Test
@@ -321,6 +477,18 @@ class MicCheckAdviceTest {
         assertTrue(play(22.0).none { it in ANSWERS })
         assertTrue(MicCheckPhase.FLAT in play(-60.0))
         assertTrue(MicCheckPhase.SHARP in play(60.0))
+    }
+
+    @Test
+    fun `a word stays through a moment of doubt, and not longer`() {
+        mic.pluck(400.0, cents = -40.0)
+        mic.forget()
+        val loud = mic.level
+        val doubtful = StagedMic.clear(hz(-40.0)).copy(soft = 0.3)
+        mic.play(130.0) { t -> Sound(doubtful.hz, loud * exp(-t / 500), listOf(doubtful)) }
+        assertEquals(setOf(MicCheckPhase.FLAT), mic.phases.toSet())
+        mic.play(400.0) { t -> Sound(doubtful.hz, loud * 0.75 * exp(-t / 500), listOf(doubtful)) }
+        assertEquals(MicCheckPhase.WAITING, check.phase)
     }
 
     @Ignore("core: the remembered room level grows while a player keeps plucking, until the plucks are not loud over it")
