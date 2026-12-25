@@ -59,9 +59,9 @@ class MicMessageTest {
 
     @Test
     fun `a session that waits long says that nothing was heard, unless it knows why`() {
-        assertEquals(MicMessage.NOT_HEARD, micMessage(state(MicCheckPhase.WAITING), waitingLong = true))
-        assertEquals(MicMessage.COME_CLOSER, micMessage(state(MicCheckPhase.WAITING, MicHint.COME_CLOSER), waitingLong = true))
-        assertEquals(MicMessage.LOW, micMessage(state(MicCheckPhase.FLAT), waitingLong = true))
+        assertEquals(MicMessage.NOT_HEARD, micMessage(state(MicCheckPhase.WAITING), heardNothing = true))
+        assertEquals(MicMessage.COME_CLOSER, micMessage(state(MicCheckPhase.WAITING, MicHint.COME_CLOSER), heardNothing = true))
+        assertEquals(MicMessage.LOW, micMessage(state(MicCheckPhase.FLAT), heardNothing = true))
     }
 
     @Test

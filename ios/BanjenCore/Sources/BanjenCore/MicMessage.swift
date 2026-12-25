@@ -7,7 +7,7 @@ public enum MicMessage: Sendable, Equatable, CaseIterable {
     case pluckAny
     case pluck
     case tone
-    /// The session has waited for this string for a while and nothing was heard.
+    /// The session has waited for this string for a while and no note was heard.
     case notHeard
     case pluckAgain
     case restOthers
@@ -90,14 +90,14 @@ public enum MicMessage: Sendable, Equatable, CaseIterable {
         }
     }
 
-    /// `waitingLong`: the session has waited for this string for a while.
-    public init(_ state: MicCheckState, waitingLong: Bool = false) {
+    /// `heardNothing`: the session has waited for this string for a while without a note.
+    public init(_ state: MicCheckState, heardNothing: Bool = false) {
         self = switch state.phase {
         case .off, .denied: .nothing
         case .unavailable: state.hint == .silenced ? .silenced : .noSound
         case .tone: .tone
         case .idle: Self.reason(state.hint) ?? .pluckAny
-        case .waiting: Self.reason(state.hint) ?? (waitingLong ? .notHeard : .pluck)
+        case .waiting: Self.reason(state.hint) ?? (heardNothing ? .notHeard : .pluck)
         case .noisy: Self.reason(state.hint) ?? .noisy
         case .far: state.hz <= 0 ? .far : state.hz < state.targetHz ? .farLow : .farHigh
         case .flat: Self.turn(state, certain: .low, tapped: .lowOnly, untapped: .lowUnsure)
@@ -156,8 +156,9 @@ public enum MicStripStatus: Sendable, Equatable, CaseIterable {
     }
 }
 
-/// Picks what a screen reader says: one verdict or reason for each pluck, once it has settled, and "in tune" at once.
-/// The words on screen change far more often than anyone could listen to. All times are milliseconds.
+/// Picks what a screen reader says: one verdict for each pluck, once it has settled, another when it turns out to be
+/// the other way round, and "in tune" at once. The words on screen change far more often than anyone could listen to.
+/// All times are milliseconds.
 public struct MicSpeech: Sendable {
     public static let settledMs = 600.0
 
@@ -169,14 +170,22 @@ public struct MicSpeech: Sendable {
     private var latest = MicMessage.nothing
     private var since = 0.0
     private var quietSince: Double?
+    private var string = -1
 
     /// The words of the last pluck are over, so even the same words are news again.
     private var fresh = true
-    private var verdictSaid = false
 
     public init() {}
 
-    public mutating func update(_ message: MicMessage, now: Double) {
+    /// `string` is the one that `message` is about, -1 for none.
+    public mutating func update(_ message: MicMessage, string: Int, now: Double) {
+        if string != self.string {
+            // What was said is not about this string.
+            self.string = string
+            said = .nothing
+            latest = .nothing
+            fresh = true
+        }
         if message.aloud == .never {
             let quiet = quietSince ?? now
             quietSince = quiet
@@ -187,13 +196,10 @@ public struct MicSpeech: Sendable {
         }
         quietSince = nil
         if message != latest {
-            // A string that was in tune and is not any more needs its verdict, even without a pause.
-            if latest.aloud == .atOnce { verdictSaid = false }
             latest = message
             since = now
             if fresh {
                 fresh = false
-                verdictSaid = false
                 // Emptied for this one update, because only a change is announced.
                 said = .nothing
                 return
@@ -202,12 +208,18 @@ public struct MicSpeech: Sendable {
         let settled = now - since >= Self.settledMs
         let due = switch message.aloud {
         case .atOnce: true
-        case .verdict: settled && !verdictSaid
+        case .verdict: settled && Self.side(message) != Self.side(said)
         default: settled
         }
-        if due {
-            said = message
-            if message.aloud == .verdict { verdictSaid = true }
+        if due { said = message }
+    }
+
+    /// Which way a verdict points: "too low" and "too low, a little" are the same news, "too high" is not.
+    private static func side(_ message: MicMessage) -> MicMessage {
+        switch message {
+        case .low, .lowALittle, .lowOnly, .lowUnsure: .low
+        case .high, .highALittle, .highOnly, .highUnsure: .high
+        default: message
         }
     }
 }

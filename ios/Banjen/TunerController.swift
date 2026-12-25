@@ -52,6 +52,8 @@ final class TunerController {
     /// Call only once the microphone permission is granted.
     func turnOnMic() {
         paused = false
+        // What the phone said before is over; the next frame brings its word of now.
+        check.setMicOff(false)
         ErrorReporter.attempt("audio session") { try AudioRoute.setRecording(true) }
         check.setHeadphones(AudioRoute.headphonesConnected, now: now)
         check.turnOn(now: now)
@@ -80,6 +82,22 @@ final class TunerController {
         refresh()
     }
 
+    /// The phone stops the tone for a call, and when headphones or a speaker come or go. A string that shows as
+    /// playing gets its tone back.
+    func soundMayBeBack() {
+        guard !paused, !tone.isRunning else { return }
+        soundingHz = 0
+        refresh()
+    }
+
+    /// The phone's audio started over: nothing that was made before works any more.
+    func audioWasReset() {
+        ErrorReporter.attempt("audio session") { try AudioRoute.setRecording(check.enabled) }
+        tone.rebuild()
+        soundingHz = 0
+        if !paused { refresh() }
+    }
+
     /// The app left the screen: release the microphone and stop the tone, but remember the choice.
     func pause() {
         paused = true
@@ -95,7 +113,7 @@ final class TunerController {
     func resume() {
         let wasPaused = paused
         paused = false
-        if wasPaused && check.enabled { turnOnMic() }
+        if wasPaused && check.enabled { turnOnMic() } else { soundMayBeBack() }
     }
 
     func release() {
@@ -152,7 +170,9 @@ final class TunerController {
             ErrorReporter.report(MicError.noSound, during: "microphone")
         }
         // A number for a string that went quiet disappears at once.
-        let refreshHz = check.hz <= 0 || now - hzShownAt >= Self.hzRefreshMs
+        // And a new note, or other words, bring theirs at once.
+        let refreshHz =
+            check.hz <= 0 || state.hz <= 0 || check.phase != state.phase || now - hzShownAt >= Self.hzRefreshMs
         if refreshHz { hzShownAt = now }
         let next = MicCheckState(check, hz: refreshHz ? check.hz : state.hz)
         if next != state { state = next }

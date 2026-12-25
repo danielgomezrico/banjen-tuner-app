@@ -39,6 +39,26 @@ struct MicCheckFollowTests {
         #expect(mic.check.phase == .sharp)
     }
 
+    @Test(arguments: [0.5, 0.7, 1, 1.5, 3])
+    func aStringThatFadesSlowlyGetsItsAdviceWhateverTheTimeIs(fade: Double) {
+        mic.room(5000)
+        for pluck in 0 ..< 2 {
+            mic.forget()
+            mic.pluck(1500, cents: -40, fadePerSecond: fade)
+            #expect(mic.phases.contains(.flat), "\(fade) a second, pluck \(pluck)")
+            mic.room(4000)
+        }
+    }
+
+    @Test(arguments: Array(stride(from: 2000.0, through: 3600, by: 40)))
+    func aStringPluckedAgainAsItLeavesTheScreenGetsItsAdvice(pause: Double) {
+        mic.pluck(500, cents: -40)
+        mic.room(pause)
+        mic.forget()
+        mic.pluck(1000, cents: -40)
+        #expect(mic.phases.contains(.flat), "after \(pause) ms")
+    }
+
     @Test func everyStringCanBeTunedInTurn() {
         for string in 0 ... 3 {
             #expect(mic.pluck(1200, string: string) == 1)

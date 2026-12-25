@@ -172,6 +172,24 @@ struct PitchDetectorTests {
         #expect(detector.listen(sine(hz)).pitches.isEmpty)
     }
 
+    /// The sound of a cricket or a charger must not take the time in which the strings are read.
+    @Test(arguments: [44100, 48000])
+    func listen_highToneInTheRoom_costsNoMoreThanAShareOfAReadingsTime(rate: Int) {
+        let detector = PitchDetector(sampleRate: rate)
+        for hz in stride(from: 1000.0, through: 16000, by: 250) {
+            for string in [0, 0.5] {
+                let samples = (0 ..< 5000).map { sample -> Float in
+                    let time = 2 * Double.pi * Double(sample) / Double(rate)
+                    let low: Double = sin(196 * time) + sin(392 * time)
+                    return Float(0.01 * (sin(hz * time) + string * low))
+                }
+                let before = detector.work
+                _ = detector.listen(samples)
+                #expect(detector.work - before < 5_000_000, "\(hz) Hz at \(rate), string \(string)")
+            }
+        }
+    }
+
     @Test func listen_pitchesComeHighestFirstAndTheNoteIsOneOfThem() throws {
         try property(runs: 100) { random in
             let pluck = Pluck.random(&random)

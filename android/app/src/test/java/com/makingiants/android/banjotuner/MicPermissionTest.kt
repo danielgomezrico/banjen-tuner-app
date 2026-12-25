@@ -117,6 +117,19 @@ class MicPermissionTest {
     }
 
     @Test
+    fun `a no for which no question was shown offers the settings at once`() {
+        val asking = micStep(MicAccess(), MicEvent.Continued(rationale = false)).access
+        val step = micStep(asking, MicEvent.Answered(MicAnswer.REFUSED, rationale = false, unseen = true))
+        assertEquals(MicSheet.HELP, step.access.sheet)
+        assertEquals(listOf(MicEffect.FORGET), step.effects)
+        val dismissed = micStep(step.access, MicEvent.Dismissed).access
+        assertEquals(MicSheet.HELP, micStep(dismissed, tapped()).access.sheet)
+        // A no to a question that was shown is still only a no, however quick it was.
+        val quick = micStep(asking, MicEvent.Answered(MicAnswer.REFUSED, rationale = true, unseen = true))
+        assertEquals(calm, quick.effects)
+    }
+
+    @Test
     fun `the system asking again after all is believed`() =
         assertEquals(MicSheet.EXPLAIN, micStep(afterSecondNo, tapped(rationale = true)).access.sheet)
 

@@ -28,6 +28,15 @@ struct MicPaceTests {
         #expect(wait(2, hearing: true, inTune: true, from: tuned).over)
     }
 
+    @Test func aSessionNeverSaysThatNothingWasHeardOfAStringThatItHasRead() {
+        #expect(wait(20, hearing: true).heardNothing)
+        let read = MicSessionWait().after(ms: 100, hearing: true, inTune: false, note: true)
+        let long = wait(30, hearing: true, from: read)
+        #expect(long.offersNext)
+        #expect(!long.heardNothing)
+        #expect(!wait(30, hearing: true, from: wait(1, hearing: true, inTune: true)).heardNothing)
+    }
+
     @Test func theScreenStaysOnForThreeMinutesAfterTheLastTouchOrNote() {
         var awake = MicScreenAwake()
         #expect(!awake.isOn(listening: true, now: 0))

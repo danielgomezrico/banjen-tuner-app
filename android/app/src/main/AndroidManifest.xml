@@ -23,8 +23,10 @@
             android:name="com.google.android.gms.ads.APPLICATION_ID"
             android:value="@string/ads_app_id"/>
 
+        <!-- A phone that turns as the banjo is lifted must not lose the string, the marks or the session. -->
         <activity
             android:name=".EarActivity"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout"
             android:exported="true"
             android:theme="@style/Theme.Banjen.Starting"
             android:label="@string/app_name">

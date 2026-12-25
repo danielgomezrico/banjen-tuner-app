@@ -57,7 +57,7 @@
   <string name="mic_word_no_sound">No sound from\nthe mic</string>
   <string name="mic_word_no_sound_sub">Close other apps\nthat use it</string>
   <string name="mic_word_silenced">The mic\nis silent</string>
-  <string name="mic_word_silenced_sub">Turn it on, or\nend your call</string>
+  <string name="mic_word_silenced_sub">Turn it on, or stop\nother apps or calls</string>
   <string name="mic_word_far">Far from\nthis string</string>
   <string name="mic_word_far_low">Much lower\nthan this string</string>
   <string name="mic_word_far_high">Much higher\nthan this string</string>

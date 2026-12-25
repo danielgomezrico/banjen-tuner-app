@@ -123,6 +123,8 @@ sealed interface MicEvent {
     data class Answered(
         val answer: MicAnswer,
         val rationale: Boolean,
+        /** It came faster than anyone answers: the system did not show its question. */
+        val unseen: Boolean = false,
     ) : MicEvent
 
     data object OpenedSettings : MicEvent
@@ -161,7 +163,7 @@ data class MicStep(
 
 /**
  * The whole way from a tap to a listening microphone, and every way out of it. A "no" ends in the calm off state,
- * never in a sheet: help with the phone's settings comes only when the player taps again and the system stays silent.
+ * never in a sheet: help with the phone's settings comes only when the player taps and the system stays silent.
  */
 fun micStep(
     access: MicAccess,
@@ -258,9 +260,10 @@ private fun answered(
             MicStep(access.copy(question = MicQuestion.OVER), calm)
         }
 
-        // The second silent refusal in a row, after the player asked for it again: only the phone's settings help.
-        access.question == MicQuestion.UNCLEAR -> {
-            MicStep(access.copy(sheet = MicSheet.HELP), listOf(MicEffect.FORGET))
+        // Refused for good on an earlier day, or the second silent refusal in a row, after the player asked for it
+        // again: only the phone's settings help.
+        event.unseen || access.question == MicQuestion.UNCLEAR -> {
+            MicStep(access.copy(sheet = MicSheet.HELP, question = MicQuestion.OVER), listOf(MicEffect.FORGET))
         }
 
         else -> {

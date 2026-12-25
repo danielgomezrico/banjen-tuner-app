@@ -56,7 +56,7 @@
   <string name="mic_word_no_sound">Nessun suono\ndal microfono</string>
   <string name="mic_word_no_sound_sub">Chiudi le altre app\nche lo usano</string>
   <string name="mic_word_silenced">Il microfono\nè muto</string>
-  <string name="mic_word_silenced_sub">Attivalo o chiudi\nla chiamata</string>
+  <string name="mic_word_silenced_sub">Attivalo, o chiudi\naltre app o chiamate</string>
   <string name="mic_word_far">Lontana da\nquesta corda</string>
   <string name="mic_word_far_low">Molto più bassa\ndi questa corda</string>
   <string name="mic_word_far_high">Molto più alta\ndi questa corda</string>

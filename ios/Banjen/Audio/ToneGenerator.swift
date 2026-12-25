@@ -12,14 +12,17 @@ import QuartzCore
 @MainActor
 final class ToneGenerator {
 
-    private let engine = AVAudioEngine()
-    private let playerNode = AVAudioPlayerNode()
+    private var engine = AVAudioEngine()
+    private var playerNode = AVAudioPlayerNode()
     private var fadeTask: Task<Void, Never>?
     private var targetVolume: Float = 1.0
 
     // MARK: - Public API
 
-    var isPlaying: Bool { playerNode.isPlaying }
+    var isPlaying: Bool { engine.isRunning && playerNode.isPlaying }
+
+    /// False once the phone has stopped the sound: for a call, or because headphones or a speaker came or went.
+    var isRunning: Bool { engine.isRunning }
 
     /// Also true while the last samples are on their way to the speaker, which takes long over Bluetooth.
     var isAudible: Bool { isPlaying || CACurrentMediaTime() < silentAt }
@@ -27,6 +30,18 @@ final class ToneGenerator {
 
     init() {
         ErrorReporter.attempt("audio session") { try AudioRoute.setRecording(false) }
+        connect()
+    }
+
+    /// Starts over with a new engine, once the phone has thrown the old one away.
+    func rebuild() {
+        fadeTask?.cancel()
+        engine = AVAudioEngine()
+        playerNode = AVAudioPlayerNode()
+        connect()
+    }
+
+    private func connect() {
         engine.attach(playerNode)
         let format = AVAudioFormat(standardFormatWithSampleRate: Double(TONE_SAMPLE_RATE), channels: 1)!
         engine.connect(playerNode, to: engine.mainMixerNode, format: format)
@@ -42,9 +57,19 @@ final class ToneGenerator {
             // Fade out and stop any current tone before starting the replacement.
             if self.playerNode.isPlaying {
                 await self.fadeOut()
-                self.stopPlayer()
             }
             guard !Task.isCancelled else { return }
+            // Also when nothing sounds: a tone that is still queued would play in the place of this one, without end.
+            self.stopPlayer()
+
+            // During a call the engine can't start, and playing on a stopped engine crashes.
+            if !self.engine.isRunning {
+                ErrorReporter.attempt("tone") {
+                    try AVAudioSession.sharedInstance().setActive(true)
+                    try self.engine.start()
+                }
+            }
+            guard self.engine.isRunning else { return }
 
             // Build a buffer of exactly one click-free loop period.
             let loopCount = calculateLoopSampleCount(frequency: frequency, sampleRate: TONE_SAMPLE_RATE)
@@ -63,9 +88,6 @@ final class ToneGenerator {
             // task forever, and `playerNode.play()` below would never run.
             self.playerNode.volume = 0
             self.playerNode.scheduleBuffer(buffer, at: nil, options: .loops, completionHandler: nil)
-            if !self.engine.isRunning { ErrorReporter.attempt("tone") { try self.engine.start() } }
-            // During a call the engine can't start, and playing on a stopped engine crashes.
-            guard self.engine.isRunning else { return }
             self.playerNode.play()
 
             await self.fadeIn()

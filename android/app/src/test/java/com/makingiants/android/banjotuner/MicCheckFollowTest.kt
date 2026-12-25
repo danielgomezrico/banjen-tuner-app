@@ -48,6 +48,30 @@ class MicCheckFollowTest {
     }
 
     @Test
+    fun `a string that fades slowly gets its advice whatever the time is`() =
+        listOf(0.5, 0.7, 1.0, 1.5, 3.0).forEach { fade ->
+            val mic = StagedMic(string = -1)
+            mic.room(5000.0)
+            repeat(2) {
+                mic.forget()
+                mic.pluck(1500.0, cents = -40.0, fadePerSecond = fade)
+                assertTrue(MicCheckPhase.FLAT in mic.phases, "$fade a second, pluck $it: ${mic.phases}")
+                mic.room(4000.0)
+            }
+        }
+
+    @Test
+    fun `a string plucked again as it leaves the screen gets its advice`() =
+        (2000..3600 step 40).forEach { pause ->
+            val mic = StagedMic(string = -1)
+            mic.pluck(500.0, cents = -40.0)
+            mic.room(pause.toDouble())
+            mic.forget()
+            mic.pluck(1000.0, cents = -40.0)
+            assertTrue(MicCheckPhase.FLAT in mic.phases, "after $pause ms: ${mic.phases}")
+        }
+
+    @Test
     fun `every string can be tuned in turn`() {
         (0..3).forEach {
             assertEquals(1, mic.pluck(1200.0, string = it))

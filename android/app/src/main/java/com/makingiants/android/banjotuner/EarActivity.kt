@@ -123,6 +123,9 @@ private const val KEY_MIC_ACCESS = "mic_access"
 private const val MIC_OFF_NOTICE_MS = 6000L
 private const val SESSION_STEP_MS = 100L
 
+/** Nobody reads and answers the system's question in this time: it was not shown. */
+private const val UNSEEN_MS = 500.0
+
 /** The ad comes back this long after the screen went idle, so it is never under a finger that just tapped. */
 private const val AD_AFTER_TAP_MS = 1500L
 
@@ -166,6 +169,8 @@ class EarActivity : ComponentActivity() {
     @VisibleForTesting
     internal var micPermission: MicPermission =
         SystemMicPermission(this) { answer -> onMicAnswer(answer) }
+
+    private var micAskedAt = Double.NEGATIVE_INFINITY
 
     private val micSpeech = MicSpeech()
 
@@ -211,7 +216,8 @@ class EarActivity : ComponentActivity() {
     private fun wantsMic() = prefs.getBoolean(KEY_MIC_CHECK, false)
 
     @VisibleForTesting
-    internal fun onMicAnswer(answer: MicAnswer) = onMicEvent(MicEvent.Answered(answer, micPermission.mayAskAgain()))
+    internal fun onMicAnswer(answer: MicAnswer) =
+        onMicEvent(MicEvent.Answered(answer, micPermission.mayAskAgain(), unseen = uptimeMs() - micAskedAt < UNSEEN_MS))
 
     private fun onMicEvent(event: MicEvent) {
         val step = micStep(micAccess, event)
@@ -222,6 +228,7 @@ class EarActivity : ComponentActivity() {
     private fun doMicEffect(effect: MicEffect) {
         when (effect) {
             MicEffect.ASK -> {
+                micAskedAt = uptimeMs()
                 micPermission.ask()
             }
 
@@ -263,7 +270,7 @@ class EarActivity : ComponentActivity() {
     /** What goes along with the check on every frame: what is said aloud, and whether the screen may go dark. */
     private fun followMic(now: Double) {
         val mic = tuner.state
-        micSpeech.update(micMessage(mic, sessionWait.offersNext), now)
+        micSpeech.update(micMessage(mic, sessionWait.heardNothing), mic.active, now)
         if (micSpeech.said != micSaid.first) micSaid = micSpeech.said to mic.active
         if (mic.hz > 0) screenAwake.used(now)
         keepScreenOn(screenAwake.isOn(mic.listening, now))
@@ -413,7 +420,8 @@ class EarActivity : ComponentActivity() {
 
         if (BuildConfig.DEBUG) Timber.plant(Timber.DebugTree())
         MobileAds.initialize(this)
-        val autoPlayIndex = parseStringIndex(intent)
+        // A screen that is built again keeps its intent, but nobody has tapped the widget again.
+        val autoPlayIndex = if (savedInstanceState == null) parseStringIndex(intent) else -1
         if (autoPlayIndex >= 0) {
             logEvent("widget_string_tapped", mapOf("index" to autoPlayIndex))
         }
@@ -429,7 +437,8 @@ class EarActivity : ComponentActivity() {
 
     override fun onPause() {
         Timber.d("onPause: sessionWasActive=%b", sessionModeActive.value)
-        if (sessionModeActive.value) {
+        // The system's question for the microphone also pauses the screen: the session waits for the answer.
+        if (sessionModeActive.value && !micAccess.asking) {
             exitSessionMode()
         }
         Choreographer.getInstance().removeFrameCallback(onFrame)
@@ -495,7 +504,7 @@ class EarActivity : ComponentActivity() {
         var showSettings by remember { mutableStateOf(false) }
         var micJustTurnedOff by remember { mutableStateOf(false) }
         val mic = tuner.state
-        val message = micMessage(mic, sessionWait.offersNext)
+        val message = micMessage(mic, sessionWait.heardNothing)
         val strip = rememberMicStripSize()
         val selected = mic.selected
 
@@ -580,13 +589,15 @@ class EarActivity : ComponentActivity() {
                 sessionWait = MicSessionWait()
                 while (!sessionWait.over && !sessionSkips) {
                     delay(SESSION_STEP_MS)
-                    val inTune = tuner.state.phase == MicCheckPhase.IN_TUNE
-                    sessionWait = sessionWait.after(SESSION_STEP_MS, tuner.state.hearing, inTune)
+                    if (micAccess.asking) continue
+                    val heard = tuner.state
+                    sessionWait =
+                        sessionWait.after(SESSION_STEP_MS, heard.hearing, heard.phase == MicCheckPhase.IN_TUNE, note = heard.hz > 0)
                 }
                 sessionSkips = false
             }
-            // Leave the last "in tune" on screen instead of clearing it.
-            if (tuner.state.listening) sessionModeActive.value = false else exitSessionMode()
+            // Leave the last "in tune" on screen instead of clearing it. Anything else ends with the tone.
+            if (tuner.state.phase == MicCheckPhase.IN_TUNE) sessionModeActive.value = false else exitSessionMode()
         }
 
         Scaffold(
@@ -786,6 +797,8 @@ class EarActivity : ComponentActivity() {
                             val name = ALL_INSTRUMENTS[newIndex].name
                             Timber.d("instrumentChange: newIndex=%d name=%s", newIndex, name)
                             logEvent("instrument_selected", mapOf("name" to name, "index" to newIndex))
+                            // The session goes over the strings of the old tuning.
+                            if (sessionModeActive.value) exitSessionMode()
                             showSettings = false
                             isVolumeLow.value = false
                             instrumentIndex = newIndex
@@ -801,6 +814,7 @@ class EarActivity : ComponentActivity() {
                             val name = currentInstrument.tunings[newIndex].name
                             Timber.d("tuningChange: newIndex=%d name=%s", newIndex, name)
                             logEvent("tuning_selected", mapOf("name" to name, "index" to newIndex))
+                            if (sessionModeActive.value) exitSessionMode()
                             showSettings = false
                             isVolumeLow.value = false
                             tuningModelIndex = newIndex

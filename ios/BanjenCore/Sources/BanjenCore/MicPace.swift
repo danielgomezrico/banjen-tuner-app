@@ -10,13 +10,20 @@ public struct MicSessionWait: Sendable, Equatable {
     private var waitedMs = 0
     private var untunedMs = 0
 
+    /// A note of the string was heard since the session came to it.
+    private var heard = false
+
     public init() {}
 
     public var over: Bool { waitedMs >= SECONDS_PER_STRING * 1000 }
     public var offersNext: Bool { untunedMs >= Self.offerNextMs }
 
-    public func after(ms: Int, hearing: Bool, inTune: Bool) -> MicSessionWait {
+    /// Only then may the screen say that nothing was heard.
+    public var heardNothing: Bool { offersNext && !heard }
+
+    public func after(ms: Int, hearing: Bool, inTune: Bool, note: Bool = false) -> MicSessionWait {
         var next = MicSessionWait()
+        next.heard = heard || note || inTune
         if hearing && !inTune {
             next.waitedMs = Self.inTuneFromMs
             next.untunedMs = untunedMs + ms

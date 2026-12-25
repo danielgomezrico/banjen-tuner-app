@@ -106,6 +106,11 @@ public final class PitchDetector {
     private static let shortestPart = 8
     private static let partStep = 3
 
+    /// The same for a first look, which only settles what is far from any tone: this much is left of it. Each
+    /// step is one sample longer than the last, so that no tone looks alike at all of them.
+    private static let glanceStep = 32
+    private static let nearlyAll = 0.8
+
     /// A note two, three, five or seven times higher shares every second, third, fifth or seventh overtone.
     private static let shared = [2, 3, 5, 7]
 
@@ -134,6 +139,18 @@ public final class PitchDetector {
 
     /// The periods of this frame that were found to be several of a tone above the range.
     private var tooShort: [Double] = []
+
+    /// For one period: the numbers of parts that it cannot be made of; and the last lag each number was counted for.
+    private var ruledOut: [Bool]
+    private var counted: [Int]
+
+    /// How far each part begins after the first, in samples: whole ones and the rest.
+    private var shifts: [Int]
+    private var nexts: [Double]
+
+    /// How many samples were looked at to find the tones above the range, in all. A reading has little time.
+    private(set) var work = 0
+    private var frameEnergy = 0.0
     private var sharpness = 0.0
     private var soft = 0.0
     private let mellowing: Float
@@ -154,6 +171,11 @@ public final class PitchDetector {
         normalized = Self.buffer(maxLag + 2)
         mellow = Self.buffer(frameSize)
         unshared = [Self.buffer(frameSize), Self.buffer(frameSize)]
+        let mostParts = maxLag / Self.shortestPart + 2
+        ruledOut = Array(repeating: false, count: mostParts)
+        counted = Array(repeating: 0, count: mostParts)
+        shifts = Array(repeating: 0, count: mostParts)
+        nexts = Array(repeating: 0, count: mostParts)
     }
 
     deinit {
@@ -170,18 +192,18 @@ public final class PitchDetector {
     public func listen(_ samples: [Float]) -> Sound {
         guard samples.count >= frameSize else { return Sound(hz: 0, level: 0) }
         samples.withUnsafeBufferPointer { filter($0.baseAddress! + (samples.count - frameSize)) }
-        var energy = 0.0
-        for i in 0 ..< compared { energy += Double(filtered[i] * filtered[i]) }
-        let level = (energy / Double(compared)).squareRoot()
+        frameEnergy = 0
+        for i in 0 ..< compared { frameEnergy += Double(filtered[i] * filtered[i]) }
+        let level = (frameEnergy / Double(compared)).squareRoot()
         guard level.isFinite else { return Sound(hz: 0, level: 0) }
         guard level >= Self.silence else { return Sound(hz: 0, level: level) }
         compare()
         // The only memory a reading asks for: the list that it hands over.
         var pitches: [Pitch] = []
         tooShort.removeAll(keepingCapacity: true)
+        for parts in counted.indices { counted[parts] = 0 }
         for lag in minLag ... maxLag
-            where isDip(lag) && depth(lag) <= Self.roughAperiodicity
-            && !isAboveRange(lag, energy: energy * Double(window) / Double(compared)) {
+            where isDip(lag) && depth(lag) <= Self.roughAperiodicity && !isAboveRange(lag) {
             let period = refine(lag)
             pitches.append(Pitch(
                 hz: Double(sampleRate) / period, depth: depth(lag), own: own(period), sharpness: sharpness, soft: soft
@@ -321,38 +343,41 @@ public final class PitchDetector {
         return total > 0 ? kept / total : 0
     }
 
-    /// The frame between two samples.
-    private func at(_ position: Double) -> Double {
-        let index = Int(position)
-        let part = position - Double(index)
-        return Double(filtered[index]) * (1 - part) + Double(filtered[index + 1]) * part
-    }
-
     /// Whether the sound repeats after a part of `lag` that is too short to be read: then `lag` is several
     /// periods of a tone above the range. What does not repeat after `lag` either, noise, is left out of the
     /// count: it says nothing about which of the two it is.
-    private func isAboveRange(_ lag: Int, energy: Double) -> Bool {
-        if energy <= 0 { return false }
+    private func isAboveRange(_ lag: Int) -> Bool {
         let whole = Double(lag) + offset(lag)
-        let noise = Double(difference[lag]) / (2 * energy)
+        let noise = Double(difference[lag]) / (2 * frameEnergy * Double(window) / Double(compared))
 
         func isMadeOf(_ parts: Int) -> Bool {
             let octaves = parts & (parts - 1) == 0
-            let share = beside(whole, parts: parts) - noise * Double(parts - 1) / Double(parts)
-            return share <= (octaves ? Self.oddShare : Self.partShare)
+            let share = (octaves ? Self.oddShare : Self.partShare) + noise * Double(parts - 1) / Double(parts)
+            return !leavesNearlyAll(whole, parts: parts) && beside(whole, parts: parts, enough: share) <= share
         }
         // Several of a period that was turned down are no better than one.
         for period in tooShort {
             let parts = Int((whole / period).rounded())
             if parts > 1 && abs(whole / (Double(parts) * period) - 1) < Self.samePeriod && isMadeOf(parts) { return true }
         }
-        var parts = lag / minLag + 1
-        while whole >= Double(Self.shortestPart * parts) {
-            if dipNear(whole / Double(parts)) <= Self.partDepth && isMadeOf(parts) {
+        let most = Int(whole / Double(Self.shortestPart))
+        for parts in ruledOut.indices { ruledOut[parts] = false }
+        for parts in stride(from: lag / minLag + 1, through: most, by: 1) {
+            if ruledOut[parts] || dipNear(whole / Double(parts)) > Self.partDepth { continue }
+            // What does not repeat after a half does not after a quarter either, nor after any part of a half.
+            // Few parts are quick to count, many are not: without this, a high tone in the room takes a whole
+            // reading's time for each of its many dips.
+            for few in stride(from: 2, through: parts / 2, by: 1) where parts % few == 0 && counted[few] != lag {
+                counted[few] = lag
+                if leavesNearlyAll(whole, parts: few) {
+                    for many in stride(from: few, through: most, by: few) { ruledOut[many] = true }
+                    break
+                }
+            }
+            if !ruledOut[parts] && isMadeOf(parts) {
                 tooShort.append(whole)
                 return true
             }
-            parts += 1
         }
         return false
     }
@@ -371,21 +396,59 @@ public final class PitchDetector {
 
     /// The share of the frame that does not repeat after one of `parts` equal parts of `period`: what is left
     /// of each sample without the mean of the samples that lie whole parts after it. For a string that is
-    /// nearly all of it: its lowest overtones cancel in that mean.
-    private func beside(_ period: Double, parts: Int) -> Double {
+    /// nearly all of it: its lowest overtones cancel in that mean. It counts no further than it takes to know
+    /// that it is more than `enough`.
+    private func beside(_ period: Double, parts: Int, enough: Double) -> Double {
         let count = compared - (maxLag + 3)
         var total = 0.0
+        for i in stride(from: 0, to: count, by: Self.partStep) { total += Double(filtered[i] * filtered[i]) }
+        if total <= 0 { return 1 }
+        split(period, parts: parts)
         var kept = 0.0
+        for i in stride(from: 0, to: count, by: Self.partStep) {
+            kept += rest(i, parts: parts)
+            if kept > enough * total { break }
+        }
+        return kept / total
+    }
+
+    /// Whether a look at a few samples is enough to tell that `beside` is far more than any tone leaves.
+    private func leavesNearlyAll(_ period: Double, parts: Int) -> Bool {
+        let count = compared - (maxLag + 3)
+        split(period, parts: parts)
+        var total = 0.0
+        var kept = 0.0
+        var looks = 0
         var i = 0
         while i < count {
-            var mean = 0.0
-            for part in 0 ..< parts { mean += at(Double(i) + Double(part) * period / Double(parts)) }
-            let rest = Double(filtered[i]) - mean / Double(parts)
-            kept += rest * rest
             total += Double(filtered[i] * filtered[i])
-            i += Self.partStep
+            kept += rest(i, parts: parts)
+            i += Self.glanceStep + looks
+            looks += 1
         }
-        return total > 0 ? kept / total : 1
+        // A look that finds little of the sound says nothing.
+        return kept >= Self.nearlyAll * total && total / Double(looks) >= frameEnergy / Double(compared) / 2
+    }
+
+    /// Where the `parts` of `period` begin.
+    private func split(_ period: Double, parts: Int) {
+        for part in 0 ..< parts {
+            let shift = Double(part) * period / Double(parts)
+            shifts[part] = Int(shift)
+            nexts[part] = shift - Double(shifts[part])
+        }
+    }
+
+    /// The energy of the sample at `i` without the mean of those that lie whole parts after it.
+    private func rest(_ i: Int, parts: Int) -> Double {
+        var mean = 0.0
+        for part in 0 ..< parts {
+            let index = i + shifts[part]
+            mean += Double(filtered[index]) * (1 - nexts[part]) + Double(filtered[index + 1]) * nexts[part]
+        }
+        work += parts
+        let rest = Double(filtered[i]) - mean / Double(parts)
+        return rest * rest
     }
 
     private func isDip(_ lag: Int) -> Bool {
