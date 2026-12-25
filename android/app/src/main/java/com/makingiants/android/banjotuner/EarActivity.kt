@@ -146,7 +146,7 @@ class EarActivity : ComponentActivity() {
             toneGenerator,
             lifecycleScope,
             headphones::isConnected,
-            PhoneMicSource(MicCapture.SAMPLE_RATE),
+            PhoneMicSource(MicCapture.SAMPLE_RATE, { audioManager.isMicrophoneMute }),
             CrashlyticsReporter,
             ::onStringInTune,
         )

@@ -183,7 +183,9 @@ class TunerController(
 
     private fun publish() {
         // A number for a string that went quiet disappears at once.
-        val refreshHz = check.hz <= 0 || now() - hzShownAt >= HZ_REFRESH_MS
+        // And a new note, or other words, bring theirs at once.
+        val refreshHz =
+            check.hz <= 0 || state.hz <= 0 || check.phase != state.phase || now() - hzShownAt >= HZ_REFRESH_MS
         if (refreshHz) hzShownAt = now()
         state =
             MicCheckState(
