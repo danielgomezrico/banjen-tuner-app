@@ -30,7 +30,7 @@
   <string name="mic_status_paused">En pausa</string>
   <string name="mic_status_no_sound">Sin sonido</string>
   <string name="mic_note_tones_work">Los tonos siguen funcionando</string>
-  <string name="mic_tip_headphones">Mejor con audífonos de cable</string>
+  <string name="mic_tip_headphones">Mejor con auriculares de cable</string>
   <string name="mic_next_string">Siguiente cuerda</string>
 
   <!-- Mic check: the big words, each with one thing to do -->
@@ -56,7 +56,7 @@
   <string name="mic_word_no_sound">No llega sonido\ndel micrófono</string>
   <string name="mic_word_no_sound_sub">Cierra otras apps\nque lo usen</string>
   <string name="mic_word_silenced">El micrófono\nestá en silencio</string>
-  <string name="mic_word_silenced_sub">Actívalo o\ntermina la llamada</string>
+  <string name="mic_word_silenced_sub">Actívalo, o cierra\notra app o llamada</string>
   <string name="mic_word_far">Lejos de\nesta cuerda</string>
   <string name="mic_word_far_low">Mucho más baja\nque esta cuerda</string>
   <string name="mic_word_far_high">Mucho más alta\nque esta cuerda</string>
@@ -79,7 +79,7 @@
   <string name="mic_intro_title">Mira tu cuerda junto a la de Banjen</string>
   <string name="mic_intro_privacy">El sonido no se graba y nunca sale de tu teléfono.</string>
   <string name="mic_intro_body">La línea continua es Banjen. La línea punteada es tu cuerda. Gira la clavija hasta que sean una sola.</string>
-  <string name="mic_intro_headphones">Con audífonos de cable funciona mejor. Sin ellos, el tono y el micrófono se turnan.</string>
+  <string name="mic_intro_headphones">Con auriculares de cable funciona mejor. Sin ellos, el tono y el micrófono se turnan.</string>
   <string name="mic_intro_permission">Tu teléfono puede preguntar si Banjen puede usar el micrófono. Puedes apagarlo cuando quieras, abajo en la pantalla.</string>
   <string name="mic_continue">Continuar</string>
   <string name="mic_not_now">Ahora no</string>

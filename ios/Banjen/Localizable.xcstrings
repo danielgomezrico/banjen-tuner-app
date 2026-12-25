@@ -224,7 +224,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Con audífonos de cable funciona mejor. Sin ellos, el tono y el micrófono se turnan."
+            "value" : "Con auriculares de cable funciona mejor. Sin ellos, el tono y el micrófono se turnan."
           }
         },
         "it" : {
@@ -746,7 +746,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mejor con audífonos de cable"
+            "value" : "Mejor con auriculares de cable"
           }
         },
         "it" : {
@@ -1639,25 +1639,25 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Turn it on, or\nend your call"
+            "value" : "Turn it on, or stop\nother apps or calls"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Actívalo o\ntermina la llamada"
+            "value" : "Actívalo, o cierra\notra app o llamada"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Attivalo o chiudi\nla chiamata"
+            "value" : "Attivalo, o chiudi\naltre app o chiamate"
           }
         },
         "pt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ative o microfone\nou encerre a chamada"
+            "value" : "Ative-o, ou feche\noutro app ou chamada"
           }
         }
       }
