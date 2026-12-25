@@ -278,7 +278,7 @@ struct MicCheckAdviceTests {
         #expect(play(60).phases.contains(.sharp))
     }
 
-    @Test(.disabled("core: the remembered room level grows while a player keeps plucking, until the plucks are not loud over it"))
+    @Test
     func aPlayerWhoPlucksAgainAndAgainGetsAnAnswerForEveryPluck() {
         for pluck in 1 ... 20 {
             mic.forget()

@@ -85,7 +85,7 @@ struct MicCheckTests {
         #expect(mic.check.done == [1])
     }
 
-    @Test(.disabled("core: the next string, plucked early, ends the moment of in tune after 350 ms with a hint"))
+    @Test
     func theNextStringPluckedEarlyDoesNotCutTheMomentOfInTuneShort() {
         mic.pluck(1000)
         #expect(mic.check.phase == .inTune)
@@ -102,7 +102,7 @@ struct MicCheckTests {
         #expect(mic.check.moment == -1)
     }
 
-    @Test(.disabled("core: after in tune the string that still rings is not read again, so turning its peg goes unnoticed until the next pluck"))
+    @Test
     func aRingingStringThatIsTurnedOffPitchTakesTheConfirmationBack() {
         mic.pluck(1200, fadePerSecond: 1)
         mic.ring(300, by: -30)

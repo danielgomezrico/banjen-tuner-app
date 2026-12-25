@@ -109,6 +109,15 @@ public struct MicCheck: Sendable {
     /// A note began with the pluck when the part of the sound that is only its own grew this much.
     private static let began = 2.0
 
+    /// The noise of the attack is gone after this many clean readings.
+    private static let grownReadings = 3
+
+    /// The same string plucked again has this much of its own again.
+    private static let ownAgain = 0.7
+
+    /// Two clean notes farther apart than this are not one string ringing on.
+    private static let movedCents = 12.0
+
     /// A real low note under its octave has this many times more of its own than it fails to repeat.
     private static let ownOverDepth = 3.0
 
@@ -116,11 +125,19 @@ public struct MicCheck: Sendable {
     /// pitch an octave below the lower one, but none of the sound is that pitch's alone.
     private static let ownShare = 0.006
 
+    /// Two strings struck at once can repeat together at the pitch of a third, and the noise of the attack
+    /// passes for its overtones. That share is small and is soon gone; a string keeps its own as it fades.
+    private static let ownPlenty = 0.02
+    private static let ownKept = 0.5
+
     /// A pluck is at least this much louder than the three readings before it.
     private static let pluckRise = 1.4
 
     /// A string is at least this much louder than the room was before it.
     private static let overRoom = 2.5
+
+    /// Two tones that beat swing no higher than this over their average.
+    private static let overSwing = 1.8
 
     /// A string never fades this fast from one reading to the next; a knock does.
     private static let collapse = 0.5
@@ -141,7 +158,12 @@ public struct MicCheck: Sendable {
     /// A plucked string fades from its first moment. Banjen's own tone in the microphone, a hum, a voice
     /// or a tone from another device does not: it gets no advice, and never "in tune".
     private static let faded = 0.93
+    private static let clearlyFaded = 0.9
     private static let sustainMs = 450.0
+
+    /// No string takes longer than this to fade to a third. A tone that swings a little does fade by a few percent.
+    private static let slowestMs = 2500.0
+    private static let peakRise = 1.1
 
     /// What sounded before the pluck makes the level of a quiet sound swing. The closer a sound is to that
     /// level, the further it has to fall before the fall counts as fading.
@@ -180,6 +202,9 @@ public struct MicCheck: Sendable {
     /// Once it has faded this much over this long it is clearly a string, and the player is asked to pluck again.
     private static let ringMs = 300.0
     private static let ringFaded = 0.8
+
+    /// Two tones that beat are faint for a moment, again and again; a string stays so.
+    private static let fadeReadings = 15
 
     /// A pluck too quiet to read: a rise under what counts as a sound, then a rough pitch near a string
     /// that holds for `faintReadings` readings within `faintPluckMs`. Two of them in `faintMs` get the
@@ -372,14 +397,24 @@ public struct MicCheck: Sendable {
     private var floor = 0.0
     private var peak = 0.0
     private var peakAt = 0.0
+    private var peakLevel = 0.0
 
     /// The level averaged over `ringingMs`, as energy; and what it was at the pluck: a tone that sounds on is this loud.
     private var ringing = 0.0
     private var rang = 0.0
 
+    /// The pitch of the string that was heard to fade until the pluck, 0 when what sounded may have been a tone.
+    private var rangHz = 0.0
+
+    /// For how many readings a string that was not heard to begin has been as faint as only a string gets.
+    private var ringFades = 0
+
     /// Since when a string rings that was not heard to begin, and how loud it was then.
     private var ringSince: Double?
     private var ringLevel = 0.0
+
+    /// For how many readings a string that was not heard to begin has contradicted "in tune".
+    private var ringsOff = 0
 
     /// A rise too quiet to be a pluck, the rough pitch that followed it and for how many readings; and such plucks so far.
     private var faintAt = -Double.infinity
@@ -406,6 +441,13 @@ public struct MicCheck: Sendable {
 
     /// The pitches that began with the pluck: a string that only goes on ringing is not among them.
     private var began: [Double] = []
+
+    /// The most of the sound that was only its own, for each pitch since the pluck.
+    private var ownMost: [Pitch] = []
+
+    /// The pitches that clearly grew with the pluck, once for each clean reading that showed it,
+    /// `grownReadings` at most.
+    private var grew: [Double] = []
 
     /// Whether the readings since the pluck agree on one pitch; `steady` once the note has also begun to fade.
     private var agreed = false
@@ -440,6 +482,10 @@ public struct MicCheck: Sendable {
 
     /// Whether the readings since the pluck have agreed on one pitch.
     private var steady = false
+    private var fell = false
+
+    /// Whether the last reading was of quite another pitch than the note.
+    private var leapt = false
 
     /// In-tune time earned so far, and when the last of it was earned.
     private var held = 0.0
@@ -463,6 +509,8 @@ public struct MicCheck: Sendable {
         lately = []
         before = []
         began = []
+        ownMost = []
+        grew = []
         leaking = false
         leakSince = nil
         faints = []
@@ -564,8 +612,14 @@ public struct MicCheck: Sendable {
             faintRun = 0
             if !gap { return }
         }
-        if confirmed && at - confirmedAt < Self.hapticMs { return }
-        let energy = sound.level * sound.level
+        if confirmed && at - confirmedAt < Self.hapticMs {
+            // The string rings on meanwhile: it is read again right after, and its peg may be turned.
+            if steady {
+                lastHeard = at
+                anchorAt = at
+            }
+            return
+        }
         let earlier = pluck
         let loud = notice(sound.level, at: at)
         loudness = min(max(log10(sound.level / room) / 2, 0), 1)
@@ -580,26 +634,46 @@ public struct MicCheck: Sendable {
         if pluck != earlier {
             before = lately
             began = []
+            ownMost = []
+            grew = []
         }
         lately = (lately + [sound]).suffix(3)
         if plucked {
             for pitch in sound.pitches {
-                let earlierOwn = before.map { old in
-                    old.pitches.filter { same($0.hz, pitch.hz) }.map { $0.own * old.level * old.level }.max() ?? 0
-                }.max() ?? 0
-                if pitch.own * energy > Self.began * earlierOwn && !began.contains(where: { same($0, pitch.hz) }) {
+                if (outgrows(pitch, level: sound.level) || isAgain(pitch, level: sound.level))
+                    && !began.contains(where: { same($0, pitch.hz) }) {
                     began.append(pitch.hz)
+                }
+                if pitch.depth <= Self.sureDepth && !hasGrown(pitch.hz) && outgrows(pitch, level: sound.level) {
+                    grew.append(pitch.hz)
+                }
+                if let known = ownMost.firstIndex(where: { same($0.hz, pitch.hz) }) {
+                    if pitch.own > ownMost[known].own {
+                        ownMost.remove(at: known)
+                        ownMost.append(pitch)
+                    }
+                } else {
+                    ownMost.append(pitch)
                 }
             }
         }
-        if plucked && !agreed && loud && at - pluckedAt >= Self.unclearMs {
+        let celebrating = confirmed && at - confirmedAt < MatchMoment.restMs
+        if plucked && !agreed && loud && at - pluckedAt >= Self.unclearMs && !celebrating {
             suggest(unclear(), at: at)
             // "In tune" was for an earlier pluck. This one could not be read: the screen must not go on
             // as if it had been.
-            if confirmed && pluckedAt - confirmedAt > Self.hapticMs {
+            if confirmed && pluckedAt > confirmedAt {
                 confirmed = false
                 offSince = nil
             }
+        }
+        // "In tune" was for a string that was heard to its end. One that rings clearly off now was turned, or plucked
+        // again, while the microphone did not hear it or could not read it.
+        let unread = !plucked || (!agreed && pluckedAt > confirmedAt && at - pluckedAt >= Self.settleMs)
+        ringsOff = confirmed && unread && loud && readsOff(sound) ? ringsOff + 1 : 0
+        if ringsOff >= Self.steadyReadings {
+            confirmed = false
+            offSince = nil
         }
         if !plucked && sound.level >= Self.quietLevel && at - lastHeard >= Self.ringAfterMs {
             ringsOn(sound, at: at)
@@ -615,11 +689,21 @@ public struct MicCheck: Sendable {
         }
         let distance = 1200 * log2(note.hz / targetHz)
         // The moment of "in tune" is not cut short by the next string, plucked early.
-        if confirmed && abs(distance) > Self.farCents && at - confirmedAt < MatchMoment.restMs {
+        if celebrating && abs(distance) > Self.farCents {
             forgetPitch()
             return
         }
         loudSince = nil
+        // One string does not leap: this is a stray reading or, when it stays, another note that starts anew.
+        if steady, let last = recent.last, abs(distance - last.cents) > Self.leapCents {
+            if !leapt {
+                leapt = true
+                return
+            }
+            forgetPitch()
+            peak = 0
+        }
+        leapt = false
         let doubt = doubt(note, level: sound.level)
         let heard = Heard(
             cents: distance,
@@ -633,10 +717,7 @@ public struct MicCheck: Sendable {
         recent = recent.filter { at - $0.at < Self.slopeMs } + [heard]
         owed = !answered
         owedAt = at
-        if sound.level > peak {
-            peak = sound.level
-            peakAt = at
-        }
+        keepPeak(sound.level, at: at)
         if !steady {
             let needed = abs(distance) > Self.farCents ? Self.farReadings : Self.steadyReadings
             let newest = recent.suffix(needed)
@@ -644,7 +725,10 @@ public struct MicCheck: Sendable {
                 && newest.map(\.cents).max()! - newest.map(\.cents).min()! <= Self.steadyCents
                 && newest.filter(\.alone).count >= needed - 1
             // A string fades from its first moment; a tone that holds its level is no string.
-            steady = agreed && sound.level <= faded(peak)
+            let falls = sound.level <= min(faded(peak), peak * exp(-(at - peakAt) / Self.slowestMs))
+            // By little, twice in a row: one low reading may be the wobble of a tone.
+            steady = agreed && falls && (fell || sound.level <= Self.clearlyFaded * peak)
+            fell = falls
             if !steady {
                 if agreed && at - peakAt >= Self.sustainMs {
                     forgetPitch()
@@ -704,6 +788,14 @@ public struct MicCheck: Sendable {
         owed = false
     }
 
+    /// Whether `sound` is clearly the active string, but no longer in tune.
+    private func readsOff(_ sound: Sound) -> Bool {
+        targetHz > 0 && notes(sound).contains {
+            $0.depth <= Self.clearDepth
+                && (Self.exitCents ... Self.farCents).contains(abs(1200 * log2($0.hz / targetHz)))
+        }
+    }
+
     /// Whether another string rang just before the pluck, and not only the room.
     private var strings: Bool { before.contains { $0.pitches.contains { $0.depth <= Self.clearDepth } } }
 
@@ -724,10 +816,14 @@ public struct MicCheck: Sendable {
         if !notes(sound).contains(where: { $0.depth <= Self.clearDepth && isNearString($0.hz) }) {
             ringSince = nil
         } else if let since = ringSince {
-            if at - since >= Self.ringMs && sound.level <= Self.ringFaded * ringLevel { suggest(.pluckAgain, at: at) }
+            let low = sound.level <= Self.ringFaded * ringLevel
+            let fades = low && sound.level <= ringLevel * exp(-(at - since) / Self.slowestMs)
+            ringFades = fades ? ringFades + 1 : 0
+            if at - since >= Self.ringMs && low { suggest(.pluckAgain, at: at) }
         } else {
             ringSince = at
             ringLevel = sound.level
+            ringFades = 0
         }
     }
 
@@ -749,6 +845,15 @@ public struct MicCheck: Sendable {
     /// The level a sound that was as loud as `from` has to fall to before it counts as fading.
     private func faded(_ from: Double) -> Double { from * min(Self.faded, 1 - Self.swing * floor / from) }
 
+    /// Keeps the peak of the note. A tone that only wobbles does not begin again with each new high.
+    private mutating func keepPeak(_ level: Double, at: Double) {
+        if peak == 0 || level > Self.peakRise * peakLevel {
+            peakLevel = level
+            peakAt = at
+        }
+        peak = max(peak, level)
+    }
+
     /// Keeps track of how loud the room is and whether a pluck just began.
     /// Returns whether this reading is loud enough to be a string.
     private mutating func notice(_ level: Double, at: Double) -> Bool {
@@ -762,11 +867,23 @@ public struct MicCheck: Sendable {
         levels[levelCount % levels.count] = level
         levelCount += 1
         // Two sounds at almost one pitch cancel for a moment, again and again: the room is no quieter for that.
-        room = max(min(ringing.squareRoot(), room * Self.roomGrowth), Self.quietLevel / Self.overRoom)
+        // And no louder for a string that sounds in it: else a player who never pauses would drown in their own notes.
+        let quietest = Self.quietLevel / Self.overRoom
+        room = max(min(ringing.squareRoot(), plucked ? room : room * Self.roomGrowth), quietest)
+        // So high above the last moment, and above any swing of two tones that beat: what rang until now was no room.
+        if level > Self.overRoom * before && level > Self.overSwing * room { room = max(min(room, before), quietest) }
         let loud = level >= Self.quietLevel && level >= Self.overRoom * room
         if !loud && level > Self.pluckRise * before { faintAt = at }
         if loud && level > Self.pluckRise * before {
             if !plucked || at - pluckedAt > Self.attackMs {
+                if steady && !recent.isEmpty && !recent.contains(where: { $0.beatHz > 0 }) {
+                    // With a tone at its pitch from before, that tone may be what rang until now.
+                    rangHz = hz
+                } else if ringSince != nil && ringFades >= Self.fadeReadings {
+                    rangHz = lately.last?.hz ?? 0
+                } else {
+                    rangHz = 0
+                }
                 floor = before
                 rang = max(before, average)
                 pluck += 1
@@ -777,6 +894,7 @@ public struct MicCheck: Sendable {
             loudest = level
             agreed = false
             steady = false
+            fell = false
             fading = false
             answered = false
             owed = false
@@ -806,10 +924,15 @@ public struct MicCheck: Sendable {
                 let times = pitches[high].hz / pitches[low].hz
                 if times < 1.5 || abs(times - times.rounded()) >= 0.03 * times { continue }
                 let lower = pitches[low]
+                // A note that no string can reach and that does not repeat well is only an overtone of the lower one.
+                if pitches[high].hz > highestHz && pitches[high].depth > max(Self.sureDepth, 2 * lower.depth) { continue }
                 let clearer = lower.depth < pitches[high].depth - max(Self.ownShare, lower.depth)
-                if clearer && lower.own >= max(Self.ownShare, lower.depth) { under[high] = lower.hz }
+                // The noise of the attack can pass for overtones of a low string. When the low string only rings on
+                // from before the pluck, no more of the sound is its own than was then.
+                let grown = hasGrown(lower.hz) || outgrows(lower, level: sound.level)
+                if clearer && grown && lower.own >= max(Self.ownShare, lower.depth) { under[high] = lower.hz }
                 // A low string plucked under its ringing octave has overtones of its own that grew with the pluck.
-                let itself = lower.own >= Self.ownShare && lower.own >= Self.ownOverDepth * lower.depth
+                let itself = grown && lower.own >= Self.ownShare && lower.own >= Self.ownOverDepth * lower.depth
                     && began.contains { same($0, lower.hz) }
                 if pitches[high].depth <= Self.echoDepth && !itself {
                     echo[low] = true
@@ -819,12 +942,50 @@ public struct MicCheck: Sendable {
                 }
             }
         }
-        return pitches.indices.filter { !echo[$0] }.map {
+        // Nearly all of the sound repeats with another note: this one is only what the overtones of that note suggest.
+        let absent = pitches.map { one in
+            one.depth > Self.sureDepth && pitches.contains { all in
+                let times = one.hz / all.hz
+                return all.depth < Self.ownShare / 2
+                    && (times < 1 / 1.03 || abs(times - times.rounded()) >= 0.03 * times)
+            }
+        }
+        return pitches.indices.filter { !echo[$0] && !absent[$0] }.map {
             Note(
                 hz: pitches[$0].hz, depth: depth[$0], own: pitches[$0].own, doubted: doubted[$0],
                 sharpness: pitches[$0].sharpness, soft: pitches[$0].soft, under: under[$0]
             )
         }
+    }
+
+    private func hasGrown(_ hz: Double) -> Bool { grew.filter { same($0, hz) }.count >= Self.grownReadings }
+
+    /// Whether clearly more of a sound this loud is `pitch`'s own than was before the pluck.
+    private func outgrows(_ pitch: Pitch, level: Double) -> Bool {
+        let earlier = before.map { old in
+            old.pitches.filter { same($0.hz, pitch.hz) }.map { $0.own * old.level * old.level }.max() ?? 0
+        }.max() ?? 0
+        return pitch.own * level * level > Self.began * earlier
+    }
+
+    /// Whether `pitch` is the string that sounded before the pluck, plucked again: turned to clearly another pitch, or
+    /// heard to fade until then. It is as clean as before and as much of the sound is its own: under another string,
+    /// an octave above it for one, neither would hold. And it is no quieter than it was: else it only comes out again
+    /// from under a string that is gone.
+    private func isAgain(_ pitch: Pitch, level: Double) -> Bool {
+        if pitch.depth > Self.sureDepth || before.contains(where: { level < $0.level }) { return false }
+        let old = before
+            .compactMap { sound in
+                sound.pitches.filter { same($0.hz, pitch.hz) && $0.depth <= Self.sureDepth }.min { $0.depth < $1.depth }
+            }
+            .filter { pitch.own >= Self.ownAgain * $0.own }
+        return old.contains { abs(1200 * log2(pitch.hz / $0.hz)) >= Self.movedCents }
+            || (!old.isEmpty && wasRinging(pitch.hz))
+    }
+
+    /// Whether the string that was heard to fade before the pluck is the one that sounds at `hz`.
+    private func wasRinging(_ hz: Double) -> Bool {
+        rangHz > 0 && abs(1200 * log2(hz / rangHz)) <= Self.sameCents
     }
 
     private func same(_ a: Double, _ b: Double) -> Bool { abs(a / b - 1) < 0.03 }
@@ -842,7 +1003,10 @@ public struct MicCheck: Sendable {
 
     /// Whether `note` has overtones that are only its own, more of them than noise alone leaves there. Without
     /// them it can be two other strings that only together repeat at its pitch, with this string silent.
-    private func isOwn(_ note: Note) -> Bool { note.own >= max(Self.ownShare, note.depth) }
+    private func isOwn(_ note: Note) -> Bool {
+        let most = ownMost.first { same($0.hz, note.hz) }?.own ?? 0
+        return note.own >= max(Self.ownShare, note.depth) && note.own >= min(Self.ownPlenty, Self.ownKept * most)
+    }
 
     /// Whether other notes sound along with `note`: then a longer period repeats much better than the note's own.
     /// For one string in a noisy room it repeats about as well.
@@ -859,7 +1023,16 @@ public struct MicCheck: Sendable {
     private func noteFor(_ sound: Sound) -> Note? {
         guard let note = noteNear(targetHz, sound) ?? (selected >= 0 ? clean(sound) : nil) else { return nil }
         if (note.doubted || note.under > 0) && abs(1200 * log2(note.hz / targetHz)) > Self.farCents { return nil }
-        return note
+        return hidesActive(note, sound) ? nil : note
+    }
+
+    /// Whether `note`, far from the active string, is clear only together with a lower note that is right at that
+    /// string and has overtones of its own: which of the two was plucked cannot be told.
+    private func hidesActive(_ note: Note, _ sound: Sound) -> Bool {
+        func isActive(_ hz: Double) -> Bool { abs(1200 * log2(hz / targetHz)) <= Self.farCents }
+        return !isActive(note.hz)
+            && sound.pitches.contains { $0.hz == note.hz && $0.depth > Self.sureDepth }
+            && sound.pitches.contains { isActive($0.hz) && $0.depth <= Self.sureDepth && $0.own >= Self.ownShare }
     }
 
     /// A note that is beyond doubt a string: it repeats well, has overtones of its own and began with the pluck.
@@ -879,10 +1052,7 @@ public struct MicCheck: Sendable {
         }
         // Which string it is must be beyond doubt: only a clean note close to a string moves the screen to it.
         guard let note = clean(sound) else { return followed >= 0 && sound.hz <= 0 }
-        if sound.level > peak {
-            peak = sound.level
-            peakAt = at
-        }
+        keepPeak(sound.level, at: at)
         let pitch = 1200 * log2(note.hz)
         let alike = strangers.last.map { at - $0.at < Self.silenceMs && abs(pitch - $0.cents) < Self.followCents } ?? false
         let doubt = doubt(note, level: sound.level)
@@ -909,17 +1079,23 @@ public struct MicCheck: Sendable {
             followed = nearest
             targetHz = targets[nearest]
             // The readings that named the string are its first readings.
-            let target = 1200 * log2(targetHz)
-            recent = earlier.dropLast().map {
-                Heard(cents: $0.cents - target, at: $0.at, doubt: $0.doubt, swing: $0.swing, beatHz: $0.beatHz)
-            }
+            recent = earlier.dropLast().map(fromTarget)
             peak = highest
             plucked = true
             pluckedAt = at
+        } else {
+            // The same string, turned far since its last note: its readings go on from here.
+            recent = strangers.dropLast().map(fromTarget)
+            lastOfFollowed = strangers.last.map(fromTarget)
         }
         followedPluck = pluck
         strangers = []
         return true
+    }
+
+    /// A reading whose cents are from 1 Hz, as one of the active string.
+    private func fromTarget(_ it: Heard) -> Heard {
+        Heard(cents: it.cents - 1200 * log2(targetHz), at: it.at, doubt: it.doubt, swing: it.swing, beatHz: it.beatHz)
     }
 
     private mutating func unfollow() {
@@ -938,6 +1114,8 @@ public struct MicCheck: Sendable {
         let plain = recent.map(\.doubt).sorted()[recent.count / 2]
         let swing = recent.map(\.swing).sorted()[recent.count / 2]
         if swing <= Self.freeDoubt { return plain }
+        // The tone from before the pluck may be all that is left.
+        if swing >= Self.farthestCents { return Self.farthestCents }
         let first = recent.first!
         let last = recent.last!
         let apart = recent.map(\.cents).max()! - recent.map(\.cents).min()!
@@ -958,10 +1136,11 @@ public struct MicCheck: Sendable {
         if note.sharpness <= 0 { return Doubt(cents: Self.farthestCents, others: false) }
         var cents = Self.newDoubt * note.soft / note.sharpness
         // What rang before is another string when it had a pitch; else it is the room.
-        if level <= floor { return Doubt(cents: Self.farthestCents, others: strings) }
+        let others = floorOfOthers(note)
+        if level <= others { return Doubt(cents: Self.farthestCents, others: strings) }
         // What rang before the pluck and still does pulls the reading towards its own overtones.
-        let ring = Self.oldDoubt * floor * floor / (level * level - floor * floor) / note.sharpness
-        let others = strings && ring > cents && ring > Self.freeDoubt
+        let ring = Self.oldDoubt * others * others / (level * level - others * others) / note.sharpness
+        let ringing = strings && ring > cents && ring > Self.freeDoubt
         cents = max(cents, ring)
         if note.doubted { cents = max(cents, Self.doubtedCents + Self.freeDoubt) }
         // A tone at almost the note's pitch, as loud as what the old sound had at that pitch alone. Whether it
@@ -972,13 +1151,24 @@ public struct MicCheck: Sendable {
             .min { $0.depth < $1.depth }
         var swing = 0.0
         var beat = 0.0
-        if let same {
+        if let same, !wasRinging(note.hz) {
             let tone = max(floor, rang) * min(1, same.own).squareRoot()
             let share = level > tone ? tone / (level - tone) : 1
-            swing = share < 1 ? share / (1 - share) * abs(1200 * log2(note.hz / same.hz)) : Self.farthestCents
+            let apart = abs(1200 * log2(note.hz / same.hz))
+            swing = share < 1 ? share / (1 - share) * apart : Self.farthestCents
+            // Over a whole beat it still draws the reading towards itself, by its share of the energy.
+            cents = max(cents, min(1, tone * tone / (level * level)) * apart)
             beat = abs(note.hz - same.hz)
         }
-        return Doubt(cents: max(cents - Self.freeDoubt, 0), others: others, swing: swing, beatHz: beat)
+        return Doubt(cents: max(cents - Self.freeDoubt, 0), others: ringing, swing: swing, beatHz: beat)
+    }
+
+    /// How loud everything but the string of `note` was before the pluck. When that string alone was ringing, that
+    /// is only what did not repeat with it: the pluck ended the rest.
+    private func floorOfOthers(_ note: Note) -> Double {
+        guard let old = before.last, let own = old.pitches.first(where: { $0.hz == old.hz }) else { return floor }
+        if own.depth > Self.sureDepth || abs(1200 * log2(note.hz / own.hz)) > Self.sameCents { return floor }
+        return floor * own.depth.squareRoot()
     }
 
     /// Advances to `now`. Returns true on the one tick that confirms a string.
@@ -1057,7 +1247,9 @@ public struct MicCheck: Sendable {
         lowest = cents - stillFalling()
         surelyInTune = false
         // One stray reading can end the advice on screen; only readings that agree for a moment start another.
-        let settled = recent.count >= Self.slopeReadings && recent.last!.at - recent.first!.at >= Self.settledMs
+        // Right after a new pluck, `cents` is still the last note's.
+        let settled = steady && recent.count >= Self.slopeReadings
+            && recent.last!.at - recent.first!.at >= Self.settledMs
         let low = cents < -Self.closeCents ? MicCheckPhase.flat : .closeFlat
         let high = cents > Self.closeCents ? MicCheckPhase.sharp : .closeSharp
         // Said only where it stays true however far off the readings are.
@@ -1178,7 +1370,7 @@ public struct MicCheck: Sendable {
         if denied { return .none }
         if deaf { return micOff ? .silenced : .noSound }
         if confirmed || paused { return .none }
-        if sounding, let advice { return advice != .hold && advice != .far && !sure ? .tapString : .none }
+        if sounding, let advice { return advice != .hold && advice != .far && !sure && selected < 0 ? .tapString : .none }
         if started && now - lastSignal >= Self.silentMs { return .silenced }
         // In-tune time was earned, but the note ended before it was enough.
         if !sounding && held > 0 && now - heldAt <= Self.keepHoldMs { return .pluckAgain }
@@ -1233,6 +1425,7 @@ public struct MicCheck: Sendable {
         recent = []
         agreed = false
         steady = false
+        fell = false
         fading = false
         hasCents = false
         lastHeard = -.infinity

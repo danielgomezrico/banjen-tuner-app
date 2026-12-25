@@ -137,6 +137,15 @@ class MicCheck {
         /** A note began with the pluck when the part of the sound that is only its own grew this much. */
         private const val BEGAN = 2.0
 
+        /** The noise of the attack is gone after this many clean readings. */
+        private const val GROWN_READINGS = 3
+
+        /** The same string plucked again has this much of its own again. */
+        private const val OWN_AGAIN = 0.7
+
+        /** Two clean notes farther apart than this are not one string ringing on. */
+        private const val MOVED_CENTS = 12.0
+
         /** A real low note under its octave has this many times more of its own than it fails to repeat. */
         private const val OWN_OVER_DEPTH = 3.0
 
@@ -158,6 +167,9 @@ class MicCheck {
 
         /** A string is at least this much louder than the room was before it. */
         private const val OVER_ROOM = 2.5
+
+        /** Two tones that beat swing no higher than this over their average. */
+        private const val OVER_SWING = 1.8
 
         /** A string never fades this fast from one reading to the next; a knock does. */
         private const val COLLAPSE = 0.5
@@ -182,7 +194,12 @@ class MicCheck {
          * or a tone from another device does not: it gets no advice, and never "in tune".
          */
         private const val FADED = 0.93
+        private const val CLEARLY_FADED = 0.9
         private const val SUSTAIN_MS = 450.0
+
+        /** No string takes longer than this to fade to a third. A tone that swings a little does fade by a few percent. */
+        private const val SLOWEST_MS = 2500.0
+        private const val PEAK_RISE = 1.1
 
         /**
          * What sounded before the pluck makes the level of a quiet sound swing. The closer a sound is to that
@@ -227,6 +244,9 @@ class MicCheck {
          */
         private const val RING_MS = 300.0
         private const val RING_FADED = 0.8
+
+        /** Two tones that beat are faint for a moment, again and again; a string stays so. */
+        private const val FADE_READINGS = 15
 
         /**
          * A pluck too quiet to read: a rise under what counts as a sound, then a rough pitch near a string
@@ -454,14 +474,24 @@ class MicCheck {
     private var floor = 0.0
     private var peak = 0.0
     private var peakAt = 0.0
+    private var peakLevel = 0.0
 
     /** The level averaged over [RINGING_MS], as energy; and what it was at the pluck: a tone that sounds on is this loud. */
     private var ringing = 0.0
     private var rang = 0.0
 
+    /** The pitch of the string that was heard to fade until the pluck, 0 when what sounded may have been a tone. */
+    private var rangHz = 0.0
+
+    /** For how many readings a string that was not heard to begin has been as faint as only a string gets. */
+    private var ringFades = 0
+
     /** Since when a string rings that was not heard to begin, and how loud it was then. */
     private var ringSince: Double? = null
     private var ringLevel = 0.0
+
+    /** For how many readings a string that was not heard to begin has contradicted "in tune". */
+    private var ringsOff = 0
 
     /** A rise too quiet to be a pluck, the rough pitch that followed it and for how many readings; and such plucks so far. */
     private var faintAt = Double.NEGATIVE_INFINITY
@@ -491,6 +521,9 @@ class MicCheck {
 
     /** The most of the sound that was only its own, for each pitch since the pluck. */
     private var ownMost: List<Pitch> = emptyList()
+
+    /** The pitches that clearly grew with the pluck, once for each clean reading that showed it, [GROWN_READINGS] at most. */
+    private var grew: List<Double> = emptyList()
 
     /** Whether the readings since the pluck agree on one pitch; [steady] once the note has also begun to fade. */
     private var agreed = false
@@ -527,6 +560,10 @@ class MicCheck {
 
     /** Whether the readings since the pluck have agreed on one pitch. */
     private var steady = false
+    private var fell = false
+
+    /** Whether the last reading was of quite another pitch than the note. */
+    private var leapt = false
 
     /** In-tune time earned so far, and when the last of it was earned. */
     private var held = 0.0
@@ -549,6 +586,7 @@ class MicCheck {
         before = emptyList()
         began = emptyList()
         ownMost = emptyList()
+        grew = emptyList()
         leaking = false
         leakSince = null
         faints = emptyList()
@@ -667,7 +705,14 @@ class MicCheck {
             faintRun = 0
             if (!gap) return
         }
-        if (confirmed && at - confirmedAt < HAPTIC_MS) return
+        if (confirmed && at - confirmedAt < HAPTIC_MS) {
+            // The string rings on meanwhile: it is read again right after, and its peg may be turned.
+            if (steady) {
+                lastHeard = at
+                anchorAt = at
+            }
+            return
+        }
         val earlier = pluck
         val loud = notice(sound.level, at)
         loudness = (log10(sound.level / room) / 2).coerceIn(0.0, 1.0)
@@ -683,23 +728,38 @@ class MicCheck {
             before = lately
             began = emptyList()
             ownMost = emptyList()
+            grew = emptyList()
         }
         lately = (lately + sound).takeLast(3)
         if (plucked) {
             for (pitch in sound.pitches) {
-                if (outgrows(pitch, sound.level) && began.none { same(it, pitch.hz) }) began = began + pitch.hz
+                if ((outgrows(pitch, sound.level) || isAgain(pitch, sound.level)) &&
+                    began.none { same(it, pitch.hz) }
+                ) {
+                    began = began + pitch.hz
+                }
+                if (pitch.depth <= SURE_DEPTH && !hasGrown(pitch.hz) && outgrows(pitch, sound.level)) grew = grew + pitch.hz
                 val most = ownMost.firstOrNull { same(it.hz, pitch.hz) }
                 if (most == null || pitch.own > most.own) ownMost = ownMost.filter { it !== most } + pitch
             }
         }
-        if (plucked && !agreed && loud && at - pluckedAt >= UNCLEAR_MS) {
+        val celebrating = confirmed && at - confirmedAt < MatchMoment.REST_MS
+        if (plucked && !agreed && loud && at - pluckedAt >= UNCLEAR_MS && !celebrating) {
             suggest(unclear(), at)
             // "In tune" was for an earlier pluck. This one could not be read: the screen must not go on
             // as if it had been.
-            if (confirmed && pluckedAt - confirmedAt > HAPTIC_MS) {
+            if (confirmed && pluckedAt > confirmedAt) {
                 confirmed = false
                 offSince = null
             }
+        }
+        // "In tune" was for a string that was heard to its end. One that rings clearly off now was turned, or plucked
+        // again, while the microphone did not hear it or could not read it.
+        val unread = !plucked || (!agreed && pluckedAt > confirmedAt && at - pluckedAt >= SETTLE_MS)
+        ringsOff = if (confirmed && unread && loud && readsOff(sound)) ringsOff + 1 else 0
+        if (ringsOff >= STEADY_READINGS) {
+            confirmed = false
+            offSince = null
         }
         if (!plucked && sound.level >= QUIET_LEVEL && at - lastHeard >= RING_AFTER_MS) ringsOn(sound, at) else ringSince = null
         if (loud) faintRun = 0 else faint(sound, at)
@@ -712,11 +772,21 @@ class MicCheck {
         }
         val distance = 1200 * log2(note.hz / targetHz)
         // The moment of "in tune" is not cut short by the next string, plucked early.
-        if (confirmed && abs(distance) > FAR_CENTS && at - confirmedAt < MatchMoment.REST_MS) {
+        if (celebrating && abs(distance) > FAR_CENTS) {
             forgetPitch()
             return
         }
         loudSince = null
+        // One string does not leap: this is a stray reading or, when it stays, another note that starts anew.
+        if (steady && recent.isNotEmpty() && abs(distance - recent.last().cents) > LEAP_CENTS) {
+            if (!leapt) {
+                leapt = true
+                return
+            }
+            forgetPitch()
+            peak = 0.0
+        }
+        leapt = false
         val doubt = doubt(note, sound.level)
         val heard =
             Heard(
@@ -731,10 +801,7 @@ class MicCheck {
         recent = recent.filter { at - it.at < SLOPE_MS } + heard
         owed = !answered
         owedAt = at
-        if (sound.level > peak) {
-            peak = sound.level
-            peakAt = at
-        }
+        keepPeak(sound.level, at)
         if (!steady) {
             val needed = if (abs(distance) > FAR_CENTS) FAR_READINGS else STEADY_READINGS
             val newest = recent.takeLast(needed)
@@ -742,7 +809,10 @@ class MicCheck {
                 newest.maxOf { it.cents } - newest.minOf { it.cents } <= STEADY_CENTS &&
                 newest.count { it.alone } >= needed - 1
             // A string fades from its first moment; a tone that holds its level is no string.
-            steady = agreed && sound.level <= faded(peak)
+            val falls = sound.level <= minOf(faded(peak), peak * exp(-(at - peakAt) / SLOWEST_MS))
+            // By little, twice in a row: one low reading may be the wobble of a tone.
+            steady = agreed && falls && (fell || sound.level <= CLEARLY_FADED * peak)
+            fell = falls
             if (!steady) {
                 if (agreed && at - peakAt >= SUSTAIN_MS) {
                     forgetPitch()
@@ -809,6 +879,11 @@ class MicCheck {
         owed = false
     }
 
+    /** Whether [sound] is clearly the active string, but no longer in tune. */
+    private fun readsOff(sound: Sound) =
+        targetHz > 0 &&
+            notes(sound).any { it.depth <= CLEAR_DEPTH && abs(1200 * log2(it.hz / targetHz)) in EXIT_CENTS..FAR_CENTS }
+
     /** Why a pluck gave no note: too quiet over what sounded already, or simply not clear. */
     private fun unclear(): MicHint {
         if (loudest >= FAINT_PEAK * maxOf(floor, QUIET_LEVEL / OVER_ROOM)) return MicHint.PLUCK_AGAIN
@@ -835,8 +910,11 @@ class MicCheck {
         } else if (since == null) {
             ringSince = at
             ringLevel = sound.level
-        } else if (at - since >= RING_MS && sound.level <= RING_FADED * ringLevel) {
-            suggest(MicHint.PLUCK_AGAIN, at)
+            ringFades = 0
+        } else {
+            val low = sound.level <= RING_FADED * ringLevel
+            ringFades = if (low && sound.level <= ringLevel * exp(-(at - since) / SLOWEST_MS)) ringFades + 1 else 0
+            if (at - since >= RING_MS && low) suggest(MicHint.PLUCK_AGAIN, at)
         }
     }
 
@@ -861,6 +939,18 @@ class MicCheck {
         if (faints.size >= 2) suggest(MicHint.COME_CLOSER, at)
     }
 
+    /** Keeps the peak of the note. A tone that only wobbles does not begin again with each new high. */
+    private fun keepPeak(
+        level: Double,
+        at: Double,
+    ) {
+        if (peak == 0.0 || level > PEAK_RISE * peakLevel) {
+            peakLevel = level
+            peakAt = at
+        }
+        peak = maxOf(peak, level)
+    }
+
     /** The level a sound that was as loud as [from] has to fall to before it counts as fading. */
     private fun faded(from: Double) = from * minOf(FADED, 1 - SWING * floor / from)
 
@@ -880,11 +970,23 @@ class MicCheck {
         levels[levelCount % levels.size] = level
         levelCount++
         // Two sounds at almost one pitch cancel for a moment, again and again: the room is no quieter for that.
-        room = minOf(sqrt(ringing), room * ROOM_GROWTH).coerceAtLeast(QUIET_LEVEL / OVER_ROOM)
+        // And no louder for a string that sounds in it: else a player who never pauses would drown in their own notes.
+        room = minOf(sqrt(ringing), if (plucked) room else room * ROOM_GROWTH).coerceAtLeast(QUIET_LEVEL / OVER_ROOM)
+        // So high above the last moment, and above any swing of two tones that beat: what rang until now was no room.
+        if (level > OVER_ROOM * before && level > OVER_SWING * room) room = minOf(room, before).coerceAtLeast(QUIET_LEVEL / OVER_ROOM)
         val loud = level >= QUIET_LEVEL && level >= OVER_ROOM * room
         if (!loud && level > PLUCK_RISE * before) faintAt = at
         if (loud && level > PLUCK_RISE * before) {
             if (!plucked || at - pluckedAt > ATTACK_MS) {
+                rangHz =
+                    when {
+                        // With a tone at its pitch from before, that tone may be what rang until now.
+                        steady && recent.isNotEmpty() && recent.none { it.beatHz > 0 } -> hz
+
+                        ringSince != null && ringFades >= FADE_READINGS -> lately.lastOrNull()?.hz ?: 0.0
+
+                        else -> 0.0
+                    }
                 floor = before
                 rang = maxOf(before, average)
                 pluck++
@@ -895,6 +997,7 @@ class MicCheck {
             loudest = level
             agreed = false
             steady = false
+            fell = false
             fading = false
             answered = false
             owed = false
@@ -925,10 +1028,12 @@ class MicCheck {
                 val times = pitches[high].hz / pitches[low].hz
                 if (times < 1.5 || abs(times - Math.round(times)) >= 0.03 * times) continue
                 val lower = pitches[low]
+                // A note that no string can reach and that does not repeat well is only an overtone of the lower one.
+                if (pitches[high].hz > highestHz && pitches[high].depth > maxOf(SURE_DEPTH, 2 * lower.depth)) continue
                 val clearer = lower.depth < pitches[high].depth - maxOf(OWN_SHARE, lower.depth)
                 // The noise of the attack can pass for overtones of a low string. When the low string only rings on
                 // from before the pluck, no more of the sound is its own than was then.
-                val grown = outgrows(lower, sound.level)
+                val grown = hasGrown(lower.hz) || outgrows(lower, sound.level)
                 if (clearer && grown && lower.own >= maxOf(OWN_SHARE, lower.depth)) under[high] = lower.hz
                 // A low string plucked under its ringing octave has overtones of its own that grew with the pluck.
                 val itself =
@@ -942,10 +1047,21 @@ class MicCheck {
                 }
             }
         }
-        return pitches.indices.filter { !echo[it] }.map {
+        // Nearly all of the sound repeats with another note: this one is only what the overtones of that note suggest.
+        val absent =
+            pitches.map { one ->
+                one.depth > SURE_DEPTH &&
+                    pitches.any { all ->
+                        val times = one.hz / all.hz
+                        all.depth < OWN_SHARE / 2 && (times < 1 / 1.03 || abs(times - Math.round(times)) >= 0.03 * times)
+                    }
+            }
+        return pitches.indices.filter { !echo[it] && !absent[it] }.map {
             Note(pitches[it].hz, depth[it], pitches[it].own, doubted[it], pitches[it].sharpness, pitches[it].soft, under[it])
         }
     }
+
+    private fun hasGrown(hz: Double) = grew.count { same(it, hz) } >= GROWN_READINGS
 
     /** Whether clearly more of a sound this loud is [pitch]'s own than was before the pluck. */
     private fun outgrows(
@@ -958,6 +1074,27 @@ class MicCheck {
             } ?: 0.0
         return pitch.own * level * level > BEGAN * earlier
     }
+
+    /**
+     * Whether [pitch] is the string that sounded before the pluck, plucked again: turned to clearly another pitch, or
+     * heard to fade until then. It is as clean as before and as much of the sound is its own: under another string,
+     * an octave above it for one, neither would hold. And it is no quieter than it was: else it only comes out again
+     * from under a string that is gone.
+     */
+    private fun isAgain(
+        pitch: Pitch,
+        level: Double,
+    ): Boolean {
+        if (pitch.depth > SURE_DEPTH || before.any { level < it.level }) return false
+        val old =
+            before
+                .mapNotNull { sound -> sound.pitches.filter { same(it.hz, pitch.hz) && it.depth <= SURE_DEPTH }.minByOrNull { it.depth } }
+                .filter { pitch.own >= OWN_AGAIN * it.own }
+        return old.any { abs(1200 * log2(pitch.hz / it.hz)) >= MOVED_CENTS } || (old.isNotEmpty() && wasRinging(pitch.hz))
+    }
+
+    /** Whether the string that was heard to fade before the pluck is the one that sounds at [hz]. */
+    private fun wasRinging(hz: Double) = rangHz > 0 && abs(1200 * log2(hz / rangHz)) <= SAME_CENTS
 
     private fun same(
         a: Double,
@@ -1006,7 +1143,21 @@ class MicCheck {
     private fun noteFor(sound: Sound): Note? {
         val note = noteNear(targetHz, sound) ?: (if (selected >= 0) clean(sound) else null) ?: return null
         if ((note.doubted || note.under > 0) && abs(1200 * log2(note.hz / targetHz)) > FAR_CENTS) return null
-        return note
+        return if (hidesActive(note, sound)) null else note
+    }
+
+    /**
+     * Whether [note], far from the active string, is clear only together with a lower note that is right at that
+     * string and has overtones of its own: which of the two was plucked cannot be told.
+     */
+    private fun hidesActive(
+        note: Note,
+        sound: Sound,
+    ): Boolean {
+        fun isActive(hz: Double) = abs(1200 * log2(hz / targetHz)) <= FAR_CENTS
+        return !isActive(note.hz) &&
+            sound.pitches.any { it.hz == note.hz && it.depth > SURE_DEPTH } &&
+            sound.pitches.any { isActive(it.hz) && it.depth <= SURE_DEPTH && it.own >= OWN_SHARE }
     }
 
     /** A note that is beyond doubt a string: it repeats well, has overtones of its own and began with the pluck. */
@@ -1031,10 +1182,7 @@ class MicCheck {
         }
         // Which string it is must be beyond doubt: only a clean note close to a string moves the screen to it.
         val note = clean(sound) ?: return followed >= 0 && sound.hz <= 0
-        if (sound.level > peak) {
-            peak = sound.level
-            peakAt = at
-        }
+        keepPeak(sound.level, at)
         val pitch = 1200 * log2(note.hz)
         val alike = strangers.lastOrNull()?.let { at - it.at < SILENCE_MS && abs(pitch - it.cents) < FOLLOW_CENTS } == true
         strangers =
@@ -1061,16 +1209,22 @@ class MicCheck {
             followed = nearest
             targetHz = targets[nearest]
             // The readings that named the string are its first readings.
-            val target = 1200 * log2(targetHz)
-            recent = earlier.dropLast(1).map { Heard(it.cents - target, it.at, it.doubt, swing = it.swing, beatHz = it.beatHz) }
+            recent = earlier.dropLast(1).map(::fromTarget)
             peak = highest
             plucked = true
             pluckedAt = at
+        } else {
+            // The same string, turned far since its last note: its readings go on from here.
+            recent = strangers.dropLast(1).map(::fromTarget)
+            lastOfFollowed = fromTarget(strangers.last())
         }
         followedPluck = pluck
         strangers = emptyList()
         return true
     }
+
+    /** A reading whose cents are from 1 Hz, as one of the active string. */
+    private fun fromTarget(it: Heard) = Heard(it.cents - 1200 * log2(targetHz), it.at, it.doubt, swing = it.swing, beatHz = it.beatHz)
 
     private fun unfollow() {
         followed = -1
@@ -1090,6 +1244,8 @@ class MicCheck {
         val plain = recent.map { it.doubt }.sorted()[recent.size / 2]
         val swing = recent.map { it.swing }.sorted()[recent.size / 2]
         if (swing <= FREE_DOUBT) return plain
+        // The tone from before the pluck may be all that is left.
+        if (swing >= FARTHEST_CENTS) return FARTHEST_CENTS
         val apart = recent.maxOf { it.cents } - recent.minOf { it.cents }
         val beats = recent.last().beatHz * (recent.last().at - recent.first().at) / 1000
         val seen =
@@ -1112,10 +1268,11 @@ class MicCheck {
         var cents = NEW_DOUBT * note.soft / note.sharpness
         // What rang before is another string when it had a pitch; else it is the room.
         val strings = before.any { old -> old.pitches.any { it.depth <= CLEAR_DEPTH } }
-        if (level <= floor) return Doubt(FARTHEST_CENTS, strings)
+        val others = floorOfOthers(note)
+        if (level <= others) return Doubt(FARTHEST_CENTS, strings)
         // What rang before the pluck and still does pulls the reading towards its own overtones.
-        val ring = OLD_DOUBT * floor * floor / (level * level - floor * floor) / note.sharpness
-        val others = strings && ring > cents && ring > FREE_DOUBT
+        val ring = OLD_DOUBT * others * others / (level * level - others * others) / note.sharpness
+        val ringing = strings && ring > cents && ring > FREE_DOUBT
         cents = maxOf(cents, ring)
         if (note.doubted) cents = maxOf(cents, DOUBTED_CENTS + FREE_DOUBT)
         // A tone at almost the note's pitch, as loud as what the old sound had at that pitch alone. Whether it
@@ -1128,13 +1285,27 @@ class MicCheck {
                 .minByOrNull { it.depth }
         var swing = 0.0
         var beat = 0.0
-        if (same != null) {
+        if (same != null && !wasRinging(note.hz)) {
             val tone = maxOf(floor, rang) * sqrt(minOf(1.0, same.own))
             val share = if (level > tone) tone / (level - tone) else 1.0
-            swing = if (share < 1) share / (1 - share) * abs(1200 * log2(note.hz / same.hz)) else FARTHEST_CENTS
+            val apart = abs(1200 * log2(note.hz / same.hz))
+            swing = if (share < 1) share / (1 - share) * apart else FARTHEST_CENTS
+            // Over a whole beat it still draws the reading towards itself, by its share of the energy.
+            cents = maxOf(cents, minOf(1.0, tone * tone / (level * level)) * apart)
             beat = abs(note.hz - same.hz)
         }
-        return Doubt((cents - FREE_DOUBT).coerceAtLeast(0.0), others, swing, beat)
+        return Doubt((cents - FREE_DOUBT).coerceAtLeast(0.0), ringing, swing, beat)
+    }
+
+    /**
+     * How loud everything but [note]'s own string was before the pluck. When that string alone was ringing, that
+     * is only what did not repeat with it: the pluck ended the rest.
+     */
+    private fun floorOfOthers(note: Note): Double {
+        val old = before.lastOrNull() ?: return floor
+        val own = old.pitches.firstOrNull { it.hz == old.hz } ?: return floor
+        if (own.depth > SURE_DEPTH || abs(1200 * log2(note.hz / own.hz)) > SAME_CENTS) return floor
+        return floor * sqrt(own.depth)
     }
 
     /** Advances to [now]. Returns true on the one tick that confirms a string. */
@@ -1215,7 +1386,8 @@ class MicCheck {
         lowest = cents - stillFalling()
         surelyInTune = false
         // One stray reading can end the advice on screen; only readings that agree for a moment start another.
-        val settled = recent.size >= SLOPE_READINGS && recent.last().at - recent.first().at >= SETTLED_MS
+        // Right after a new pluck, [cents] is still the last note's.
+        val settled = steady && recent.size >= SLOPE_READINGS && recent.last().at - recent.first().at >= SETTLED_MS
         val low = if (cents < -CLOSE_CENTS) MicCheckPhase.FLAT else MicCheckPhase.CLOSE_FLAT
         val high = if (cents > CLOSE_CENTS) MicCheckPhase.SHARP else MicCheckPhase.CLOSE_SHARP
         // Said only where it stays true however far off the readings are.
@@ -1351,7 +1523,7 @@ class MicCheck {
 
             confirmed || paused -> MicHint.NONE
 
-            sounding && advice != null -> if (turns && !sure) MicHint.TAP_STRING else MicHint.NONE
+            sounding && advice != null -> if (turns && !sure && selected < 0) MicHint.TAP_STRING else MicHint.NONE
 
             started && now - lastSignal >= SILENT_MS -> MicHint.SILENCED
 
@@ -1421,6 +1593,7 @@ class MicCheck {
         recent = emptyList()
         agreed = false
         steady = false
+        fell = false
         fading = false
         hasCents = false
         lastHeard = Double.NEGATIVE_INFINITY

@@ -111,7 +111,7 @@ struct MicCheckHintTests {
         #expect(mic.hints.contains(.restOthers))
     }
 
-    @Test(.disabled("core: the last reading of the other string answers for the new pluck, so its missing answer gets no reason"))
+    @Test
     func anotherStringThatWasJustSaidToBeFarHasToRestToo() {
         pluckOver(other: 1, tapped: false)
         #expect(mic.hints.contains(.restOthers), "\(mic.hints)")
@@ -185,7 +185,7 @@ struct MicCheckHintTests {
         #expect(!mic.hints.contains(.tapString))
     }
 
-    @Test(.disabled("core: advice kept through a moment of doubt asks to tap a string that is tapped already"))
+    @Test
     func withAStringTappedNobodyIsAskedToTapOneAlsoInAMomentOfDoubt() {
         mic.pluck(400, cents: -40)
         #expect(mic.check.phase == .flat)

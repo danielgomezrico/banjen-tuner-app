@@ -76,6 +76,9 @@ class PitchDetector(
         /** Only a part that shows a dip of its own, this deep, is looked at closely. */
         const val PART_DEPTH = 0.5
 
+        /** Two periods closer than this are one, read twice. */
+        const val SAME_PERIOD = 0.03
+
         /** The shortest part of a period that is looked at, in samples; and every which sample is. */
         const val SHORTEST_PART = 8
         const val PART_STEP = 3
@@ -108,6 +111,9 @@ class PitchDetector(
     private val highPass = exp(-2 * PI * HIGH_PASS_HZ / sampleRate).toFloat()
     private val mellow = FloatArray(frameSize)
     private val unshared = Array(2) { FloatArray(frameSize) }
+
+    /** The periods of this frame that were found to be several of a tone above the range. */
+    private val tooShort = ArrayList<Double>()
     private var sharpness = 0.0
     private var soft = 0.0
     private val mellowing = (1 - exp(-2 * PI * MELLOW_HZ / sampleRate)).toFloat()
@@ -123,6 +129,7 @@ class PitchDetector(
         if (level < SILENCE) return Sound(0.0, level)
         compare()
         val pitches = ArrayList<Pitch>()
+        tooShort.clear()
         for (lag in minLag..maxLag) {
             if (isDip(lag) && depth(lag) <= ROUGH_APERIODICITY && !isAboveRange(lag, energy * window / compared)) {
                 val period = refine(lag)
@@ -284,12 +291,22 @@ class PitchDetector(
         if (energy <= 0) return false
         val whole = lag + offset(lag)
         val noise = difference[lag] / (2 * energy)
+
+        fun isMadeOf(parts: Int): Boolean {
+            val octaves = parts and (parts - 1) == 0
+            val share = beside(whole, parts) - noise * (parts - 1) / parts
+            return share <= (if (octaves) ODD_SHARE else PART_SHARE)
+        }
+        // Several of a period that was turned down are no better than one.
+        for (period in tooShort) {
+            val parts = Math.round(whole / period).toInt()
+            if (parts > 1 && abs(whole / (parts * period) - 1) < SAME_PERIOD && isMadeOf(parts)) return true
+        }
         var parts = lag / minLag + 1
         while (whole >= SHORTEST_PART * parts) {
-            if (dipNear(whole / parts) <= PART_DEPTH) {
-                val octaves = parts and (parts - 1) == 0
-                val share = beside(whole, parts) - noise * (parts - 1) / parts
-                if (share <= (if (octaves) ODD_SHARE else PART_SHARE)) return true
+            if (dipNear(whole / parts) <= PART_DEPTH && isMadeOf(parts)) {
+                tooShort += whole
+                return true
             }
             parts++
         }

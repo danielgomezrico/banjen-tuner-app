@@ -99,6 +99,9 @@ public final class PitchDetector {
     /// Only a part that shows a dip of its own, this deep, is looked at closely.
     private static let partDepth = 0.5
 
+    /// Two periods closer than this are one, read twice.
+    private static let samePeriod = 0.03
+
     /// The shortest part of a period that is looked at, in samples; and every which sample is.
     private static let shortestPart = 8
     private static let partStep = 3
@@ -128,6 +131,9 @@ public final class PitchDetector {
     private let highPass: Float
     private let mellow: UnsafeMutablePointer<Float>
     private let unshared: [UnsafeMutablePointer<Float>]
+
+    /// The periods of this frame that were found to be several of a tone above the range.
+    private var tooShort: [Double] = []
     private var sharpness = 0.0
     private var soft = 0.0
     private let mellowing: Float
@@ -172,6 +178,7 @@ public final class PitchDetector {
         compare()
         // The only memory a reading asks for: the list that it hands over.
         var pitches: [Pitch] = []
+        tooShort.removeAll(keepingCapacity: true)
         for lag in minLag ... maxLag
             where isDip(lag) && depth(lag) <= Self.roughAperiodicity
             && !isAboveRange(lag, energy: energy * Double(window) / Double(compared)) {
@@ -328,12 +335,22 @@ public final class PitchDetector {
         if energy <= 0 { return false }
         let whole = Double(lag) + offset(lag)
         let noise = Double(difference[lag]) / (2 * energy)
+
+        func isMadeOf(_ parts: Int) -> Bool {
+            let octaves = parts & (parts - 1) == 0
+            let share = beside(whole, parts: parts) - noise * Double(parts - 1) / Double(parts)
+            return share <= (octaves ? Self.oddShare : Self.partShare)
+        }
+        // Several of a period that was turned down are no better than one.
+        for period in tooShort {
+            let parts = Int((whole / period).rounded())
+            if parts > 1 && abs(whole / (Double(parts) * period) - 1) < Self.samePeriod && isMadeOf(parts) { return true }
+        }
         var parts = lag / minLag + 1
         while whole >= Double(Self.shortestPart * parts) {
-            if dipNear(whole / Double(parts)) <= Self.partDepth {
-                let octaves = parts & (parts - 1) == 0
-                let share = beside(whole, parts: parts) - noise * Double(parts - 1) / Double(parts)
-                if share <= (octaves ? Self.oddShare : Self.partShare) { return true }
+            if dipNear(whole / Double(parts)) <= Self.partDepth && isMadeOf(parts) {
+                tooShort.append(whole)
+                return true
             }
             parts += 1
         }

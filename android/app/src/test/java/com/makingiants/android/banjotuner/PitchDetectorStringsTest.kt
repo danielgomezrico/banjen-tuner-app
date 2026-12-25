@@ -1,6 +1,5 @@
 package com.makingiants.android.banjotuner
 
-import org.junit.Ignore
 import org.junit.Test
 import kotlin.math.PI
 import kotlin.math.abs
@@ -172,7 +171,6 @@ class PitchDetectorStringsTest {
         readLow.forEach { property(only = it, check = ::check) }
     }
 
-    @Ignore("core: a string over 500 Hz with an octave ten times as loud is read an octave or a twelfth low")
     @Test
     fun `a high string with an overwhelming octave is not read lower`() =
         readLow.forEach { seed ->

@@ -30,7 +30,7 @@ struct MicCheckFollowTests {
         }
     }
 
-    @Test(.disabled("core: with no string tapped, a string plucked again 80 cents or more from its last reading gets no advice"))
+    @Test
     func aStringTurnedWellPastItsNoteIsAdvisedAtTheNextPluck() {
         mic.pluck(500, cents: -45)
         #expect(mic.check.phase == .flat)

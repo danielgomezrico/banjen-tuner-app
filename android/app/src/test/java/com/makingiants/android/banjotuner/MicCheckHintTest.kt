@@ -5,7 +5,6 @@ import com.makingiants.android.banjotuner.StagedMic.Companion.B3
 import com.makingiants.android.banjotuner.StagedMic.Companion.G3
 import com.makingiants.android.banjotuner.StagedMic.Companion.LOUD
 import com.makingiants.android.banjotuner.StagedMic.Companion.ROOM
-import org.junit.Ignore
 import org.junit.Test
 import kotlin.math.exp
 import kotlin.math.hypot
@@ -138,7 +137,6 @@ class MicCheckHintTest {
         assertEquals(MicHint.REST_OTHERS, check.hint)
     }
 
-    @Ignore("core: the last reading of the other string answers for the new pluck, so its missing answer gets no reason")
     @Test
     fun `another string that was just said to be far has to rest too`() {
         pluckOver(other = 1.0, tapped = false)
@@ -223,7 +221,6 @@ class MicCheckHintTest {
         assertFalse(MicHint.TAP_STRING in mic.hints)
     }
 
-    @Ignore("core: advice kept through a moment of doubt asks to tap a string that is tapped already")
     @Test
     fun `with a string tapped nobody is asked to tap one, also in a moment of doubt`() {
         mic.pluck(400.0, cents = -40.0)

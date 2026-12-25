@@ -4,7 +4,6 @@ import com.makingiants.android.banjotuner.StagedMic.Companion.ANSWERS
 import com.makingiants.android.banjotuner.StagedMic.Companion.G3
 import com.makingiants.android.banjotuner.StagedMic.Companion.LOUD
 import com.makingiants.android.banjotuner.StagedMic.Companion.WORDS
-import org.junit.Ignore
 import org.junit.Test
 import kotlin.math.abs
 import kotlin.math.exp
@@ -39,7 +38,6 @@ class MicCheckFollowTest {
             }
         }
 
-    @Ignore("core: with no string tapped, a string plucked again 80 cents or more from its last reading gets no advice")
     @Test
     fun `a string turned well past its note is advised at the next pluck`() {
         mic.pluck(500.0, cents = -45.0)

@@ -4,7 +4,6 @@ import com.makingiants.android.banjotuner.StagedMic.Companion.ANSWERS
 import com.makingiants.android.banjotuner.StagedMic.Companion.D3
 import com.makingiants.android.banjotuner.StagedMic.Companion.G3
 import com.makingiants.android.banjotuner.StagedMic.Companion.WORDS
-import org.junit.Ignore
 import org.junit.Test
 import kotlin.math.exp
 import kotlin.math.pow
@@ -124,7 +123,6 @@ class MicCheckTest {
         assertEquals(setOf(1), check.done)
     }
 
-    @Ignore("core: the next string, plucked early, ends the moment of in tune after 350 ms with a hint")
     @Test
     fun `the next string, plucked early, does not cut the moment of in tune short`() {
         mic.pluck(1000.0)
@@ -143,7 +141,6 @@ class MicCheckTest {
         assertEquals(-1.0, check.moment)
     }
 
-    @Ignore("core: after in tune the string that still rings is not read again, so turning its peg goes unnoticed until the next pluck")
     @Test
     fun `a ringing string that is turned off pitch takes the confirmation back`() {
         mic.pluck(1200.0, fadePerSecond = 1.0)

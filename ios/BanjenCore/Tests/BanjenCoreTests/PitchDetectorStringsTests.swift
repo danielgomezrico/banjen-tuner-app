@@ -131,7 +131,7 @@ struct PitchDetectorStringsTests {
         for seed in Self.readLow { try property(only: seed, check) }
     }
 
-    @Test(.disabled("core: a string over 500 Hz with an octave ten times as loud is read an octave or a twelfth low"))
+    @Test
     func aHighStringWithAnOverwhelmingOctaveIsNotReadLower() throws {
         for seed in Self.readLow {
             try property(only: seed) { random in

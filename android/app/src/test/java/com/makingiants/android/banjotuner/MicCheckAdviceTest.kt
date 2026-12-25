@@ -8,7 +8,6 @@ import com.makingiants.android.banjotuner.StagedMic.Companion.G3
 import com.makingiants.android.banjotuner.StagedMic.Companion.LOUD
 import com.makingiants.android.banjotuner.StagedMic.Companion.READING_MS
 import com.makingiants.android.banjotuner.StagedMic.Companion.WORDS
-import org.junit.Ignore
 import org.junit.Test
 import kotlin.math.exp
 import kotlin.math.pow
@@ -491,7 +490,6 @@ class MicCheckAdviceTest {
         assertEquals(MicCheckPhase.WAITING, check.phase)
     }
 
-    @Ignore("core: the remembered room level grows while a player keeps plucking, until the plucks are not loud over it")
     @Test
     fun `a player who plucks again and again gets an answer for every pluck`() =
         repeat(20) {

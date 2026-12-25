@@ -3,7 +3,6 @@ package com.makingiants.android.banjotuner
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Assume.assumeTrue
-import org.junit.Ignore
 import org.junit.Test
 import java.util.stream.Collectors
 
@@ -131,7 +130,6 @@ class AcceptanceTest {
     @Test
     fun stall() = holds("stall")
 
-    @Ignore("core: IN_TUNE stays over an off string whose pluck fell into a gap in the readings, stallslip#700001")
     @Test
     fun stallslip() = holds("stallslip")
 
@@ -140,6 +138,21 @@ class AcceptanceTest {
 
     @Test
     fun hpleakfaint() = holds("hpleakfaint")
+
+    /** Scenes that made the app say something untrue while it was built, each for a reason of its own. */
+    @Test
+    fun `what went wrong once stays right`() =
+        listOf(
+            // Another string is gone and the one that rang all the while comes out from under it.
+            Triple("ringpair", 20, 7),
+            // The app was held up while the string was turned and plucked again: "in tune" was for the old pitch.
+            Triple("stallslip", 18, 202),
+            // A quick second pluck was read as another string.
+            Triple("holdrepluck", 19, 7),
+        ).forEach { (family, i, seed) ->
+            val verdict = Verdict().also { it.add(judge(family, i, seed)) }
+            assertTrue("$family $i $seed: ${verdict.details}", !verdict.faulty)
+        }
 
     @Test
     fun `every family has a test and a floor`() {
@@ -183,14 +196,21 @@ class AcceptanceTest {
         (0 until scenes)
             .toList()
             .parallelStream()
-            .map { i ->
-                val case = AcceptanceScenes.case(family, i, seed)
-                val scene = case.scene
-                val shown = AcceptanceRig.play(scene.render(), scene.sampleRate, case.setup, AppAdviser(scene.sampleRate, case.setup))
-                AcceptanceOracle(case.name, scene.voices, case.setup, scene.seconds, scene.noise).judge(shown)
-            }.collect(Collectors.toList())
+            .map { judge(family, it, seed) }
+            .collect(Collectors.toList())
             .forEach(total::add)
         return total
+    }
+
+    private fun judge(
+        family: String,
+        i: Int,
+        seed: Int,
+    ): Verdict {
+        val case = AcceptanceScenes.case(family, i, seed)
+        val scene = case.scene
+        val shown = AcceptanceRig.play(scene.render(), scene.sampleRate, case.setup, AppAdviser(scene.sampleRate, case.setup))
+        return AcceptanceOracle(case.name, scene.voices, case.setup, scene.seconds, scene.noise).judge(shown)
     }
 
     private companion object {
