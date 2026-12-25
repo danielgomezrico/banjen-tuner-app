@@ -19,7 +19,7 @@ enum class MicMessage(
     PLUCK(R.string.mic_word_play, aloud = Aloud.NEVER),
     TONE(R.string.mic_word_tone, R.string.mic_word_tone_sub, aloud = Aloud.NEVER),
 
-    /** The session has waited for this string for a while and nothing was heard. */
+    /** The session has waited for this string for a while and no note was heard. */
     NOT_HEARD(R.string.mic_word_not_heard, R.string.mic_word_not_heard_sub),
     PLUCK_AGAIN(R.string.mic_word_again, R.string.mic_word_again_sub),
     REST_OTHERS(R.string.mic_word_others, R.string.mic_word_others_sub),
@@ -52,10 +52,10 @@ enum class MicMessage(
     enum class Aloud { NEVER, PROBLEM, VERDICT, AT_ONCE }
 }
 
-/** [waitingLong]: the session has waited for this string for a while. */
+/** [heardNothing]: the session has waited for this string for a while without a note. */
 fun micMessage(
     state: MicCheckState,
-    waitingLong: Boolean = false,
+    heardNothing: Boolean = false,
 ): MicMessage =
     when (state.phase) {
         MicCheckPhase.OFF, MicCheckPhase.DENIED -> {
@@ -75,7 +75,7 @@ fun micMessage(
         }
 
         MicCheckPhase.WAITING -> {
-            reason(state.hint) ?: if (waitingLong) MicMessage.NOT_HEARD else MicMessage.PLUCK
+            reason(state.hint) ?: if (heardNothing) MicMessage.NOT_HEARD else MicMessage.PLUCK
         }
 
         MicCheckPhase.NOISY -> {
@@ -164,8 +164,9 @@ fun micStripNote(state: MicCheckState): Int =
     }
 
 /**
- * Picks what a screen reader says: one verdict or reason for each pluck, once it has settled, and "in tune" at once.
- * The words on screen change far more often than anyone could listen to. All times are milliseconds.
+ * Picks what a screen reader says: one verdict for each pluck, once it has settled, another when it turns out to be
+ * the other way round, and "in tune" at once. The words on screen change far more often than anyone could listen to.
+ * All times are milliseconds.
  */
 class MicSpeech {
     companion object {
@@ -181,15 +182,24 @@ class MicSpeech {
     private var latest = MicMessage.NOTHING
     private var since = 0.0
     private var quietSince: Double? = null
+    private var string = -1
 
     /** The words of the last pluck are over, so even the same words are news again. */
     private var fresh = true
-    private var verdictSaid = false
 
+    /** [string] is the one that [message] is about, -1 for none. */
     fun update(
         message: MicMessage,
+        string: Int,
         now: Double,
     ) {
+        if (string != this.string) {
+            // What was said is not about this string.
+            this.string = string
+            said = MicMessage.NOTHING
+            latest = MicMessage.NOTHING
+            fresh = true
+        }
         if (message.aloud == MicMessage.Aloud.NEVER) {
             val quiet = quietSince ?: now
             quietSince = quiet
@@ -200,13 +210,10 @@ class MicSpeech {
         }
         quietSince = null
         if (message != latest) {
-            // A string that was in tune and is not any more needs its verdict, even without a pause.
-            if (latest.aloud == MicMessage.Aloud.AT_ONCE) verdictSaid = false
             latest = message
             since = now
             if (fresh) {
                 fresh = false
-                verdictSaid = false
                 // Emptied for this one update, because a screen reader only reads a text that changes.
                 said = MicMessage.NOTHING
                 return
@@ -216,12 +223,17 @@ class MicSpeech {
         val due =
             when (message.aloud) {
                 MicMessage.Aloud.AT_ONCE -> true
-                MicMessage.Aloud.VERDICT -> settled && !verdictSaid
+                MicMessage.Aloud.VERDICT -> settled && side(message) != side(said)
                 else -> settled
             }
-        if (due) {
-            said = message
-            if (message.aloud == MicMessage.Aloud.VERDICT) verdictSaid = true
-        }
+        if (due) said = message
     }
+
+    /** Which way a verdict points: "too low" and "too low, a little" are the same news, "too high" is not. */
+    private fun side(message: MicMessage) =
+        when (message) {
+            MicMessage.LOW, MicMessage.LOW_A_LITTLE, MicMessage.LOW_ONLY, MicMessage.LOW_UNSURE -> MicMessage.LOW
+            MicMessage.HIGH, MicMessage.HIGH_A_LITTLE, MicMessage.HIGH_ONLY, MicMessage.HIGH_UNSURE -> MicMessage.HIGH
+            else -> message
+        }
 }

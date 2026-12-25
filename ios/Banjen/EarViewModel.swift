@@ -26,7 +26,7 @@ final class EarViewModel {
     // MARK: - Computed
     var currentInstrument: Instrument { ALL_INSTRUMENTS[instrumentIndex] }
     var currentTuning: Tuning { currentInstrument.tunings[tuningIndex] }
-    var micMessage: MicMessage { MicMessage(tuner.state, waitingLong: sessionWait.offersNext) }
+    var micMessage: MicMessage { MicMessage(tuner.state, heardNothing: sessionWait.heardNothing) }
 
     /// What VoiceOver finds above the strip: what was said last, or else what the screen says now.
     var micAdviceText: String {
@@ -39,6 +39,8 @@ final class EarViewModel {
     let tuner = TunerController()
     private var routeTask: Task<Void, Never>?
     private var interruptionTask: Task<Void, Never>?
+    private var engineTask: Task<Void, Never>?
+    private var resetTask: Task<Void, Never>?
     private var micOffTask: Task<Void, Never>?
     private var sessionTask: Task<Void, Never>?
     private let prefs: UserDefaults
@@ -81,8 +83,23 @@ final class EarViewModel {
         interruptionTask = Task { [weak self] in
             let types = NotificationCenter.default.notifications(named: AVAudioSession.interruptionNotification)
                 .compactMap { $0.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt }
-            for await type in types where type == AVAudioSession.InterruptionType.began.rawValue {
-                self?.tuner.wasInterrupted()
+            for await type in types {
+                if type == AVAudioSession.InterruptionType.began.rawValue {
+                    self?.tuner.wasInterrupted()
+                } else {
+                    self?.tuner.soundMayBeBack()
+                }
+            }
+        }
+        engineTask = Task { [weak self] in
+            for await _ in NotificationCenter.default.notifications(named: .AVAudioEngineConfigurationChange).map({ _ in () }) {
+                self?.tuner.soundMayBeBack()
+            }
+        }
+        resetTask = Task { [weak self] in
+            for await _ in NotificationCenter.default.notifications(named: AVAudioSession.mediaServicesWereResetNotification)
+                .map({ _ in () }) {
+                self?.tuner.audioWasReset()
             }
         }
     }
@@ -157,7 +174,7 @@ final class EarViewModel {
     /// What goes along with the check on every frame: what is said aloud, and whether the screen may go dark.
     private func followMic(now: Double) {
         let mic = tuner.state
-        micSpeech.update(micMessage, now: now)
+        micSpeech.update(micMessage, string: mic.active, now: now)
         if micSpeech.said != micSaid {
             micSaidString = mic.active
             micSaid = micSpeech.said
@@ -193,6 +210,8 @@ final class EarViewModel {
     // MARK: - Instrument / Tuning
 
     func selectInstrument(_ index: Int) {
+        // The session goes over the strings of the old tuning.
+        if sessionModeActive { exitSessionMode() }
         isVolumeLow = false
         instrumentIndex = index
         tuningIndex = 0
@@ -202,6 +221,7 @@ final class EarViewModel {
     }
 
     func selectTuning(_ index: Int) {
+        if sessionModeActive { exitSessionMode() }
         isVolumeLow = false
         tuningIndex = index
         tuner.retarget(targetsHz: targetsHz, selected: -1)
@@ -237,15 +257,15 @@ final class EarViewModel {
                     if Task.isCancelled { return }
                     let mic = self.tuner.state
                     self.sessionWait = self.sessionWait.after(
-                        ms: Self.sessionStepMs, hearing: mic.hearing, inTune: mic.phase == .inTune
+                        ms: Self.sessionStepMs, hearing: mic.hearing, inTune: mic.phase == .inTune, note: mic.hz > 0
                     )
                 }
                 self.sessionSkips = false
             }
             guard let self else { return }
             self.sessionWait = MicSessionWait()
-            // Leave the last "in tune" on screen instead of clearing it.
-            if self.tuner.state.listening { self.sessionModeActive = false } else { self.exitSessionMode() }
+            // Leave the last "in tune" on screen instead of clearing it. Anything else ends with the tone.
+            if self.tuner.state.phase == .inTune { self.sessionModeActive = false } else { self.exitSessionMode() }
         }
     }
 
@@ -304,6 +324,8 @@ final class EarViewModel {
     func release() {
         routeTask?.cancel()
         interruptionTask?.cancel()
+        engineTask?.cancel()
+        resetTask?.cancel()
         keepScreenOn(false)
         tuner.release()
     }

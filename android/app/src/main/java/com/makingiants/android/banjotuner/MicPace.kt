@@ -7,6 +7,8 @@ package com.makingiants.android.banjotuner
 data class MicSessionWait(
     val waitedMs: Long = 0,
     val untunedMs: Long = 0,
+    /** A note of the string was heard since the session came to it. */
+    val heard: Boolean = false,
 ) {
     companion object {
         /** How far into a string's time the session waits until it is in tune. */
@@ -19,14 +21,18 @@ data class MicSessionWait(
     val over get() = waitedMs >= SECONDS_PER_STRING * 1000L
     val offersNext get() = untunedMs >= OFFER_NEXT_MS
 
+    /** Only then may the screen say that nothing was heard. */
+    val heardNothing get() = offersNext && !heard
+
     fun after(
         ms: Long,
         hearing: Boolean,
         inTune: Boolean,
+        note: Boolean = false,
     ) = if (hearing && !inTune) {
-        MicSessionWait(IN_TUNE_FROM_MS, untunedMs + ms)
+        MicSessionWait(IN_TUNE_FROM_MS, untunedMs + ms, heard || note || inTune)
     } else {
-        MicSessionWait(waitedMs + ms)
+        MicSessionWait(waitedMs + ms, heard = heard || note || inTune)
     }
 }
 

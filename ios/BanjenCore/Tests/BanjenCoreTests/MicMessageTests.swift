@@ -66,9 +66,9 @@ struct MicMessageTests {
     }
 
     @Test func aSessionThatWaitsLongSaysThatNothingWasHeardUnlessItKnowsWhy() {
-        #expect(MicMessage(state(.waiting), waitingLong: true) == .notHeard)
-        #expect(MicMessage(state(.waiting, .comeCloser), waitingLong: true) == .comeCloser)
-        #expect(MicMessage(state(.flat), waitingLong: true) == .low)
+        #expect(MicMessage(state(.waiting), heardNothing: true) == .notHeard)
+        #expect(MicMessage(state(.waiting, .comeCloser), heardNothing: true) == .comeCloser)
+        #expect(MicMessage(state(.flat), heardNothing: true) == .low)
     }
 
     @Test func allStringsInTuneIsMoreThanOne() {
@@ -116,11 +116,11 @@ struct MicSpeechTests {
         var now = 0.0
         var said: [MicMessage] = []
 
-        mutating func show(_ message: MicMessage, _ ms: Int) {
+        mutating func show(_ message: MicMessage, _ ms: Int, string: Int = 1) {
             for _ in 0 ..< ms / 16 {
                 let before = speech.said
                 now += 16
-                speech.update(message, now: now)
+                speech.update(message, string: string, now: now)
                 if speech.said != before && speech.said != .nothing { said.append(speech.said) }
             }
         }
@@ -161,6 +161,44 @@ struct MicSpeechTests {
         listener.show(.right, 1000)
         listener.show(.pluckAgain, 1000)
         #expect(listener.said == [.right, .pluckAgain])
+    }
+
+    @Test func theOppositeVerdictIsSaidAlthoughTheStringNeverWentQuiet() {
+        var listener = Listener()
+        listener.show(.low, 1500)
+        listener.show(.pluck, 100)
+        listener.show(.highALittle, 1000)
+        listener.show(.high, 1000)
+        listener.show(.low, 1000)
+        #expect(listener.said == [.low, .highALittle, .low])
+    }
+
+    @Test func aVerdictAfterAReasonIsSaidAlsoWhenItIsTheOneFromBefore() {
+        var listener = Listener()
+        listener.show(.low, 1000)
+        listener.show(.pluckAgain, 1000)
+        listener.show(.low, 1000)
+        #expect(listener.said == [.low, .pluckAgain, .low])
+    }
+
+    @Test func anotherStringInTuneIsSaidAlthoughTheFirstOneNeverWentQuiet() {
+        var listener = Listener()
+        listener.show(.inTune, 1000, string: 0)
+        listener.show(.pluck, 100, string: 1)
+        listener.show(.right, 500, string: 1)
+        listener.show(.inTune, 1000, string: 1)
+        listener.show(.inTune, 1000, string: 2)
+        #expect(listener.said == [.inTune, .inTune, .inTune])
+    }
+
+    @Test func whatWasSaidDoesNotStayForAnotherStringOrForNone() {
+        var listener = Listener()
+        for next in [2, -1] {
+            listener.show(.high, 1000, string: 1)
+            #expect(listener.speech.said == .high)
+            listener.show(.pluck, 16, string: next)
+            #expect(listener.speech.said == .nothing)
+        }
     }
 
     @Test func waitingAndTheToneAreNeverSaidAndTurningOffLeavesNothing() {

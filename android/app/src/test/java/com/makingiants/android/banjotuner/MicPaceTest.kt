@@ -34,6 +34,16 @@ class MicPaceTest {
         assertTrue(wait(2, hearing = true, inTune = true, from = tuned).over)
     }
 
+    @Test
+    fun `a session never says that nothing was heard of a string that it has read`() {
+        assertTrue(wait(20, hearing = true).heardNothing)
+        val read = MicSessionWait().after(100, hearing = true, inTune = false, note = true)
+        val long = wait(30, hearing = true, from = read)
+        assertTrue(long.offersNext)
+        assertFalse(long.heardNothing)
+        assertFalse(wait(30, hearing = true, from = wait(1, hearing = true, inTune = true)).heardNothing)
+    }
+
     /** The core as the session drives it: a string is tuned when [plucked] says so, or skipped after a while. */
     private fun session(plucked: Set<Int>): MicCheck {
         val targets =

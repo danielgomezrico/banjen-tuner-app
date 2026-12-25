@@ -2,6 +2,8 @@ package com.makingiants.android.banjotuner
 
 import android.Manifest
 import android.content.Context
+import android.content.pm.ActivityInfo
+import android.content.res.Configuration
 import android.os.Handler
 import android.os.Looper
 import android.os.ParcelFileDescriptor
@@ -166,6 +168,20 @@ class MicCheckFlowTest {
             playUntil(MicCheckPhase.IN_TUNE, from = if (index % 2 == 0) -45.0 else 40.0, glideMs = 1200)
         }
         assertTrue(tuner.state.allDone)
+    }
+
+    @Test
+    fun turningThePhone_keepsTheStringAndTheMarks() {
+        turnOnWithHeadphones()
+        tapString(0)
+        playUntil(MicCheckPhase.IN_TUNE)
+        tapString(2)
+        val activity = rule.activity
+        rule.runOnUiThread { activity.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE }
+        rule.waitUntil(timeoutMillis = 5_000) { activity.resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE }
+        assertFalse(activity.isDestroyed)
+        assertEquals(2, tuner.state.selected)
+        assertEquals(setOf(0), tuner.state.done)
     }
 
     @Test
