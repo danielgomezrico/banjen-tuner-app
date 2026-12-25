@@ -146,6 +146,13 @@ class MicCheck {
          */
         private const val OWN_SHARE = 0.006
 
+        /**
+         * Two strings struck at once can repeat together at the pitch of a third, and the noise of the attack
+         * passes for its overtones. That share is small and is soon gone; a string keeps its own as it fades.
+         */
+        private const val OWN_PLENTY = 0.02
+        private const val OWN_KEPT = 0.5
+
         /** A pluck is at least this much louder than the three readings before it. */
         private const val PLUCK_RISE = 1.4
 
@@ -482,6 +489,9 @@ class MicCheck {
     /** The pitches that began with the pluck: a string that only goes on ringing is not among them. */
     private var began: List<Double> = emptyList()
 
+    /** The most of the sound that was only its own, for each pitch since the pluck. */
+    private var ownMost: List<Pitch> = emptyList()
+
     /** Whether the readings since the pluck agree on one pitch; [steady] once the note has also begun to fade. */
     private var agreed = false
 
@@ -538,6 +548,7 @@ class MicCheck {
         lately = emptyList()
         before = emptyList()
         began = emptyList()
+        ownMost = emptyList()
         leaking = false
         leakSince = null
         faints = emptyList()
@@ -671,11 +682,14 @@ class MicCheck {
         if (pluck != earlier) {
             before = lately
             began = emptyList()
+            ownMost = emptyList()
         }
         lately = (lately + sound).takeLast(3)
         if (plucked) {
             for (pitch in sound.pitches) {
                 if (outgrows(pitch, sound.level) && began.none { same(it, pitch.hz) }) began = began + pitch.hz
+                val most = ownMost.firstOrNull { same(it.hz, pitch.hz) }
+                if (most == null || pitch.own > most.own) ownMost = ownMost.filter { it !== most } + pitch
             }
         }
         if (plucked && !agreed && loud && at - pluckedAt >= UNCLEAR_MS) {
@@ -967,7 +981,10 @@ class MicCheck {
      * Whether [note] has overtones that are only its own, more of them than noise alone leaves there. Without
      * them it can be two other strings that only together repeat at its pitch, with this string silent.
      */
-    private fun isOwn(note: Note) = note.own >= maxOf(OWN_SHARE, note.depth)
+    private fun isOwn(note: Note): Boolean {
+        val most = ownMost.firstOrNull { same(it.hz, note.hz) }?.own ?: 0.0
+        return note.own >= maxOf(OWN_SHARE, note.depth) && note.own >= minOf(OWN_PLENTY, OWN_KEPT * most)
+    }
 
     /**
      * Whether other notes sound along with [note]: then a longer period repeats much better than the note's own.
