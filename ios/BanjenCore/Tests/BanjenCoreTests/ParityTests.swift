@@ -29,6 +29,25 @@ struct ParityTests {
         let phases: [String]
         let hints: [String]
         let scenes: [Scene]
+        let eveningMs: Int
+        let evenings: [[Change]]
+    }
+
+    /// A moment when the check began to say something else, and everything it said then.
+    private struct Change: Decodable {
+        let now: Int
+        let tick: Tick
+
+        init(from decoder: any Decoder) throws {
+            var list = try decoder.unkeyedContainer()
+            now = try list.decode(Int.self)
+            tick = try list.decode(Tick.self)
+        }
+
+        init(now: Int, tick: Tick) {
+            self.now = now
+            self.tick = tick
+        }
     }
 
     private struct Scene: Decodable {
@@ -71,6 +90,13 @@ struct ParityTests {
             let done: [Int]
             let confirmed: Bool
             let wantsTone: Bool
+
+            /// The bars move with every reading; whether anything else is new.
+            func saysTheSame(as other: State) -> Bool {
+                phase == other.phase && hint == other.hint && paused == other.paused && sure == other.sure
+                    && active == other.active && done == other.done && confirmed == other.confirmed
+                    && wantsTone == other.wantsTone
+            }
         }
 
         let state: State
@@ -163,6 +189,94 @@ struct ParityTests {
         }
     }
 
+    /// One string that rings: every reading finds it `fade` times as loud and `turn` times as high.
+    private struct Ringing {
+        var hz = 0.0
+        var level = 0.0
+        var fade = 0.0
+        var turn = 1.0
+    }
+
+    /// The evening that ParityFixtureTest.kt draws from the same seed, draw for draw.
+    private static func evening(seed: Int, _ fixture: Fixture) -> [Change] {
+        let banjo = [146.83, 196.0, 246.94, 293.66]
+        var random = SeededRandom(seed: seed)
+        var check = MicCheck()
+        var string = random.nextInt(banjo.count + 1) - 1
+        var headphones = random.nextInt(4) != 0
+        check.retarget(targets: banjo, selected: string, now: 0)
+        check.setHeadphones(headphones, now: 0)
+        check.turnOn(now: 0)
+
+        var now = 0
+        var at = 0.0
+        // What was plucked last, and what may still ring from before.
+        var ringing = [Ringing(), Ringing()]
+        var changes: [Change] = []
+        var said: Tick.State?
+        while now < fixture.eveningMs {
+            let until = now + random.nextInt(100, 1800)
+            var lost = false
+            switch random.nextInt(12) {
+            case 0: ringing[0].level = 0
+            case 1:
+                let hz = random.between(90, 700)
+                ringing[0] = Ringing(hz: hz, level: random.between(0.001, 0.05), fade: 1)
+            case 2: lost = true
+            case 3:
+                string = random.nextInt(banjo.count + 1) - 1
+                check.select(string, targetHz: string < 0 ? 0 : banjo[string], now: Double(now))
+            case 4:
+                headphones.toggle()
+                check.setHeadphones(headphones, now: Double(now))
+            default:
+                if random.nextBool() { ringing[1] = ringing[0] }
+                let plucked = string < 0 || random.nextInt(4) == 0 ? random.nextInt(banjo.count) : string
+                let off = random.nextBool() ? 0.004 : 0.04
+                let hz = banjo[plucked] * (1 + random.between(-off, off))
+                let level = random.between(0, 0.5) * random.between(0, 0.5)
+                let fade = random.between(0.9, 0.99)
+                let turn = random.nextInt(4) == 0 ? 1 + random.between(-0.001, 0.001) : 1
+                ringing[0] = Ringing(hz: hz, level: level, fade: fade, turn: turn)
+            }
+            while now < until {
+                now += fixture.tickMs
+                while at + 23 <= Double(now) {
+                    at += 23
+                    let sound = reading(&random, &ringing)
+                    if !lost { check.hear(sound, at: at, now: Double(now)) }
+                }
+                check.tick(now: Double(now))
+                let tick = Tick(check)
+                if said.map({ !$0.saysTheSame(as: tick.state) }) ?? true { changes.append(Change(now: now, tick: tick)) }
+                said = tick.state
+            }
+        }
+        return changes
+    }
+
+    private static func reading(_ random: inout SeededRandom, _ strings: inout [Ringing]) -> Sound {
+        let room = random.between(0, 0.0006)
+        let energy = strings.reduce(room * room) { $0 + $1.level * $1.level }
+        var pitches: [Pitch] = []
+        for index in strings.indices {
+            let string = strings[index]
+            let share = string.level * string.level / energy
+            let wild = random.nextInt(50) == 0 ? 2.0 : 1
+            let depth = random.between(0, 0.05) + 0.1 * (1 - share)
+            let sharpness = random.between(2, 8)
+            let pitch = Pitch(
+                hz: string.hz * wild, depth: depth, own: 0.6 * share, sharpness: sharpness, soft: random.between(0, 0.03)
+            )
+            if share > 0.02 { pitches.append(pitch) }
+            strings[index].level *= string.fade
+            strings[index].hz *= string.turn
+        }
+        let clearest = pitches.min { $0.depth < $1.depth }
+        let hz = clearest.map { $0.depth < 0.1 ? $0.hz : 0 } ?? 0
+        return Sound(hz: hz, level: energy.squareRoot(), pitches: pitches.sorted { $0.hz > $1.hz })
+    }
+
     private static func compare(_ now: [Tick], _ scene: Scene, exactly: Bool) {
         #expect(now.count == scene.ticks.count, "\(scene.name)")
         for (index, (swift, kotlin)) in zip(now, scene.ticks).enumerated() {
@@ -207,6 +321,20 @@ struct ParityTests {
         let fixture = try Self.fixture.get()
         for (scene, sounds) in zip(fixture.scenes, try Self.heard.get()) {
             Self.compare(Self.play(scene, fixture, sounds: sounds), scene, exactly: false)
+        }
+    }
+
+    @Test func theCheckSaysTheSameOnManyMadeUpEvenings() throws {
+        let fixture = try Self.fixture.get()
+        #expect(fixture.evenings.count >= 60)
+        for (index, kotlin) in fixture.evenings.enumerated() {
+            let swift = Self.evening(seed: index + 1, fixture)
+            let first = zip(swift, kotlin).first { a, b in
+                a.now != b.now || a.tick.state != b.tick.state || !Self.alike(a.tick.cents, b.tick.cents)
+                    || !Self.alike(a.tick.hz, b.tick.hz)
+            }
+            if let (a, b) = first { Issue.record("evening \(index + 1): Swift says \(a), Kotlin \(b)") }
+            #expect(swift.count == kotlin.count, "evening \(index + 1)")
         }
     }
 

@@ -6,6 +6,8 @@ import java.math.BigDecimal
 import java.math.MathContext
 import kotlin.math.PI
 import kotlin.math.abs
+import kotlin.math.sqrt
+import kotlin.random.Random
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
@@ -27,6 +29,20 @@ class ParityFixtureTest {
         const val TOLERANCE = 1e-7
         const val NAME = "parity/mic-check.json"
 
+        /** Made-up evenings of tuning, one for each seed from 1. */
+        const val EVENINGS = 60
+        const val EVENING_MS = 20_000
+
+        val ANSWERS =
+            listOf(
+                MicCheckPhase.FLAT,
+                MicCheckPhase.CLOSE_FLAT,
+                MicCheckPhase.HOLD,
+                MicCheckPhase.IN_TUNE,
+                MicCheckPhase.CLOSE_SHARP,
+                MicCheckPhase.SHARP,
+                MicCheckPhase.FAR,
+            )
         val NUMBER = Regex("""-?\d+(\.\d+)?([eE][-+]?\d+)?""")
         val BANJO = listOf(146.83, 196.0, 246.94, 293.66)
         val DROP_C = listOf(130.81, 196.0, 246.94, 293.66)
@@ -201,6 +217,110 @@ class ParityFixtureTest {
         return Played(sounds, ticks, shown)
     }
 
+    /** One string that rings: every reading finds it [fade] times as loud and [turn] times as high. */
+    private class Ringing(
+        var hz: Double,
+        var level: Double,
+        val fade: Double,
+        val turn: Double,
+    )
+
+    /**
+     * Plucks, strings that ring on, hums, silences, lost readings and taps in any order, given to the check as
+     * readings, so that every rule of it meets the others. Only adding, multiplying and square roots: ParityTests.swift
+     * draws the same evening from the same seed, bit for bit, and the file holds only the moments when the answer changed.
+     */
+    private fun evening(seed: Int): Pair<List<String>, Set<Enum<*>>> {
+        val random = Random(seed)
+        val check = MicCheck()
+        var string = random.nextInt(BANJO.size + 1) - 1
+        var headphones = random.nextInt(4) != 0
+        check.retarget(BANJO, string, 0.0)
+        check.setHeadphones(headphones, 0.0)
+        check.turnOn(0.0)
+
+        var now = 0
+        var at = 0.0
+        var before = Ringing(0.0, 0.0, 0.0, 1.0)
+        var last = Ringing(0.0, 0.0, 0.0, 1.0)
+        var state = ""
+        val changes = ArrayList<String>()
+        val shown = HashSet<Enum<*>>()
+        while (now < EVENING_MS) {
+            val until = now + random.nextInt(100, 1800)
+            var lost = false
+            when (random.nextInt(12)) {
+                0 -> {
+                    last.level = 0.0
+                }
+
+                1 -> {
+                    last = Ringing(random.between(90.0, 700.0), random.between(0.001, 0.05), 1.0, 1.0)
+                }
+
+                2 -> {
+                    lost = true
+                }
+
+                3 -> {
+                    string = random.nextInt(BANJO.size + 1) - 1
+                    check.select(string, if (string < 0) 0.0 else BANJO[string], now.toDouble())
+                }
+
+                4 -> {
+                    headphones = !headphones
+                    check.setHeadphones(headphones, now.toDouble())
+                }
+
+                else -> {
+                    if (random.nextBoolean()) before = last
+                    val plucked = if (string < 0 || random.nextInt(4) == 0) random.nextInt(BANJO.size) else string
+                    val off = if (random.nextBoolean()) 0.004 else 0.04
+                    val hz = BANJO[plucked] * (1 + random.between(-off, off))
+                    val level = random.between(0.0, 0.5) * random.between(0.0, 0.5)
+                    val fade = random.between(0.9, 0.99)
+                    last = Ringing(hz, level, fade, if (random.nextInt(4) == 0) 1 + random.between(-0.001, 0.001) else 1.0)
+                }
+            }
+            while (now < until) {
+                now += TICK_MS
+                while (at + 23 <= now) {
+                    at += 23
+                    val sound = reading(random, listOf(last, before))
+                    if (!lost) check.hear(sound, at, now.toDouble())
+                }
+                check.tick(now.toDouble())
+                shown += check.phase
+                shown += check.hint
+                val says = with(check) { json(listOf(phase, hint, paused, sure, active, done.sorted(), confirmed, wantsTone)) }
+                if (says != state) changes += "[$now,${json(check)}]"
+                state = says
+            }
+        }
+        return changes to shown
+    }
+
+    private fun reading(
+        random: Random,
+        strings: List<Ringing>,
+    ): Sound {
+        val room = random.between(0.0, 0.0006)
+        val energy = strings.fold(room * room) { sum, it -> sum + it.level * it.level }
+        val pitches = ArrayList<Pitch>()
+        for (string in strings) {
+            val share = string.level * string.level / energy
+            val wild = if (random.nextInt(50) == 0) 2.0 else 1.0
+            val depth = random.between(0.0, 0.05) + 0.1 * (1 - share)
+            val pitch = Pitch(string.hz * wild, depth, 0.6 * share, random.between(2.0, 8.0), random.between(0.0, 0.03))
+            if (share > 0.02) pitches += pitch
+            string.level *= string.fade
+            string.hz *= string.turn
+        }
+        val clearest = pitches.minByOrNull { it.depth }
+        val hz = if (clearest != null && clearest.depth < 0.1) clearest.hz else 0.0
+        return Sound(hz, sqrt(energy), pitches.sortedByDescending { it.hz })
+    }
+
     private fun rounded(value: Double) = BigDecimal(value).round(MathContext(9)).toDouble()
 
     /** The check hears the numbers as they stand in the file, so that iOS can hear exactly the same. */
@@ -245,6 +365,8 @@ class ParityFixtureTest {
 
     private val played by lazy { scenes.map { it to play(it) } }
 
+    private val evenings by lazy { (1..EVENINGS).map { evening(it) } }
+
     private fun fixture() =
         """
         |{"sampleRate":$SAMPLE_RATE,"hop":${MicCapture.HOP},"tickMs":$TICK_MS,"partials":$PARTIALS,
@@ -255,6 +377,8 @@ class ParityFixtureTest {
         |"tick":["phase","hint","bars","paused","sure","active","done","confirmed","cents","hz","wants tone"],
         |"scenes":[
         |${played.joinToString(",\n") { (scene, played) -> json(scene, played) }}
+        |],"eveningMs":$EVENING_MS,"evening":["ms","tick"],"evenings":[
+        |${evenings.joinToString(",\n") { (changes, _) -> changes.joinToString(",\n", "[", "]") }}
         |]}
         |
         """.trimMargin()
@@ -309,5 +433,11 @@ class ParityFixtureTest {
         val everything = played.flatMap { it.second.shown }.toSet()
         assertEquals(setOf<Enum<*>>(MicCheckPhase.OFF, MicCheckPhase.DENIED), MicCheckPhase.entries.toSet() - everything)
         assertEquals(emptySet<Enum<*>>(), MicHint.entries.toSet() - everything)
+    }
+
+    @Test
+    fun `the evenings are full of answers`() {
+        val shown = evenings.flatMap { it.second }.groupingBy { it }.eachCount()
+        for (phase in ANSWERS) assertTrue((shown[phase] ?: 0) >= 5, "$phase in only ${shown[phase]} evenings: $shown")
     }
 }
