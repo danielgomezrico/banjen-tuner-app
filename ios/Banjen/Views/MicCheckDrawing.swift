@@ -14,6 +14,8 @@ struct MicWords: Equatable {
 struct StringColumn {
     let centerX: CGFloat
     let bandWidth: CGFloat
+    /// How far from the middle the player's string is drawn at most.
+    let reach: CGFloat
     let top: CGFloat
     let gapTop: CGFloat
     let gapBottom: CGFloat
@@ -63,7 +65,7 @@ struct MicCheckPainter {
         for echo in MatchMoment.echoes(ms: check.moment) where echo.alpha > 0 {
             let reach = column.bandWidth * echo.distance
             for side in [-1.0, 1] {
-                for (from, to) in [(column.top, column.gapTop), (column.gapBottom, column.bottom)] {
+                for (from, to) in [(column.top, column.gapTop), (column.gapBottom, column.bottom)] where to > from {
                     var path = Path()
                     path.move(to: CGPoint(x: column.centerX + side * reach * 0.8, y: from))
                     path.addQuadCurve(
@@ -95,7 +97,7 @@ struct MicCheckPainter {
         let toneSway = check.wantsTone && !reducedMotion ? 2.5 : 0
         let amplitude = (toneSway * (1 - near) + 6 * pulse) * still
         let yoursAmplitude = max(amplitude * 0.8, reducedMotion ? 0 : 1.2 * still)
-        let offset = drawnOffset(limit: column.bandWidth / 2 - 9) * (1 - 0.75 * check.gather)
+        let offset = drawnOffset(limit: column.reach) * (1 - 0.75 * check.gather)
         let gap = 9 * still
 
         for (from, to, _) in parts {
@@ -112,9 +114,9 @@ struct MicCheckPainter {
         }
     }
 
-    /// A string that is already in tune while it is not the selected one: thicker, with a check by its label.
+    /// A string that is already in tune while it is not the selected one: thicker.
     func drawDone(
-        _ ctx: GraphicsContext, column: StringColumn, idle: Color, active: Color, ink: Color,
+        _ ctx: GraphicsContext, column: StringColumn, idle: Color, active: Color,
         alpha: Double, sway: CGFloat, aside: Bool
     ) {
         let width: CGFloat = aside ? 4 : 14
@@ -126,7 +128,6 @@ struct MicCheckPainter {
                 ctx.stroke(swaying(x, from, to, sway), with: .color(idle.opacity(alpha)), lineWidth: edge)
             }
         }
-        drawCheckMark(ctx, at: CGPoint(x: column.centerX + 13, y: column.gapTop + 36), side: 12, color: ink, progress: 1)
     }
 
     func drawLabel(_ ctx: GraphicsContext, note: String, ordinal: String, centerX: CGFloat, y: CGFloat, color: Color) {
@@ -151,7 +152,7 @@ struct MicCheckPainter {
         }
     }
 
-    private func drawCheckMark(_ ctx: GraphicsContext, at: CGPoint, side: CGFloat, color: Color, progress: Double) {
+    func drawCheckMark(_ ctx: GraphicsContext, at: CGPoint, side: CGFloat, color: Color, progress: Double) {
         guard progress > 0 else { return }
         var path = Path()
         path.move(to: CGPoint(x: at.x, y: at.y + side * 0.55))
@@ -213,10 +214,10 @@ struct MicWordsLayout {
     private static let gap: CGFloat = 4
     private static let margin: CGFloat = 6
 
-    /// `bottom` is where the strip starts; long words shrink to stay above it.
+    /// As close to `centerX` as `left` and `right` allow. `bottom` is where the strip starts; long words shrink to stay above it.
     init(
-        _ words: MicWords, scale: MicTextScale, ctx: GraphicsContext, size: CGSize, centerX: CGFloat,
-        top: CGFloat, bottom: CGFloat, onPaper: Bool
+        _ words: MicWords, scale: MicTextScale, ctx: GraphicsContext, centerX: CGFloat,
+        left: CGFloat, right: CGFloat, top: CGFloat, bottom: CGFloat, onPaper: Bool
     ) {
         self.onPaper = onPaper
         let (fontSize, weight): (CGFloat, Font.Weight) = switch words.size {
@@ -245,9 +246,9 @@ struct MicWordsLayout {
             for line in words.sub.split(separator: "\n") { add(resolve(String(line), 19, .regular), lineHeight: 1) }
         }
         self.lines = lines
-        fit = max(0.3, min(1, (size.width - 2 * Self.margin) / width, (bottom - top - Self.margin) / height))
+        fit = max(0.3, min(1, (right - left) / width, (bottom - top - Self.margin) / height))
         let half = width * fit / 2
-        let x = min(max(centerX, Self.margin + half), size.width - Self.margin - half)
+        let x = min(max(centerX, left + half), right - half)
         bounds = CGRect(x: x - half, y: top, width: width * fit, height: height * fit)
     }
 

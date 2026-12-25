@@ -37,6 +37,7 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -600,13 +601,14 @@ class EarActivity : ComponentActivity() {
             containerColor = colorResource(id = R.color.banjen_background),
             contentWindowInsets = WindowInsets(0),
         ) { paddingValues ->
-            Box(
+            BoxWithConstraints(
                 modifier =
                     Modifier
                         .fillMaxSize()
                         .windowInsetsPadding(WindowInsets.navigationBars)
                         .padding(paddingValues),
             ) {
+                val isShort = isShortScreen(maxHeight.value)
                 BanjoStringCanvas(
                     notes = currentTuningModel.notes,
                     selectedString = selected,
@@ -742,16 +744,17 @@ class EarActivity : ComponentActivity() {
                     },
                 )
 
-                // Under the session's stop button, where nothing else is, so that no text makes room for it.
+                // Under the session's stop button, or beside it on a short screen: nothing else is there, so that no
+                // text makes room for it.
                 if (sessionModeActive.value && sessionWait.offersNext) {
                     MicNextStringButton(
                         isLast = selected == currentTuningModel.notes.lastIndex,
                         onClick = { sessionSkips = true },
                         modifier =
                             Modifier
-                                .align(Alignment.TopCenter)
+                                .align(if (isShort) Alignment.TopStart else Alignment.TopCenter)
                                 .windowInsetsPadding(WindowInsets.statusBars)
-                                .padding(top = 64.dp),
+                                .padding(start = if (isShort) 72.dp else 0.dp, top = if (isShort) 4.dp else 64.dp),
                     )
                 }
             }

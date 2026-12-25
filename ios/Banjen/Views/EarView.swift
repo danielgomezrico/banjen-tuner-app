@@ -5,6 +5,8 @@ struct EarView: View {
     @State private var viewModel = EarViewModel()
     @State private var showSettings = false
     @State private var bottomInset: CGFloat = 0
+    @State private var topInset: CGFloat = 0
+    @State private var isShort = false
     @State private var adIsDue = false
     @State private var adIsBuilt = false
     @ScaledMetric(relativeTo: .callout) private var textPercent = 100.0
@@ -42,6 +44,7 @@ struct EarView: View {
                 micWords: micWords(viewModel.micMessage),
                 textScale: textScale,
                 bottomInset: bottomInset,
+                topInset: topInset,
                 onStringSelected: { index in
                     guard !viewModel.sessionModeActive else { return }
                     viewModel.selectString(index)
@@ -60,11 +63,12 @@ struct EarView: View {
                 )
                 .padding(.horizontal, 12)
                 .padding(.vertical, 8)
-
-                // Where nothing else is, so that no text makes room for it.
-                if viewModel.sessionOffersNext {
-                    MicNextStringButton(isLast: viewModel.sessionIsOnLastString) { viewModel.nextSessionString() }
+                .overlay(alignment: .leading) {
+                    if isShort { nextStringButton.padding(.leading, 72) }
                 }
+
+                // Here, or beside the stop button on a short screen, nothing else is: no text makes room for it.
+                if !isShort { nextStringButton }
 
                 Spacer()
 
@@ -107,6 +111,10 @@ struct EarView: View {
             }
         }
         .onGeometryChange(for: CGFloat.self) { $0.safeAreaInsets.bottom } action: { bottomInset = $0 }
+        .onGeometryChange(for: CGFloat.self) { $0.safeAreaInsets.top } action: { topInset = $0 }
+        .onGeometryChange(for: Bool.self) {
+            StringLayout.isShort(height: $0.size.height + $0.safeAreaInsets.top + $0.safeAreaInsets.bottom)
+        } action: { isShort = $0 }
         .task(id: screenIsIdle) {
             adIsDue = false
             guard screenIsIdle else { return }
@@ -143,6 +151,13 @@ struct EarView: View {
         }
         .onDisappear {
             viewModel.release()
+        }
+    }
+
+    @ViewBuilder
+    private var nextStringButton: some View {
+        if viewModel.sessionOffersNext {
+            MicNextStringButton(isLast: viewModel.sessionIsOnLastString) { viewModel.nextSessionString() }
         }
     }
 

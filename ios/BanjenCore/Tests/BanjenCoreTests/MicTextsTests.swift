@@ -63,7 +63,7 @@ struct MicTextsTests {
     private static func androidTexts(_ language: String) throws -> [String: String] {
         let folder = language == "en" ? "values" : "values-\(language)"
         let xml = try String(contentsOf: Checkout.android.appendingPathComponent("res/\(folder)/strings.xml"), encoding: .utf8)
-        let texts = try matches("<string name=\"([a-z_]+)\"[^>]*>(.*?)</string>", in: xml).map { match in
+        let texts = try matches("<string name=\"([a-z0-9_]+)\"[^>]*>(.*?)</string>", in: xml).map { match in
             var text = match[2]
             for (from, to) in [("\\n", "\n"), ("\\'", "'"), ("&amp;", "&"), ("$s", "$@"), ("$d", "$lld")] {
                 text = text.replacingOccurrences(of: from, with: to)
