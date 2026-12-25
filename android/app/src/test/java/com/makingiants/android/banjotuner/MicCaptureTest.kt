@@ -7,6 +7,7 @@ import kotlinx.coroutines.cancel
 import org.junit.After
 import org.junit.Test
 import java.util.concurrent.CopyOnWriteArrayList
+import java.util.concurrent.CountDownLatch
 import java.util.concurrent.atomic.AtomicInteger
 import kotlin.math.abs
 import kotlin.test.assertEquals
@@ -121,6 +122,23 @@ class MicCaptureTest {
         capture.take()
         assertHears(capture, 247.0)
         assertEquals(1, reports.size)
+    }
+
+    @Test
+    fun `a microphone that fails to open after the stop is no failure`() {
+        val stopped = CountDownLatch(1)
+        val capture =
+            capture {
+                stopped.await()
+                throw MicException("let go")
+            }
+        capture.start(scope)
+        awaitTrue { opened.get() == 1 }
+        capture.stop()
+        stopped.countDown()
+        Thread.sleep(50)
+        assertTrue(reports.isEmpty() && crashes.isEmpty())
+        assertEquals(1, opened.get())
     }
 
     @Test

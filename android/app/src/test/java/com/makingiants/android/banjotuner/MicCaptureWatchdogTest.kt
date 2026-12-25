@@ -91,7 +91,12 @@ class MicCaptureWatchdogTest {
             if (it % 3 == 0) phone.await("the microphone") { phone.isOpen }
             capture.stop()
         }
-        begin()
+        capture.start(scope)
+        // The last microphone may still be closing, so the first sound can be lost with it.
+        phone.await("a reading") {
+            phone.deliver(sound)
+            capture.take().isNotEmpty()
+        }
         assertEquals(1, phone.mostOpen)
         assertEquals(1, phone.opened - phone.closed)
         assertTrue(reports.isEmpty(), "$reports")
