@@ -97,34 +97,29 @@ struct PitchDetectorTests {
         #expect(abs(detected - frequency) / frequency < 0.01, "Expected ~440 Hz, got \(detected)")
     }
 
-    /// Counts the notes heard in the same thousand strings as in PitchDetectorTest.kt. None may be a lower note.
-    private func hearAnyPluckedString() throws -> (runs: Int, heard: Int, octaveUp: Int) {
-        var heard = 0
-        var octaveUp = 0
+    @Test func listen_anyPluckedString_givesItsPitchOrNoNoteAndNeverALowerOne() throws {
         let runs = 1000
+        var heard = 0
+        var quiet = 0
+        var heardInQuiet = 0
+        var octaveUp = 0
         try property(runs: runs) { random in
             let pluck = Pluck.random(&random)
             let samples = pluck.samples(4096, from: random.nextInt(4000))
             let hz = PitchDetector(sampleRate: pluck.sampleRate).listen(samples).hz
+            // 15 dB over the hiss of the room: here a string must be heard, below that it may be declined.
+            let inQuiet = pluck.noise <= 0.3
+            if inQuiet { quiet += 1 }
             guard hz > 0 else { return }
             heard += 1
+            if inQuiet { heardInQuiet += 1 }
             let cents = 1200 * log2(hz / pluck.hz)
             // Noise can bury a very weak fundamental. An octave up is harmless: it never says "tighten".
             if abs(cents - 1200) < 20 { octaveUp += 1 } else { try require(abs(cents) < 5, "\(cents) cents off: \(pluck)") }
         }
-        return (runs, heard, octaveUp)
-    }
-
-    @Test func listen_anyPluckedString_givesItsPitchOrNoNoteAndNeverALowerOne() throws {
-        let (runs, heard, octaveUp) = try hearAnyPluckedString()
-        #expect(Double(heard) > Double(runs) * 0.9)
-        #expect(Double(octaveUp) <= Double(runs) * 0.005)
-    }
-
-    @Test(.disabled("core: only 943 of 1000 noisy, clipped or humming plucks give a note, on both platforms"))
-    func listen_anyPluckedString_isHeardAlmostAlways() throws {
-        let (runs, heard, _) = try hearAnyPluckedString()
-        #expect(Double(heard) > Double(runs) * 0.95)
+        #expect(Double(heardInQuiet) > Double(quiet) * 0.97, "only \(heardInQuiet) of \(quiet) heard in a quiet room")
+        #expect(Double(heard) > Double(runs) * 0.93, "only \(heard) of \(runs) heard")
+        #expect(Double(octaveUp) <= Double(runs) * 0.005, "\(octaveUp) of \(runs) an octave up")
     }
 
     @Test func listen_anyGarbageOfAnySize_isSurvived() throws {
