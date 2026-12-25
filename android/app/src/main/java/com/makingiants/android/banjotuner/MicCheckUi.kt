@@ -21,6 +21,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -36,7 +37,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -77,6 +80,7 @@ private val StripEdge = 8.dp
 private val TurnOffSide = 16.dp
 private val TurnOffHeight = 56.dp
 private val GlyphSize = 24.dp
+private val SheetSide = 24.dp
 private const val LEVEL_DOTS = 5
 
 /** The strip's size on this screen, the size at which every status fits on one line, and whether a second line fits. */
@@ -379,9 +383,13 @@ fun MicIntroSheet(
     ) {
         SheetText(stringResource(R.string.mic_intro_privacy), FontWeight.SemiBold)
         Row(modifier = Modifier.fillMaxWidth().clearAndSetSemantics { }) {
-            LegendItem(stringResource(R.string.mic_word_low).replace('\n', ' '), yours = -11)
-            LegendItem(stringResource(R.string.mic_word_high).replace('\n', ' '), yours = 11)
-            LegendItem(stringResource(R.string.mic_word_in_tune).replace('\n', ' '), yours = null)
+            val low = stringResource(R.string.mic_word_low).replace('\n', ' ')
+            val high = stringResource(R.string.mic_word_high).replace('\n', ' ')
+            val inTune = stringResource(R.string.mic_word_in_tune).replace('\n', ' ')
+            val style = legendStyle(listOf(low, high, inTune))
+            LegendItem(low, style, yours = -11)
+            LegendItem(high, style, yours = 11)
+            LegendItem(inTune, style, yours = null)
         }
         SheetText(stringResource(R.string.mic_intro_body))
         SheetText(stringResource(R.string.mic_intro_headphones))
@@ -421,10 +429,21 @@ private fun MicSheet(
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
         containerColor = Paper,
     ) {
-        Column(modifier = Modifier.navigationBarsPadding().padding(start = 24.dp, end = 24.dp, bottom = 16.dp)) {
+        val scroll = rememberScrollState()
+        Column(modifier = Modifier.navigationBarsPadding().padding(start = SheetSide, end = SheetSide, bottom = 16.dp)) {
             Column(
                 verticalArrangement = Arrangement.spacedBy(16.dp),
-                modifier = Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()),
+                modifier =
+                    Modifier
+                        .weight(1f, fill = false)
+                        .drawWithContent {
+                            drawContent()
+                            // The text goes on: it fades out instead of being cut by the buttons.
+                            if (scroll.canScrollForward) {
+                                val from = size.height - 40.dp.toPx()
+                                drawRect(Brush.verticalGradient(listOf(Paper.copy(alpha = 0f), Paper), from), Offset(0f, from))
+                            }
+                        }.verticalScroll(scroll),
             ) {
                 Text(
                     title,
@@ -436,22 +455,49 @@ private fun MicSheet(
                 )
                 content()
             }
-            Button(
-                onClick = onPrimary,
-                colors = ButtonDefaults.buttonColors(containerColor = MicInk, contentColor = Paper),
-                modifier = Modifier.padding(top = 20.dp).fillMaxWidth().heightIn(min = 60.dp),
-            ) {
-                Text(primary, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
-            }
-            OutlinedButton(
-                onClick = onDismiss,
-                border = BorderStroke(1.dp, PillBorder),
-                colors = ButtonDefaults.outlinedButtonColors(contentColor = MicInk),
-                modifier = Modifier.padding(top = 16.dp).fillMaxWidth().heightIn(min = 60.dp),
-            ) {
-                Text(secondary, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
+            val window = LocalWindowInfo.current.containerSize
+            val isShort = isShortScreen(with(LocalDensity.current) { window.height.toDp().value })
+            if (isShort && window.width > window.height) {
+                Row(horizontalArrangement = Arrangement.spacedBy(16.dp), modifier = Modifier.padding(top = 12.dp)) {
+                    SheetPrimary(primary, onPrimary, Modifier.weight(1f))
+                    SheetSecondary(secondary, onDismiss, Modifier.weight(1f))
+                }
+            } else {
+                SheetPrimary(primary, onPrimary, Modifier.padding(top = 20.dp).fillMaxWidth())
+                SheetSecondary(secondary, onDismiss, Modifier.padding(top = 16.dp).fillMaxWidth())
             }
         }
+    }
+}
+
+@Composable
+private fun SheetPrimary(
+    text: String,
+    onClick: () -> Unit,
+    modifier: Modifier,
+) {
+    Button(
+        onClick = onClick,
+        colors = ButtonDefaults.buttonColors(containerColor = MicInk, contentColor = Paper),
+        modifier = modifier.heightIn(min = 60.dp),
+    ) {
+        Text(text, fontSize = 18.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center)
+    }
+}
+
+@Composable
+private fun SheetSecondary(
+    text: String,
+    onClick: () -> Unit,
+    modifier: Modifier,
+) {
+    OutlinedButton(
+        onClick = onClick,
+        border = BorderStroke(1.dp, PillBorder),
+        colors = ButtonDefaults.outlinedButtonColors(contentColor = MicInk),
+        modifier = modifier.heightIn(min = 60.dp),
+    ) {
+        Text(text, fontSize = 18.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center)
     }
 }
 
@@ -463,10 +509,33 @@ private fun SheetText(
     Text(text, color = MicInk, fontSize = 18.sp, lineHeight = 26.sp, fontWeight = weight)
 }
 
+/** Large text is made just small enough that no word breaks inside its third of the sheet. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun legendStyle(labels: List<String>): TextStyle {
+    val measurer = rememberTextMeasurer()
+    val density = LocalDensity.current
+    val sheet =
+        with(density) {
+            minOf(
+                LocalWindowInfo.current.containerSize.width
+                    .toDp(),
+                BottomSheetDefaults.SheetMaxWidth,
+            )
+        }
+    return remember(measurer, density, sheet, labels) {
+        val style = TextStyle(fontSize = 16.sp, textAlign = TextAlign.Center)
+        val widest = labels.flatMap { it.split(' ') }.maxOf { measurer.measure(it, style, maxLines = 1).size.width }
+        val room = with(density) { ((sheet - SheetSide * 2) / 3 - 4.dp).toPx() }
+        style.copy(fontSize = style.fontSize * (room / widest).coerceIn(0.5f, 1f))
+    }
+}
+
 /** [yours] is the dashed line's side in dp; null draws the joined string. */
 @Composable
 private fun androidx.compose.foundation.layout.RowScope.LegendItem(
     label: String,
+    style: TextStyle,
     yours: Int?,
 ) {
     Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.weight(1f)) {
@@ -486,6 +555,6 @@ private fun androidx.compose.foundation.layout.RowScope.LegendItem(
                 line(center.x + yours * density, MicInk, 3.5f, dashes)
             }
         }
-        Text(label, color = MicInk, fontSize = 16.sp, textAlign = TextAlign.Center)
+        Text(label, color = MicInk, style = style)
     }
 }
