@@ -1,5 +1,6 @@
 package com.makingiants.android.banjotuner
 
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
@@ -32,6 +33,8 @@ import kotlin.math.sign
 import kotlin.math.sin
 
 internal val MicInk = Color(0xFF49251E)
+
+/** The strip's height at usual text sizes; see [rememberMicStripSize]. */
 internal val MicStripHeight = 88.dp
 
 private const val DIMMED = 0.35
@@ -224,6 +227,8 @@ internal class MicWordsLayout(
     private val top: Float,
     screenWidth: Float,
     margin: Float,
+    /** With no string of their own the words cross the strings, so they get paper behind them. */
+    private val onPaper: Boolean,
 ) {
     private val width = maxOf(main.size.width, sub?.size?.width ?: 0) * fit
     private val height = (main.size.height + (sub?.let { it.size.height + gap } ?: 0f)) * fit
@@ -237,6 +242,10 @@ internal class MicWordsLayout(
         val pose = if (moment < 0) 1f else MatchMoment.wordScale(moment).toFloat()
         val alpha = if (moment < 0) 1f else MatchMoment.wordAlpha(moment).toFloat()
         scale(pose, bounds.center) {
+            if (onPaper) {
+                val paper = bounds.inflate(6.dp.toPx())
+                drawRoundRect(Paper, paper.topLeft, paper.size, CornerRadius(12.dp.toPx()), alpha = 0.85f)
+            }
             scale(fit, Offset(x, top)) {
                 drawText(main, topLeft = Offset(x - main.size.width / 2f, top), alpha = alpha)
                 sub?.let {
@@ -254,6 +263,7 @@ internal fun DrawScope.layoutMicWords(
     centerX: Float,
     top: Float,
     bottom: Float,
+    onPaper: Boolean = false,
 ): MicWordsLayout {
     val (fontSize, weight) =
         when (words.size) {
@@ -270,7 +280,7 @@ internal fun DrawScope.layoutMicWords(
     val fullWidth = maxOf(main.size.width, sub?.size?.width ?: 0).toFloat()
     val fullHeight = main.size.height + (sub?.let { it.size.height + gap } ?: 0f)
     val fit = min(1f, min((size.width - 2 * margin) / fullWidth, (bottom - top - margin) / fullHeight)).coerceAtLeast(0.3f)
-    return MicWordsLayout(main, sub, fit, gap, centerX, top, size.width, margin)
+    return MicWordsLayout(main, sub, fit, gap, centerX, top, size.width, margin, onPaper)
 }
 
 internal fun glowColor(
