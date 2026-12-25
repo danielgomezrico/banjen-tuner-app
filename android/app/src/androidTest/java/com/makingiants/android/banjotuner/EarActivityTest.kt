@@ -47,10 +47,10 @@ class EarActivityTest {
     fun test_buttonsHaveContentDescriptions() {
         val descriptions =
             listOf(
-                "4th string, note D3. Double tap to play.",
-                "3rd string, note G3. Double tap to play.",
-                "2nd string, note B3. Double tap to play.",
-                "1st string, note D4. Double tap to play.",
+                "String 4, note D3",
+                "String 3, note G3",
+                "String 2, note B3",
+                "String 1, note D4",
             )
         descriptions.forEach { description ->
             composeTestRule.onNode(hasContentDescription(description)).assertExists()
