@@ -5,6 +5,8 @@ struct EarView: View {
     @State private var viewModel = EarViewModel()
     @State private var showSettings = false
     @State private var bottomInset: CGFloat = 0
+    @State private var topInset: CGFloat = 0
+    @State private var isShort = false
     @State private var adIsDue = false
     @State private var adIsBuilt = false
     @ScaledMetric(relativeTo: .callout) private var textPercent = 100.0
@@ -42,6 +44,7 @@ struct EarView: View {
                 micWords: micWords(viewModel.micMessage),
                 textScale: textScale,
                 bottomInset: bottomInset,
+                topInset: topInset,
                 onStringSelected: { index in
                     guard !viewModel.sessionModeActive else { return }
                     viewModel.selectString(index)
@@ -52,6 +55,7 @@ struct EarView: View {
             // Top overlay row + volume-low banner (respect safe areas — inset below status bar)
             VStack(spacing: 0) {
                 CanvasOverlayRow(
+                    showsName: !(isShort && viewModel.sessionOffersNext),
                     isSessionActive: viewModel.sessionModeActive,
                     isStringActive: viewModel.selectedStringIndex >= 0,
                     onSessionClick: { viewModel.startSessionMode() },
@@ -60,11 +64,13 @@ struct EarView: View {
                 )
                 .padding(.horizontal, 12)
                 .padding(.vertical, 8)
-
-                // Where nothing else is, so that no text makes room for it.
-                if viewModel.sessionOffersNext {
-                    MicNextStringButton(isLast: viewModel.sessionIsOnLastString) { viewModel.nextSessionString() }
+                .overlay {
+                    if isShort { nextStringButton.padding(.horizontal, 64) }
                 }
+
+                // Here nothing else is, so that no text makes room for it. A short screen has the labels here: there
+                // the button takes the place of the app's name.
+                if !isShort { nextStringButton }
 
                 Spacer()
 
@@ -107,6 +113,10 @@ struct EarView: View {
             }
         }
         .onGeometryChange(for: CGFloat.self) { $0.safeAreaInsets.bottom } action: { bottomInset = $0 }
+        .onGeometryChange(for: CGFloat.self) { $0.safeAreaInsets.top } action: { topInset = $0 }
+        .onGeometryChange(for: Bool.self) {
+            StringLayout.isShort(height: $0.size.height + $0.safeAreaInsets.top + $0.safeAreaInsets.bottom)
+        } action: { isShort = $0 }
         .task(id: screenIsIdle) {
             adIsDue = false
             guard screenIsIdle else { return }
@@ -146,6 +156,13 @@ struct EarView: View {
         }
     }
 
+    @ViewBuilder
+    private var nextStringButton: some View {
+        if viewModel.sessionOffersNext {
+            MicNextStringButton(isLast: viewModel.sessionIsOnLastString) { viewModel.nextSessionString() }
+        }
+    }
+
     private func isShowing(_ sheet: MicSheet) -> Binding<Bool> {
         Binding(
             get: { viewModel.micAccess.sheet == sheet },
@@ -168,6 +185,7 @@ struct EarView: View {
 // MARK: - CanvasOverlayRow
 
 private struct CanvasOverlayRow: View {
+    let showsName: Bool
     let isSessionActive: Bool
     let isStringActive: Bool
     let onSessionClick: () -> Void
@@ -189,6 +207,7 @@ private struct CanvasOverlayRow: View {
                 .font(.system(size: 20, weight: .medium))
                 .foregroundColor(AppColors.title)
                 .tracking(4)
+                .opacity(showsName ? 1 : 0)
 
             Spacer()
 

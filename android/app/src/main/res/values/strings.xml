@@ -15,6 +15,13 @@
   <string name="string_stop">stop %1$s</string>
   <string name="string_playing">Playing</string>
 
+  <!-- Under the note of each string -->
+  <string name="string_ordinal_1">1st</string>
+  <string name="string_ordinal_2">2nd</string>
+  <string name="string_ordinal_3">3rd</string>
+  <string name="string_ordinal_4">4th</string>
+  <string name="string_ordinal_5">5th</string>
+
   <!-- Mic check: the way in and the strip -->
   <string name="mic_check">Check with microphone</string>
   <string name="mic_is_off">Mic check is off. The tones still work.</string>

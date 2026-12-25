@@ -37,6 +37,7 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -44,6 +45,7 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -85,6 +87,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
@@ -95,7 +98,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -600,13 +602,14 @@ class EarActivity : ComponentActivity() {
             containerColor = colorResource(id = R.color.banjen_background),
             contentWindowInsets = WindowInsets(0),
         ) { paddingValues ->
-            Box(
+            BoxWithConstraints(
                 modifier =
                     Modifier
                         .fillMaxSize()
                         .windowInsetsPadding(WindowInsets.navigationBars)
                         .padding(paddingValues),
             ) {
+                val isShort = isShortScreen(maxHeight.value)
                 BanjoStringCanvas(
                     notes = currentTuningModel.notes,
                     selectedString = selected,
@@ -704,8 +707,11 @@ class EarActivity : ComponentActivity() {
                     )
                 }
 
+                val offersNext = sessionModeActive.value && sessionWait.offersNext
+
                 // Overlay: BANJEN wordmark + pill buttons float over the canvas
                 CanvasOverlay(
+                    showsName = !(offersNext && isShort),
                     isSessionActive = sessionModeActive.value,
                     isStringActive = selected >= 0,
                     onSessionClick = {
@@ -742,8 +748,9 @@ class EarActivity : ComponentActivity() {
                     },
                 )
 
-                // Under the session's stop button, where nothing else is, so that no text makes room for it.
-                if (sessionModeActive.value && sessionWait.offersNext) {
+                // Under the top row, where nothing else is, so that no text makes room for it. A short screen has the
+                // labels there: the button takes the place of the app's name.
+                if (offersNext) {
                     MicNextStringButton(
                         isLast = selected == currentTuningModel.notes.lastIndex,
                         onClick = { sessionSkips = true },
@@ -751,7 +758,8 @@ class EarActivity : ComponentActivity() {
                             Modifier
                                 .align(Alignment.TopCenter)
                                 .windowInsetsPadding(WindowInsets.statusBars)
-                                .padding(top = 64.dp),
+                                .padding(horizontal = if (isShort) 64.dp else 0.dp)
+                                .padding(top = if (isShort) 4.dp else 64.dp),
                     )
                 }
             }
@@ -928,30 +936,31 @@ class EarActivity : ComponentActivity() {
         onTuningSelected: (Int) -> Unit,
         onShareTuning: () -> Unit,
     ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             DropdownSelector(
-                modifier = Modifier.weight(1f, fill = false),
+                modifier = Modifier.fillMaxWidth(),
                 label = instrumentName,
                 items = instruments.map { it.name },
                 onSelected = onInstrumentSelected,
             )
-            DropdownSelector(
-                modifier = Modifier.weight(1f, fill = false),
-                label = tuningName,
-                items = tunings.map { it.name },
-                onSelected = onTuningSelected,
-            )
-            IconButton(onClick = onShareTuning) {
-                Icon(
-                    imageVector = Icons.Default.Share,
-                    contentDescription = stringResource(id = R.string.share_tuning),
-                    tint = colorResource(id = R.color.banjen_accent),
-                    modifier = Modifier.size(24.dp),
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                DropdownSelector(
+                    modifier = Modifier.weight(1f),
+                    label = tuningName,
+                    items = tunings.map { it.name },
+                    onSelected = onTuningSelected,
                 )
+                IconButton(onClick = onShareTuning, modifier = Modifier.size(48.dp)) {
+                    Icon(
+                        imageVector = Icons.Default.Share,
+                        contentDescription = stringResource(id = R.string.share_tuning),
+                        tint = colorResource(id = R.color.banjen_accent),
+                        modifier = Modifier.size(24.dp),
+                    )
+                }
             }
         }
     }
@@ -966,35 +975,34 @@ class EarActivity : ComponentActivity() {
         var expanded by remember { mutableStateOf(false) }
 
         Box(modifier) {
-            Box(
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
                 modifier =
                     Modifier
-                        .clip(RoundedCornerShape(50))
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(24.dp))
                         .background(Color(0xFF49251E))
-                        .border(1.dp, Color(0xFF6B4035), RoundedCornerShape(50))
+                        .border(1.dp, Color(0xFF6B4035), RoundedCornerShape(24.dp))
                         .clickable { expanded = true }
+                        .heightIn(min = 48.dp)
                         .padding(horizontal = 16.dp, vertical = 10.dp),
             ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(
-                        text = label,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.weight(1f, fill = false),
-                        style =
-                            MaterialTheme.typography.bodyLarge.copy(
-                                fontWeight = FontWeight.Medium,
-                                color = Color(0xFFFFFBE9),
-                            ),
-                    )
-                    Spacer(modifier = Modifier.width(4.dp))
-                    Icon(
-                        imageVector = Icons.Default.ArrowDropDown,
-                        contentDescription = null,
-                        tint = Color(0xFFFFFBE9),
-                        modifier = Modifier.size(20.dp),
-                    )
-                }
+                Text(
+                    text = label,
+                    modifier = Modifier.weight(1f),
+                    style =
+                        MaterialTheme.typography.bodyLarge.copy(
+                            fontWeight = FontWeight.Medium,
+                            color = Color(0xFFFFFBE9),
+                        ),
+                )
+                Spacer(modifier = Modifier.width(4.dp))
+                Icon(
+                    imageVector = Icons.Default.ArrowDropDown,
+                    contentDescription = null,
+                    tint = Color(0xFFFFFBE9),
+                    modifier = Modifier.size(20.dp),
+                )
             }
             DropdownMenu(
                 expanded = expanded,
@@ -1037,7 +1045,7 @@ class EarActivity : ComponentActivity() {
                     onPitchChanged(newPitch)
                 },
                 enabled = canDecreasePitch(referencePitch.value),
-                modifier = Modifier.size(40.dp),
+                modifier = Modifier.size(48.dp),
             ) {
                 Icon(
                     imageVector = AppIcons.Remove,
@@ -1066,7 +1074,7 @@ class EarActivity : ComponentActivity() {
                     onPitchChanged(newPitch)
                 },
                 enabled = canIncreasePitch(referencePitch.value),
-                modifier = Modifier.size(40.dp),
+                modifier = Modifier.size(48.dp),
             ) {
                 Icon(
                     imageVector = Icons.Filled.Add,
@@ -1132,6 +1140,7 @@ class EarActivity : ComponentActivity() {
 
     @Composable
     private fun CanvasOverlay(
+        showsName: Boolean,
         isSessionActive: Boolean,
         isStringActive: Boolean,
         onSessionClick: () -> Unit,
@@ -1171,6 +1180,7 @@ class EarActivity : ComponentActivity() {
 
                 Text(
                     text = "BANJEN",
+                    modifier = Modifier.alpha(if (showsName) 1f else 0f),
                     style =
                         androidx.compose.ui.text.TextStyle(
                             fontSize = 20.sp,

@@ -14,6 +14,13 @@
   <string name="string_stop">detener %1$s</string>
   <string name="string_playing">Sonando</string>
 
+  <!-- Under the note of each string -->
+  <string name="string_ordinal_1">1ª</string>
+  <string name="string_ordinal_2">2ª</string>
+  <string name="string_ordinal_3">3ª</string>
+  <string name="string_ordinal_4">4ª</string>
+  <string name="string_ordinal_5">5ª</string>
+
   <!-- Mic check: the way in and the strip -->
   <string name="mic_check">Verificar con micrófono</string>
   <string name="mic_is_off">Micrófono apagado. Los tonos siguen funcionando.</string>

@@ -15,9 +15,11 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBars
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -27,6 +29,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Brush
@@ -36,6 +39,7 @@ import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -124,7 +128,15 @@ private fun lerp(
     fraction: Float,
 ): Float = start + (end - start) * fraction.coerceIn(0f, 1f)
 
-private fun stringOrdinal(n: Int): String = "${n}ª"
+/** The first string first. */
+private val Ordinals =
+    listOf(
+        R.string.string_ordinal_1,
+        R.string.string_ordinal_2,
+        R.string.string_ordinal_3,
+        R.string.string_ordinal_4,
+        R.string.string_ordinal_5,
+    )
 
 private fun computeStringPhysics(notes: List<Note>): List<StringPhysics> {
     val freqMin = notes.minOf { it.frequency }
@@ -165,6 +177,8 @@ fun BanjoStringCanvas(
     val micState = tuner?.state ?: MicCheckState()
     val inTuneDescription = stringResource(R.string.mic_word_in_tune).replace('\n', ' ')
     val playingDescription = stringResource(R.string.string_playing)
+    val ordinals = Ordinals.map { stringResource(it) }
+    val statusBar = WindowInsets.statusBars.getTop(LocalDensity.current)
     val physics = remember(notes) { computeStringPhysics(notes) }
 
     val textMeasurer = rememberTextMeasurer()
@@ -304,6 +318,7 @@ fun BanjoStringCanvas(
             modifier =
                 Modifier
                     .fillMaxSize()
+                    .clipToBounds()
                     .pointerInput(selectedString, numStrings) {
                         detectTapGestures { offset ->
                             // Interrupt opening animation so tone starts immediately on tap
@@ -362,9 +377,8 @@ fun BanjoStringCanvas(
             val barLeft = 0f
             val barWidth = w
 
-            // Top margin for strings (reduced by 50dp from previous).
-            // ~24-32 dp below the App Name area, extra room for stop button below play.
-            val stringTop = (220f - 50f) * density
+            val layout = stringLayout(w / density, h / density, statusBar / density, matchLabelHeight(textMeasurer) / density)
+            val stringTop = layout.stringTop * density
             val stringBottom = h
 
             // --- Background gradient (full) ---
@@ -395,11 +409,9 @@ fun BanjoStringCanvas(
             val availableWidth = w
             val bandWidth = availableWidth / numStrings
 
-            // Labels (string names) more centered on screen, with some top margin so they sit a little below center.
-            // (Previously low; now repositioned for better visual balance.)
-            val labelY = h * 0.55f
-            val gapTop = labelY - 8f * density
-            val gapBottom = labelY + 65f * density
+            val labelY = layout.labelY * density
+            val gapTop = layout.gapTop * density
+            val gapBottom = layout.gapBottom * density
             val upperLen = (gapTop - stringTop).coerceAtLeast(0f)
             val lowerLen = (stringBottom - gapBottom).coerceAtLeast(0f)
 
@@ -407,13 +419,23 @@ fun BanjoStringCanvas(
             val check = tuner?.takeIf { it.frame >= 0 }?.check?.takeIf { it.enabled && !it.denied }
             val live = check?.takeIf { it.active in notes.indices }
 
-            fun column(i: Int) = StringColumn(bandWidth * (i + 0.5f), bandWidth, stringTop, gapTop, gapBottom, stringBottom)
+            val reach = (bandWidth / 2 - 9.dp.toPx()).let { if (layout.wordsBeside) minOf(it, 40.dp.toPx()) else it }
+
+            fun column(i: Int) = StringColumn(bandWidth * (i + 0.5f), bandWidth, reach, stringTop, gapTop, gapBottom, stringBottom)
 
             val words =
                 if (check != null && micWords != null) {
-                    val wordsTop = labelY + 66.dp.toPx()
                     val wordsX = live?.let { column(it.active).centerX } ?: (w / 2)
-                    layoutMicWords(textMeasurer, micWords, wordsX, wordsTop, h - stripHeight.toPx(), onPaper = live == null)
+                    val margin = 6.dp.toPx()
+                    val clear = reach + 16.dp.toPx()
+                    val room =
+                        when {
+                            live == null || !layout.wordsBeside -> margin..w - margin
+                            wordsX < w * 0.6f -> wordsX + clear..w - margin
+                            else -> margin..wordsX - clear
+                        }
+                    val wordsTop = gapBottom + 1.dp.toPx()
+                    layoutMicWords(textMeasurer, micWords, wordsX, room, wordsTop, h - stripHeight.toPx(), onPaper = live == null)
                 } else {
                     null
                 }
@@ -434,24 +456,24 @@ fun BanjoStringCanvas(
                 val distance = live?.let { abs(i - it.active) } ?: 0
                 val opacity = live?.let { asideAlpha(it, distance) } ?: stringOpacities[i].value
                 val sway = live?.let { sway(it, distance) } ?: 0f
-                val ordinal = stringOrdinal(numStrings - i)
+                val ordinal = ordinals[numStrings - i - 1]
 
                 if (live != null && i == live.active) {
                     drawMicPair(
                         check = live,
                         column = column(i),
-                        wordsBottom = words?.bounds?.bottom?.plus(8.dp.toPx()) ?: gapBottom,
+                        wordsBottom = words?.takeIf { !layout.wordsBeside }?.run { bounds.bottom + 8.dp.toPx() } ?: gapBottom,
                         idle = palette.idle,
                         active = palette.active,
                         seconds = wavePhase,
                         reducedMotion = reducedMotion,
                     )
-                    drawMatchLabel(textMeasurer, live, notes[i].name, ordinal, centerX, labelY, palette.label)
+                    drawMatchLabel(textMeasurer, live, notes[i].name, ordinal, centerX, labelY, palette.label, layout.labelFit)
                     continue
                 }
                 val isDone = check != null && i in check.done
                 if (isDone) {
-                    drawDoneString(column(i), palette.idle, palette.active, palette.label, opacity, sway, aside = live != null)
+                    drawDoneString(column(i), palette.idle, palette.active, opacity, sway, aside = live != null)
                 }
 
                 // Lerp between idle and active colors
@@ -624,6 +646,8 @@ fun BanjoStringCanvas(
                     alpha = labelAlpha,
                     density = density,
                     fontScale = colorFactor,
+                    fit = layout.labelFit,
+                    isDone = isDone,
                 )
             }
             words?.draw(this, live?.moment ?: -1.0)
@@ -765,20 +789,22 @@ private fun DrawScope.drawStringLabel(
     alpha: Float,
     density: Float,
     fontScale: Float,
+    fit: Float,
+    isDone: Boolean,
 ) {
     // Increased letter size for the note names and ordinals (floating on strings).
     val primarySp = 20f + (24f - 20f) * fontScale.coerceIn(0f, 1f)
     val secondarySp = 13f + (15f - 13f) * fontScale.coerceIn(0f, 1f)
     val primaryStyle =
         TextStyle(
-            fontSize = primarySp.sp,
+            fontSize = shrunk(primarySp.sp, fit),
             fontWeight = FontWeight.Medium,
             color = color.copy(alpha = alpha.coerceIn(0f, 1f)),
             letterSpacing = 0.8.sp,
         )
     val secondaryStyle =
         TextStyle(
-            fontSize = secondarySp.sp,
+            fontSize = shrunk(secondarySp.sp, fit),
             fontWeight = FontWeight.Normal,
             color = color.copy(alpha = (alpha * 0.85f).coerceIn(0f, 1f)),
             letterSpacing = 0.3.sp,
@@ -803,6 +829,12 @@ private fun DrawScope.drawStringLabel(
                 primaryY + primaryResult.size.height + 1.5f * density,
             ),
     )
+    if (isDone) {
+        val side = 12f * density
+        val x = centerX + maxOf(13f * density, secondaryResult.size.width / 2f + 4f * density)
+        val y = primaryY + primaryResult.size.height + 1.5f * density + (secondaryResult.size.height - side) / 2
+        drawCheckMark(Offset(x, y), side, color, 1f)
+    }
 }
 
 private fun lerpColor(

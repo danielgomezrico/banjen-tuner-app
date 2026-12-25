@@ -23,6 +23,8 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlin.math.PI
@@ -53,6 +55,8 @@ data class MicWords(
 internal class StringColumn(
     val centerX: Float,
     val bandWidth: Float,
+    /** How far from the middle the player's string is drawn at most. */
+    val reach: Float,
     val top: Float,
     val gapTop: Float,
     val gapBottom: Float,
@@ -108,6 +112,7 @@ internal fun DrawScope.drawMatchEchoes(
             val reach = column.bandWidth * echo.distance.toFloat()
             for (side in listOf(-1, 1)) {
                 for ((from, to) in listOf(column.top to column.gapTop, column.gapBottom to column.bottom)) {
+                    if (to <= from) continue
                     val path = Path()
                     path.moveTo(column.centerX + side * reach * 0.8f, from)
                     path.quadraticTo(
@@ -149,8 +154,7 @@ internal fun DrawScope.drawMicPair(
     val toneSway = if (check.wantsTone && !reducedMotion) 2.5 else 0.0
     val amplitude = (toneSway * (1 - near) + 6 * pulse) * (1 - check.gather)
     val yoursAmplitude = maxOf(amplitude * 0.8, if (reducedMotion) 0.0 else 1.2 * (1 - check.gather))
-    val limit = column.bandWidth / 2 - 9.dp.toPx()
-    val offset = drawnOffset(check.cents, limit) * (1 - 0.75f * check.gather.toFloat())
+    val offset = drawnOffset(check.cents, column.reach) * (1 - 0.75f * check.gather.toFloat())
     val gap = 9.dp.toPx() * (1 - check.gather.toFloat())
     val dashes =
         if (gap < 0.5f) null else PathEffect.dashPathEffect(floatArrayOf(16.dp.toPx() + 9.dp.toPx() - gap, gap))
@@ -171,12 +175,11 @@ internal fun DrawScope.drawMicPair(
     }
 }
 
-/** A string that is already in tune while it is not the selected one: thicker, with a check by its label. */
+/** A string that is already in tune while it is not the selected one: thicker. */
 internal fun DrawScope.drawDoneString(
     column: StringColumn,
     idle: Color,
     active: Color,
-    ink: Color,
     alpha: Float,
     sway: Float,
     aside: Boolean,
@@ -190,7 +193,25 @@ internal fun DrawScope.drawDoneString(
             drawPath(swayingString(x, from, to, sway), idle, alpha, Stroke(edge))
         }
     }
-    drawCheckMark(Offset(column.centerX + 13.dp.toPx(), column.gapTop + 36.dp.toPx()), 12.dp.toPx(), ink, 1f)
+}
+
+private val NoteStyle = TextStyle(fontSize = 24.sp, fontWeight = FontWeight.Medium)
+private val OrdinalStyle = TextStyle(fontSize = 15.sp)
+private const val NOTE_GROWTH = 0.7f
+
+/** How far a grown note pushes its ordinal down, in heights of the note; the letters leave some of their line empty. */
+private const val ORDINAL_PUSH = 0.6f
+
+/** [size] drawn [fit] times as large. Android enlarges small text more than big text, so a multiplied sp comes out too large. */
+internal fun Density.shrunk(
+    size: TextUnit,
+    fit: Float,
+): TextUnit = if (fit < 1f) (size.toPx() * fit).toSp() else size
+
+/** The tallest that [drawMatchLabel] gets, at the player's text size. */
+internal fun DrawScope.matchLabelHeight(measurer: TextMeasurer): Float {
+    val note = measurer.measure("G3", NoteStyle).size.height
+    return note * (1 + ORDINAL_PUSH) + 1.5.dp.toPx() + measurer.measure("1", OrdinalStyle).size.height
 }
 
 internal fun DrawScope.drawMatchLabel(
@@ -201,19 +222,21 @@ internal fun DrawScope.drawMatchLabel(
     centerX: Float,
     y: Float,
     color: Color,
+    fit: Float,
 ) {
-    val primary = measurer.measure(note, TextStyle(color = color, fontSize = 24.sp, fontWeight = FontWeight.Medium))
-    val secondary = measurer.measure(ordinal, TextStyle(color = color, fontSize = 15.sp))
+    val primary = measurer.measure(note, NoteStyle.copy(color = color, fontSize = shrunk(NoteStyle.fontSize, fit)))
+    val secondary = measurer.measure(ordinal, OrdinalStyle.copy(color = color, fontSize = shrunk(OrdinalStyle.fontSize, fit)))
     val moment = check.moment
     val grow = if (moment < 0) 0f else ((MatchMoment.wordScale(moment) - 0.55) / 0.45).toFloat()
-    scale(1 + 0.7f * grow, Offset(centerX, y)) {
+    scale(1 + NOTE_GROWTH * grow, Offset(centerX, y)) {
         drawText(primary, topLeft = Offset(centerX - primary.size.width / 2f, y))
     }
-    val secondaryY = y + primary.size.height + 1.5.dp.toPx() + 17.dp.toPx() * grow
+    val secondaryY = y + primary.size.height * (1 + ORDINAL_PUSH * grow) + 1.5.dp.toPx()
     drawText(secondary, topLeft = Offset(centerX - secondary.size.width / 2f, secondaryY))
     if (moment >= 0) {
-        val at = Offset(centerX + secondary.size.width / 2f + 5.dp.toPx(), secondaryY + 1.dp.toPx())
-        drawCheckMark(at, 18.dp.toPx(), color, MatchMoment.check(moment).toFloat())
+        val side = 18.dp.toPx()
+        val at = Offset(centerX + secondary.size.width / 2f + 5.dp.toPx(), secondaryY + (secondary.size.height - side) / 2)
+        drawCheckMark(at, side, color, MatchMoment.check(moment).toFloat())
     }
 }
 
@@ -225,14 +248,13 @@ internal class MicWordsLayout(
     private val gap: Float,
     private val centerX: Float,
     private val top: Float,
-    screenWidth: Float,
-    margin: Float,
+    room: ClosedFloatingPointRange<Float>,
     /** With no string of their own the words cross the strings, so they get paper behind them. */
     private val onPaper: Boolean,
 ) {
     private val width = maxOf(main.size.width, sub?.size?.width ?: 0) * fit
     private val height = (main.size.height + (sub?.let { it.size.height + gap } ?: 0f)) * fit
-    private val x = centerX.coerceIn(margin + width / 2, maxOf(margin + width / 2, screenWidth - margin - width / 2))
+    private val x = centerX.coerceIn(room.start + width / 2, maxOf(room.start + width / 2, room.endInclusive - width / 2))
     val bounds = Rect(Offset(x - width / 2, top), Size(width, height))
 
     fun draw(
@@ -256,11 +278,12 @@ internal class MicWordsLayout(
     }
 }
 
-/** [bottom] is where the strip starts; long words or large system text shrink to stay above it. */
+/** As close to [centerX] as [room] allows. [bottom] is where the strip starts; long words or large system text shrink to stay above it. */
 internal fun DrawScope.layoutMicWords(
     measurer: TextMeasurer,
     words: MicWords,
     centerX: Float,
+    room: ClosedFloatingPointRange<Float>,
     top: Float,
     bottom: Float,
     onPaper: Boolean = false,
@@ -279,8 +302,8 @@ internal fun DrawScope.layoutMicWords(
     val margin = 6.dp.toPx()
     val fullWidth = maxOf(main.size.width, sub?.size?.width ?: 0).toFloat()
     val fullHeight = main.size.height + (sub?.let { it.size.height + gap } ?: 0f)
-    val fit = min(1f, min((size.width - 2 * margin) / fullWidth, (bottom - top - margin) / fullHeight)).coerceAtLeast(0.3f)
-    return MicWordsLayout(main, sub, fit, gap, centerX, top, size.width, margin, onPaper)
+    val fit = min(1f, min((room.endInclusive - room.start) / fullWidth, (bottom - top - margin) / fullHeight)).coerceAtLeast(0.3f)
+    return MicWordsLayout(main, sub, fit, gap, centerX, top, room, onPaper)
 }
 
 internal fun glowColor(
@@ -352,7 +375,7 @@ private fun DrawScope.zippedString(
     }
 }
 
-private fun DrawScope.drawCheckMark(
+internal fun DrawScope.drawCheckMark(
     topLeft: Offset,
     side: Float,
     color: Color,

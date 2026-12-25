@@ -44,10 +44,6 @@ private let blurWidthRatio: CGFloat = 2.0
 private let hazeWidthRatio: CGFloat = 3.5
 private let shimmerPeriodMs: Double = 3200
 
-// Android draws strings edge-to-edge with NO horizontal padding (hPad = 0),
-// starting 170dp below the top (= (220 - 50) in Kotlin), running to the bottom.
-private let stringTopMargin: CGFloat = 170
-
 // MARK: - Per-string physics (mirrors computeStringPhysics in Kotlin)
 
 private struct StringPhysics {
@@ -99,7 +95,8 @@ private func computeStringPhysics(_ notes: [Note]) -> [StringPhysics] {
     }
 }
 
-private func stringOrdinal(_ n: Int) -> String { "\(n)ª" }
+/// The first string first.
+private let ordinals = (1 ... 5).map { micText("string_ordinal_\($0)") }
 
 // MARK: - Time-driven tween engine
 //
@@ -180,6 +177,7 @@ struct BanjoStringCanvas: View {
     let textScale: MicTextScale
     /// The canvas bleeds under the home indicator; the strip above it does not.
     let bottomInset: CGFloat
+    let topInset: CGFloat
     let onStringSelected: (Int) -> Void
 
     @State private var anims: [StringAnim]
@@ -196,13 +194,14 @@ struct BanjoStringCanvas: View {
 
     init(
         notes: [Note], selectedString: Int, tuner: TunerController? = nil, micWords: MicWords? = nil,
-        textScale: MicTextScale = MicTextScale(), bottomInset: CGFloat = 0,
+        textScale: MicTextScale = MicTextScale(), bottomInset: CGFloat = 0, topInset: CGFloat = 0,
         onStringSelected: @escaping (Int) -> Void
     ) {
         self.tuner = tuner
         self.micWords = micWords
         self.textScale = textScale
         self.bottomInset = bottomInset
+        self.topInset = topInset
         self.notes = notes
         self.selectedString = selectedString
         self.onStringSelected = onStringSelected
@@ -370,8 +369,9 @@ struct BanjoStringCanvas: View {
             with: .radialGradient(vigGradient, center: CGPoint(x: w / 2, y: h / 2), startRadius: 0, endRadius: vigRadius)
         )
 
-        // --- Strings area: edge-to-edge, 170pt top margin, to the bottom (Kotlin parity) ---
-        let stringTop: CGFloat = stringTopMargin
+        // --- Strings area: edge-to-edge, to the bottom (Kotlin parity) ---
+        let layout = StringLayout(width: w, height: h, statusBar: topInset)
+        let stringTop: CGFloat = layout.stringTop
         let stringBottom = h
         if stringTopPt != stringTop || stringBottomPt != stringBottom {
             let top = stringTop
@@ -382,10 +382,10 @@ struct BanjoStringCanvas: View {
             }
         }
 
-        // Labels float in the gap around 55% height; strings split into upper + lower tail.
-        let labelY = h * 0.55
-        let gapTop = labelY - 8
-        let gapBottom = labelY + 65
+        // Labels float in the gap; strings split into upper + lower tail.
+        let labelY: CGFloat = layout.labelY
+        let gapTop: CGFloat = layout.gapTop
+        let gapBottom: CGFloat = layout.gapBottom
         let upperLen = max(0.0, gapTop - stringTop)
         let lowerLen = max(0.0, stringBottom - gapBottom)
 
@@ -395,18 +395,25 @@ struct BanjoStringCanvas: View {
         let painter = listening.map { MicCheckPainter(check: $0, reducedMotion: reducedMotion) }
         let live = notes.indices.contains(listening?.active ?? -1) ? painter : nil
 
+        let reach: CGFloat = layout.wordsBeside ? min(40, bandWidth / 2 - 9) : bandWidth / 2 - 9
+
         func column(_ i: Int) -> StringColumn {
             StringColumn(
-                centerX: bandWidth * (CGFloat(i) + 0.5), bandWidth: bandWidth,
+                centerX: bandWidth * (CGFloat(i) + 0.5), bandWidth: bandWidth, reach: reach,
                 top: stringTop, gapTop: gapTop, gapBottom: gapBottom, bottom: stringBottom
             )
         }
 
         var words: MicWordsLayout?
         if listening != nil, let micWords {
+            let wordsX: CGFloat = live.map { column($0.check.active).centerX } ?? w / 2
+            var left: CGFloat = 6
+            var right: CGFloat = w - 6
+            if live != nil, layout.wordsBeside {
+                if wordsX < w * 0.6 { left = wordsX + reach + 16 } else { right = wordsX - reach - 16 }
+            }
             words = MicWordsLayout(
-                micWords, scale: textScale, ctx: ctx, size: size,
-                centerX: live.map { column($0.check.active).centerX } ?? w / 2,
+                micWords, scale: textScale, ctx: ctx, centerX: wordsX, left: left, right: right,
                 top: labelY + 66, bottom: h - bottomInset - textScale.stripHeight, onPaper: live == nil
             )
         }
@@ -433,11 +440,12 @@ struct BanjoStringCanvas: View {
             let distance = live.map { abs(i - $0.check.active) } ?? 0
             let opacityFactor = live?.asideAlpha(distance: distance) ?? anim.opacity.value(at: now)
             let sway = live?.sway(distance: distance) ?? 0
-            let ordinal = stringOrdinal(n - i)
+            let ordinal = ordinals[n - i - 1]
 
             if let live, i == live.check.active {
+                let wordsBottom: CGFloat = layout.wordsBeside ? gapBottom : words.map { $0.bounds.maxY + 8 } ?? gapBottom
                 live.drawPair(
-                    ctx, column: column(i), wordsBottom: words.map { $0.bounds.maxY + 8 } ?? gapBottom,
+                    ctx, column: column(i), wordsBottom: wordsBottom,
                     idle: palette.idle, active: palette.active, seconds: now.truncatingRemainder(dividingBy: 3600)
                 )
                 live.drawLabel(ctx, note: notes[i].name, ordinal: ordinal, centerX: centerX, y: labelY, color: palette.label)
@@ -446,7 +454,7 @@ struct BanjoStringCanvas: View {
             let isDone = painter?.check.done.contains(i) ?? false
             if isDone {
                 painter?.drawDone(
-                    ctx, column: column(i), idle: palette.idle, active: palette.active, ink: palette.label,
+                    ctx, column: column(i), idle: palette.idle, active: palette.active,
                     alpha: opacityFactor, sway: sway, aside: live != nil
                 )
             }
@@ -515,14 +523,15 @@ struct BanjoStringCanvas: View {
                                revealProgress: CGFloat(reveal), isWound: p.isWound, sway: sway)
             }
 
-            // --- Label (floating on strings, ª style to match target) ---
+            // --- Label (floating on strings) ---
             let labelColor = palette.label
             let restingAlpha = isDone ? max(opacityFactor, 0.7) : Double(effectiveAlpha) * 0.85
             let labelAlpha = (isActive ? 1.0 : restingAlpha) * reveal
 
             drawStringLabel(ctx: &ctx, primary: notes[i].name, secondary: ordinal,
                             centerX: centerX, primaryY: labelY, color: labelColor,
-                            alpha: CGFloat(labelAlpha), colorFactor: CGFloat(colorFactor))
+                            alpha: CGFloat(labelAlpha), colorFactor: CGFloat(colorFactor),
+                            donePainter: isDone ? painter : nil)
         }
         words?.draw(ctx, moment: live?.check.moment ?? -1)
     }
@@ -613,7 +622,8 @@ struct BanjoStringCanvas: View {
         primaryY: CGFloat,
         color: Color,
         alpha: CGFloat,
-        colorFactor: CGFloat
+        colorFactor: CGFloat,
+        donePainter: MicCheckPainter?
     ) {
         guard alpha > 0.001 else { return }
 
@@ -638,6 +648,11 @@ struct BanjoStringCanvas: View {
 
         ctx.draw(resolvedPrimary, at: CGPoint(x: centerX - primarySize.width / 2, y: primaryY), anchor: .topLeading)
         ctx.draw(resolvedSecondary, at: CGPoint(x: centerX - secondarySize.width / 2, y: primaryY + primarySize.height + 1.5), anchor: .topLeading)
+        if let donePainter {
+            let x = centerX + max(13, secondarySize.width / 2 + 4)
+            let y = primaryY + primarySize.height + 1.5 + (secondarySize.height - 12) / 2
+            donePainter.drawCheckMark(ctx, at: CGPoint(x: x, y: y), side: 12, color: color, progress: 1)
+        }
     }
 
     // MARK: - Accessibility overlay
