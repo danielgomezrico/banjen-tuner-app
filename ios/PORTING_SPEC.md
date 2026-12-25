@@ -136,7 +136,7 @@ Share tuning: share sheet (`UIActivityViewController` / `ShareLink`) with `encod
 
 Deep link / autoplay: Android reads intent extra `string_index` (from widget) and autoplays that string. iOS equiv: handle a URL/userActivity `banjen://play?string=N` (and the Widget intent) → set selectedString N + autoplay.
 
-Mic pitch-check (optional surface, RECORD_AUDIO): `PitchCaptureEngine` taps mic at 44100 mono float, feeds frames to `PitchDetector`, publishes `PitchResult`. Needs `NSMicrophoneUsageDescription` in Info.plist. Drives `TuningAnimationState`. Mirror `AudioCaptureEffect`.
+Mic check (opt-in): `PitchCaptureEngine` taps the mic and hands the samples to `MicTracker`, which runs `PitchDetector` on them; `MicCheck` turns the readings into the advice on screen. Needs `NSMicrophoneUsageDescription` in Info.plist. `MicCheck.swift` and `PitchDetector.swift` mirror their Kotlin twins.
 
 Lifecycle: stop tone + audio capture on scenePhase `.background`/`.inactive`.
 

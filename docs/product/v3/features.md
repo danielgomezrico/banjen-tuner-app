@@ -70,7 +70,7 @@ These features fix universal dealbreakers. Each is non-negotiable; any one absen
 - Title field on pt-BR locale literally contains the word "Cavaquinho."
 - Long description is human-translated (signed off by a native pt-BR speaker; Cifra Club / Reclame Aqui idiom natural, not Google-translate cadence).
 - Listing appears in the top-10 organic results for the query "afinador de cavaquinho" in São Paulo Play Store within 30 days.
-- Screenshot #1 carries the top-line claim "Sem microfone necessário" (no mic required).
+- Screenshot #1 carries the top-line claim "Funciona sem microfone" (works without the microphone).
 - One screenshot shows a cavaquinho silhouette + DGBD string labels; cavaquinho is not relegated to keywords-only.
 
 **Risks:** Cultural authenticity. A monolingual American app marketing to cavaquinhistas without a credible PT description will be detected and roasted on Reclame Aqui within a week. Mitigated by paying for native human translation (~US$200) and one round of native review.
@@ -103,15 +103,15 @@ These features fix universal dealbreakers. Each is non-negotiable; any one absen
 **Pain links:** #8 (mic permission for reference-tone app), #46 (onboarding carousel/signup before tuning), #48 (registration/login required), #29 (permission-dialog fear), C1/C5/E7 (trust & permissions, cognitive load).
 **Score:** 5 × 5 × 4 ÷ 1 = **100.**
 **Effort:** S (mostly already implemented; harden by audit + Play Store screenshot claim).
-**Description:** Banjen never requests microphone permission, never shows an onboarding carousel, never requires registration, login, or email. First tap on app icon produces a looping reference tone within 2 seconds. Surface "No microphone required" as the top-line Play Store screenshot claim (en/es/pt/it/en-IE).
+**Description:** Banjen never asks for the microphone at launch and never needs it for the tones, never shows an onboarding carousel, never requires registration, login, or email. First tap on app icon produces a looping reference tone within 2 seconds. Surface "Works without the microphone" as the top-line Play Store screenshot claim (en/es/pt/it/en-IE).
 **Acceptance criteria:**
-- App manifest contains no `RECORD_AUDIO` permission declaration.
+- The microphone permission is requested only after the player turns the microphone check on and has read what it is for; never at launch, never for the reference tones.
 - No first-launch dialog, modal, sheet, carousel, or signup screen appears before the tuning picker is interactive.
 - Time-to-first-tone (cold-start → looping D playing) ≤ 2 seconds on a Galaxy A54 (Lúcia's device) and a 5-year-old Samsung Galaxy (Wendell-class device).
-- Play Store screenshot #1 in all locales contains the localized claim "No microphone required" / "Sem microfone necessário" / "Sin micrófono" / "Senza microfono" / "No mic, no signup."
-- ProGuard/R8 build verifies no mic-path code is reachable from any UI surface.
+- Play Store screenshot #1 in all locales contains the localized claim "Works without the microphone" / "Funciona sem microfone" / "Funciona sin micrófono" / "Funziona senza microfono."
+- With the microphone check off, no microphone code runs.
 
-**Risks:** Future feature creep (e.g., visual tuning feedback / YIN pitch detection) would violate this. Treat as a policy decision: if mic ever enters the app, it must be an explicit opt-in inside a clearly-labeled separate flow, never on the default tuning surface.
+**Risks:** The opt-in microphone check has shipped since this was written. Its way in is one labelled button on the tuning surface; everything else about it stays hidden until the player asks for it.
 **Dependencies:** None.
 
 ---
@@ -158,17 +158,17 @@ Each unlocks a referrer channel, an underserved market, or a converted persona.
 
 ---
 
-### T2-2. "No Microphone Required" Listing Promotion
+### T2-2. "Works Without the Microphone" Listing Promotion
 
 **Persona reach:** 5/5 (Pattern #2 — mic permission is brand-trust signal across all personas).
 **Pain links:** #8 (mic permission for reference-tone app), C1 (trust & permissions), Pattern #2.
 **Score:** 5 × 4 × 4 ÷ 1 = **20.**
 **Effort:** S (Play Store screenshot + short-description copy in all 5 locales).
-**Description:** Surface "No microphone required" as the **top-line** value claim on screenshot 1 in all locales. Currently a hidden technical detail; v3 elevates to listing-grade copy. Pairs with the architectural fact (T1-4): a mic-asking reference-tone tuner is, in Eileen's words, "either incompetent or up to something."
+**Description:** Surface "Works without the microphone" as the **top-line** value claim on screenshot 1 in all locales. Currently a hidden technical detail; v3 elevates to listing-grade copy. Pairs with the architectural fact (T1-4): a mic-asking reference-tone tuner is, in Eileen's words, "either incompetent or up to something."
 **Acceptance criteria:**
-- Screenshot 1 in en, es, pt-BR, it, en-IE all contain the localized "No microphone required" claim as the dominant text element.
-- Short description in all locales mentions "no mic / sem microfone / sin micrófono / senza microfono."
-- A/B test (where Play Store allows): "No microphone required" claim vs. baseline — measure 7-day install conversion.
+- Screenshot 1 in en, es, pt-BR, it, en-IE all contain the localized "Works without the microphone" claim as the dominant text element.
+- Short description in all locales says that the tones work without the microphone. Never "no mic permission": the opt-in check asks for it.
+- A/B test (where Play Store allows): "Works without the microphone" claim vs. baseline — measure 7-day install conversion.
 
 **Risks:** None material.
 **Dependencies:** T1-2 (pt-BR listing pipeline must be in place to ship pt-BR variant).
@@ -367,7 +367,7 @@ Monitor signal; revisit when conditions trigger.
 **Pain links:** Harold Pain 8 (dormant aural skills), Marcus Q5 secondary.
 **Score:** 2 × 3 × 3 ÷ 5 = **3.6.**
 **Effort:** L (YIN algorithm, mic permission, in-noise tuning).
-**Watch condition:** Defer until T1-1 through T2-6 ship. Adding mic permission breaks T1-4's "no microphone required" claim — must be implemented as a clearly-labeled opt-in flow in a separate surface, never on the default tuning home screen. Likely never a default feature; possibly a separate "Banjen Ear" app.
+**Watch condition:** Defer until T1-1 through T2-6 ship. Adding mic permission breaks T1-4's "works without the microphone" claim — must be implemented as a clearly-labeled opt-in flow in a separate surface, never on the default tuning home screen. Likely never a default feature; possibly a separate "Banjen Ear" app.
 
 ### T4-2. Ear-Training Progression System
 
@@ -405,7 +405,7 @@ Each sprint is ~2 weeks. Engineering capacity assumed: 1 developer at part-time 
 - **Distribution unlock:** Marcus's reinstall precondition #1 met.
 
 ### Sprint 2 — Open the Cavaquinho Door (Weeks 3–4)
-- **Ship:** T1-2 (pt-BR listing — "Afinador de Cavaquinho e Banjo"), T1-3 (home-screen tuning picker with localized labels), T2-2 ("No microphone required" listing claim).
+- **Ship:** T1-2 (pt-BR listing — "Afinador de Cavaquinho e Banjo"), T1-3 (home-screen tuning picker with localized labels), T2-2 ("Works without the microphone" listing claim).
 - **Dependencies cleared:** Tuning surface sacred (Sprint 1) → safe to share with Lúcia's WhatsApp roda.
 - **Success metric:** Banjen appears in top-10 organic for "afinador de cavaquinho" in São Paulo Play Store within 30 days; pt-BR install rate measurably up week-over-week.
 - **Distribution unlock:** Lúcia's WhatsApp roda multiplier active (~1,000 cavaquinhistas/share/week).
@@ -497,7 +497,7 @@ Each persona's distribution channel is gated by a specific feature. Ship the fea
 ### Demoted / Retired
 - **5-string banjo (gDGBD) support.** v2 noted as bugged in production (`FIVE_STRING_BANJO` shows but `BanjoStringCanvas` hardcoded to 4). v3 demotes to Tier 4 watch — either fix or remove the broken selector entry; do not ship half-functional. v3 personas have no 5-string player (Jake retired in v2).
 - **Ear training progression.** v2 Moonshot #13; v3 demotes to Tier 4 watch because Harold's clinical disclosure on cognitive health forbids surfacing the underlying motivation in copy — the feature exists in tension with the privacy constraint. Defer until a separate companion-product framing emerges.
-- **Visual tuning feedback / YIN.** v2 Moonshot #14; v3 demotes to Tier 4 watch because mic permission breaks T1-4 architectural claim ("no microphone required"). Cannot be a default feature; possibly a separate app.
+- **Visual tuning feedback / YIN.** v2 Moonshot #14; v3 demotes to Tier 4 watch because mic permission breaks T1-4 architectural claim ("works without the microphone"). Cannot be a default feature; possibly a separate app.
 
 ### New in v3 (no v2 antecedent)
 - **CLS-safe banner spec.** v2 said "no ads on tuning screen"; v3 says "reserve bottom 64dp at first paint with audio-incapable banner." Different deliverable.
@@ -517,7 +517,7 @@ A feature is ready to flow into Phase 3 (design brief) when all of the following
 1. **Pain trace is unambiguous.** Feature names at least one Pain ID from `pains.md` and one persona from `user-personas.md`. No intuition-only features.
 2. **Persona reach is verified.** The feature's claimed reach matches the pain's reach in the severity matrix — if a feature claims to serve 5/5 personas, the underlying pain must have reach 5/5.
 3. **Effort is sized in S/M/L with a justification.** S = ≤1 day or no code. M = 1–2 sprints. L = ≥2 sprints or new subsystem.
-4. **Inviolable Constraints are checked.** The feature does not violate any of pains.md's 5 inviolable constraints (no ad on tuning surface; no mic permission; no subscription; tuning picker visible on home screen; no registration/onboarding before first tone).
+4. **Inviolable Constraints are checked.** The feature does not violate any of pains.md's 5 inviolable constraints (no ad on tuning surface; no mic request at launch; no subscription; tuning picker visible on home screen; no registration/onboarding before first tone).
 5. **Acceptance criteria are testable.** Each feature lists ≥3 acceptance criteria written as observable behaviors (timings, measurable thresholds, presence/absence of UI elements), not aspirations.
 6. **Risks name a specific assumption to validate.** No "may not work for some users" hand-waving — each risk names a specific user segment, environment, or technical constraint with a mitigation strategy.
 7. **Dependencies are explicit.** Each feature names its prerequisite features by ID. The sequencing plan must respect these.

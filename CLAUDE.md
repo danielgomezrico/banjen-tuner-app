@@ -93,7 +93,6 @@ Instrumented tests use a Robot pattern (`EarRobot`/`withEarRobot`) with `Android
 
 ## Known Technical Debt
 
-- **`RECORD_AUDIO` is not declared in any manifest**, yet `EarActivity` requests it at runtime for pitch-check — the runtime grant will fail. Add the permission before relying on mic-based tuning.
 - Legacy XML resources (styles, dimens, drawables) partly unused.
 
 ## Product Context

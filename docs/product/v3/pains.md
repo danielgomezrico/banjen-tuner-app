@@ -234,7 +234,7 @@ Top 10 highest-severity pains, with 1–2 HMW each. (HMW format: "How might we h
 - HMW we make Lúcia's roda WhatsApp share possible the day she discovers Banjen?
 
 **HMW-7.** Microphone permission requested by a reference-tone-only app (Pain #8)
-- HMW we ensure Banjen never requests microphone permission — by architecture — and surface "No microphone required" as the top line of the Play Store screenshot stack?
+- HMW we ensure Banjen never asks for the microphone before the player wants it, and surface "Works without the microphone" as the top line of the Play Store screenshot stack?
 
 **HMW-8.** Layout shift mid-interaction (Pain #5) / Tap-target adjacency to ads/billing (Pain #40)
 - HMW we lay out the tuning screen so that no tap target sits within thumb-travel distance of an ad, browser-launch, or billing surface — by spec, not by luck?
@@ -256,7 +256,7 @@ Top 10 highest-severity pains, with 1–2 HMW each. (HMW format: "How might we h
 Hard rules derived from the pain analysis. Violating any of these is product malpractice.
 
 1. **No ad on the tuning surface — ever.** Banner, audio, video, sponsored badge, "tuned!" interstitial, late-loading content, animated overlay, anything. The tuning surface is the active-tuning UI from first tap to manual stop. Other surfaces (splash, settings, exit, post-tune confirmation) can be monetized; the tuning surface is sacred. (Evidence: 5/5 personas, 3 cross-persona patterns, 1 named UX bug.)
-2. **No microphone permission requested — by architecture.** Banjen's reference-tone-only design means no mic code path should exist. "No microphone required" is a top-line Play Store claim. (Evidence: 5/5 personas; Eileen Q16 calls a mic-asking reference-tone app "incompetent or up to something.")
+2. **The microphone is never asked for at launch and never needed.** The reference tones work without it. The microphone check is an opt-in the player turns on with a labelled button; after a "no" the app stays calm, keeps working and does not ask again by itself. The store claim is "Works without the microphone". (Changed when the opt-in check shipped; before, the rule was that no microphone code path exists.) (Evidence: 5/5 personas; Eileen Q16 calls a mic-asking reference-tone app "incompetent or up to something.")
 3. **No subscription, ever — one-time IAP at $3–5 / R$9.90–14.90 / €3–5 only.** No "Pro" terminology, no "free trial" copy, no recurring charge model. (Evidence: 5/5 personas converge; subscription is the #2 cause of 1-star reviews in the category per comm-listener.)
 4. **Tuning preset must be visible on the home screen.** DGBD, GDAE, CGBD — all three on the first screen, with localized labels including instrument context ("Plectrum / Cavaquinho," "Irish tenor," "Chicago"). No "Alternative tunings" submenu. (Evidence: Eileen Q6, Q7 / Wendell Q3 / Lúcia Q8.)
 5. **No registration, no signup, no email, no onboarding carousel.** The first tap on the app icon must produce a looping reference tone within 2 seconds. (Evidence: 5/5 personas; Harold Q12, Lúcia Q9, Marcus Q1, Wendell Q19, Eileen Q20.)
