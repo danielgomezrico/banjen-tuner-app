@@ -147,8 +147,19 @@ class AcceptanceTest {
             Triple("ringpair", 20, 7),
             // The app was held up while the string was turned and plucked again: "in tune" was for the old pitch.
             Triple("stallslip", 18, 202),
+            // The pluck itself fell into the stall.
+            Triple("stallslip", 16, 1001),
+            Triple("stallslip", 36, 1001),
+            Triple("stallslip", 31, 404),
+            // The stall fell into the hold, and what was heard before it was confirmed after it.
+            Triple("stallslip", 57, 2003),
+            Triple("stallslip", 76, 2003),
+            Triple("stallslip", 11, 2001),
             // A quick second pluck was read as another string.
             Triple("holdrepluck", 19, 7),
+            // The second pluck fell into the buzz for the first.
+            Triple("holdrepluck", 35, 1002),
+            Triple("holdrepluck", 65, 404),
         ).forEach { (family, i, seed) ->
             val verdict = Verdict().also { it.add(judge(family, i, seed)) }
             assertTrue("$family $i $seed: ${verdict.details}", !verdict.faulty)

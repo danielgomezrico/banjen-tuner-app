@@ -261,6 +261,9 @@ class MicCheck {
         private const val SLOW_GAPS = 3
         private const val SLOW_MS = 3000.0
 
+        /** For this long after a gap a string may ring that was plucked in it. */
+        private const val AFTER_GAP_MS = 500.0
+
         /** In-tune time earned by one pluck is kept this long for the next one: a banjo note is short. */
         const val KEEP_HOLD_MS = 3000.0
 
@@ -558,6 +561,12 @@ class MicCheck {
     private var heldFrom = 0.0
     private var surelyInTune = false
 
+    /** Whether a pluck after "in tune" was off when it was last heard, be it too short to be sure. */
+    private var endedOff = false
+
+    /** When the last reading of the note arrived, by the clock of [tick]. */
+    private var heardAt = 0.0
+
     /** Whether the readings since the pluck have agreed on one pitch. */
     private var steady = false
     private var fell = false
@@ -704,6 +713,8 @@ class MicCheck {
             ringSince = null
             faintRun = 0
             if (!gap) return
+            // The string may have been turned or plucked meanwhile: what was said of it is not known to hold.
+            forgetPitch()
         }
         if (confirmed && at - confirmedAt < HAPTIC_MS) {
             // The string rings on meanwhile: it is read again right after, and its peg may be turned.
@@ -756,8 +767,14 @@ class MicCheck {
         // "In tune" was for a string that was heard to its end. One that rings clearly off now was turned, or plucked
         // again, while the microphone did not hear it or could not read it.
         val unread = !plucked || (!agreed && pluckedAt > confirmedAt && at - pluckedAt >= SETTLE_MS)
-        ringsOff = if (confirmed && unread && loud && readsOff(sound)) ringsOff + 1 else 0
+        // After a gap, or the phone's own buzz, the room is not known yet, and what rings may have been plucked in it
+        // and be faint by now.
+        val afterGap = (gaps.isNotEmpty() && at - gaps.last() < AFTER_GAP_MS) || at - confirmedAt < HAPTIC_MS + AFTER_GAP_MS
+        val off = readsOff(sound, if (afterGap) ECHO_DEPTH else CLEAR_DEPTH)
+        ringsOff = if (confirmed && (afterGap || (unread && loud)) && off) ringsOff + 1 else 0
         if (ringsOff >= STEADY_READINGS) {
+            // Nor does "right there" hold, until the string is heard anew.
+            lastHeard = Double.NEGATIVE_INFINITY
             confirmed = false
             offSince = null
         }
@@ -838,6 +855,7 @@ class MicCheck {
             return
         }
         lastHeard = at
+        heardAt = now
         followedAt = at
         if (selected < 0) lastOfFollowed = heard
         // Never keep saying "tighten" to a string that just went sharp.
@@ -849,6 +867,7 @@ class MicCheck {
             cents = raw
             hasCents = true
         }
+        endedOff = confirmed && pluckedAt > confirmedAt && abs(cents) in EXIT_CENTS..FAR_CENTS
         hz = note.hz
     }
 
@@ -880,9 +899,11 @@ class MicCheck {
     }
 
     /** Whether [sound] is clearly the active string, but no longer in tune. */
-    private fun readsOff(sound: Sound) =
-        targetHz > 0 &&
-            notes(sound).any { it.depth <= CLEAR_DEPTH && abs(1200 * log2(it.hz / targetHz)) in EXIT_CENTS..FAR_CENTS }
+    private fun readsOff(
+        sound: Sound,
+        depth: Double,
+    ) = targetHz > 0 &&
+        notes(sound).any { it.depth <= depth && abs(1200 * log2(it.hz / targetHz)) in EXIT_CENTS..FAR_CENTS }
 
     /** Why a pluck gave no note: too quiet over what sounded already, or simply not clear. */
     private fun unclear(): MicHint {
@@ -1414,7 +1435,8 @@ class MicCheck {
             owed = false
             open = MicHint.NONE
             // The time counts only once the note has faded as a string does.
-            surelyInTune = decided == MicCheckPhase.HOLD && fading
+            // After a stall of the app the last readings are old: the string may have been turned since.
+            surelyInTune = decided == MicCheckPhase.HOLD && fading && now - heardAt <= GAP_MS
             return decided
         }
         if (settled && unsure > 0 && !answered) {
@@ -1463,6 +1485,11 @@ class MicCheck {
                 offSince = null
                 return false
             }
+            if (!sounding && endedOff) {
+                confirmed = false
+                offSince = null
+                return false
+            }
             if (!near || (cents >= -EXIT_CENTS && lowest <= EXIT_CENTS)) {
                 offSince = null
                 return false
@@ -1488,7 +1515,10 @@ class MicCheck {
         held += dt
         heldAt = now
         if (held < HOLD_MS) return false
+        // The newest reading may be of another pluck already.
+        if (leapt || recent.isEmpty() || abs(recent.last().cents) > EXIT_CENTS) return false
         confirmed = true
+        endedOff = false
         confirmedAt = now
         held = 0.0
         done = done + active

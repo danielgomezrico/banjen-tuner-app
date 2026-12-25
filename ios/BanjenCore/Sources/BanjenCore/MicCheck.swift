@@ -217,6 +217,9 @@ public struct MicCheck: Sendable {
     private static let slowGaps = 3
     private static let slowMs = 3000.0
 
+    /// For this long after a gap a string may ring that was plucked in it.
+    private static let afterGapMs = 500.0
+
     /// In-tune time earned by one pluck is kept this long for the next one: a banjo note is short.
     public static let keepHoldMs = 3000.0
 
@@ -480,6 +483,12 @@ public struct MicCheck: Sendable {
     private var heldFrom = 0.0
     private var surelyInTune = false
 
+    /// Whether a pluck after "in tune" was off when it was last heard, be it too short to be sure.
+    private var endedOff = false
+
+    /// When the last reading of the note arrived, by the clock of `tick`.
+    private var heardAt = 0.0
+
     /// Whether the readings since the pluck have agreed on one pitch.
     private var steady = false
     private var fell = false
@@ -611,6 +620,8 @@ public struct MicCheck: Sendable {
             ringSince = nil
             faintRun = 0
             if !gap { return }
+            // The string may have been turned or plucked meanwhile: what was said of it is not known to hold.
+            forgetPitch()
         }
         if confirmed && at - confirmedAt < Self.hapticMs {
             // The string rings on meanwhile: it is read again right after, and its peg may be turned.
@@ -670,8 +681,15 @@ public struct MicCheck: Sendable {
         // "In tune" was for a string that was heard to its end. One that rings clearly off now was turned, or plucked
         // again, while the microphone did not hear it or could not read it.
         let unread = !plucked || (!agreed && pluckedAt > confirmedAt && at - pluckedAt >= Self.settleMs)
-        ringsOff = confirmed && unread && loud && readsOff(sound) ? ringsOff + 1 : 0
+        // After a gap, or the phone's own buzz, the room is not known yet, and what rings may have been plucked in it
+        // and be faint by now.
+        let afterGap = (gaps.last.map { at - $0 < Self.afterGapMs } ?? false)
+            || at - confirmedAt < Self.hapticMs + Self.afterGapMs
+        let off = readsOff(sound, depth: afterGap ? Self.echoDepth : Self.clearDepth)
+        ringsOff = confirmed && (afterGap || (unread && loud)) && off ? ringsOff + 1 : 0
         if ringsOff >= Self.steadyReadings {
+            // Nor does "right there" hold, until the string is heard anew.
+            lastHeard = -.infinity
             confirmed = false
             offSince = nil
         }
@@ -754,6 +772,7 @@ public struct MicCheck: Sendable {
             return
         }
         lastHeard = at
+        heardAt = now
         followedAt = at
         if selected < 0 { lastOfFollowed = heard }
         // Never keep saying "tighten" to a string that just went sharp.
@@ -765,6 +784,7 @@ public struct MicCheck: Sendable {
             cents = raw
             hasCents = true
         }
+        endedOff = confirmed && pluckedAt > confirmedAt && (Self.exitCents ... Self.farCents).contains(abs(cents))
         hz = note.hz
     }
 
@@ -789,9 +809,9 @@ public struct MicCheck: Sendable {
     }
 
     /// Whether `sound` is clearly the active string, but no longer in tune.
-    private func readsOff(_ sound: Sound) -> Bool {
+    private func readsOff(_ sound: Sound, depth: Double) -> Bool {
         targetHz > 0 && notes(sound).contains {
-            $0.depth <= Self.clearDepth
+            $0.depth <= depth
                 && (Self.exitCents ... Self.farCents).contains(abs(1200 * log2($0.hz / targetHz)))
         }
     }
@@ -1276,7 +1296,8 @@ public struct MicCheck: Sendable {
             owed = false
             open = .none
             // The time counts only once the note has faded as a string does.
-            surelyInTune = decided == .hold && fading
+            // After a stall of the app the last readings are old: the string may have been turned since.
+            surelyInTune = decided == .hold && fading && now - heardAt <= Self.gapMs
             return decided
         }
         if settled && unsure > 0 && !answered {
@@ -1321,6 +1342,11 @@ public struct MicCheck: Sendable {
                 offSince = nil
                 return false
             }
+            if !sounding && endedOff {
+                confirmed = false
+                offSince = nil
+                return false
+            }
             if !near || (cents >= -Self.exitCents && lowest <= Self.exitCents) {
                 offSince = nil
                 return false
@@ -1346,7 +1372,10 @@ public struct MicCheck: Sendable {
         held += dt
         heldAt = now
         if held < Self.holdMs { return false }
+        // The newest reading may be of another pluck already.
+        guard !leapt, let last = recent.last, abs(last.cents) <= Self.exitCents else { return false }
         confirmed = true
+        endedOff = false
         confirmedAt = now
         held = 0
         done.insert(active)
