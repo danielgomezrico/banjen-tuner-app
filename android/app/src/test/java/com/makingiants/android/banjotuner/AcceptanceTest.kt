@@ -150,6 +150,8 @@ class AcceptanceTest {
             // Banjen's own tone came out of the headphones and was read as the start of the pluck.
             Triple("hpleakpluck", 44, 5001),
             Triple("hpleakpluck", 56, 5002),
+            // The string sounded nearly all at its octave.
+            Triple("speakerpluck", 24, 7001),
             // The app was held up while the string was turned and plucked again: "in tune" was for the old pitch.
             Triple("stallslip", 18, 202),
             // The pluck itself fell into the stall.

@@ -1072,7 +1072,7 @@ public struct MicCheck: Sendable {
         func isActive(_ hz: Double) -> Bool { abs(1200 * log2(hz / targetHz)) <= Self.farCents }
         return !isActive(note.hz)
             && sound.pitches.contains { $0.hz == note.hz && $0.depth > Self.sureDepth }
-            && sound.pitches.contains { isActive($0.hz) && $0.depth <= Self.sureDepth && $0.own >= Self.ownShare }
+            && sound.pitches.contains { isActive($0.hz) && $0.depth <= Self.sureDepth && $0.own >= Self.ownShare / 2 }
     }
 
     /// A note that is beyond doubt a string: it repeats well, has overtones of its own and began with the pluck.

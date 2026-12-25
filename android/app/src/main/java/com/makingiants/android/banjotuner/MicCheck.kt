@@ -1202,7 +1202,7 @@ class MicCheck {
         fun isActive(hz: Double) = abs(1200 * log2(hz / targetHz)) <= FAR_CENTS
         return !isActive(note.hz) &&
             sound.pitches.any { it.hz == note.hz && it.depth > SURE_DEPTH } &&
-            sound.pitches.any { isActive(it.hz) && it.depth <= SURE_DEPTH && it.own >= OWN_SHARE }
+            sound.pitches.any { isActive(it.hz) && it.depth <= SURE_DEPTH && it.own >= OWN_SHARE / 2 }
     }
 
     /** A note that is beyond doubt a string: it repeats well, has overtones of its own and began with the pluck. */
