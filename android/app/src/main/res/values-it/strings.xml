@@ -30,6 +30,9 @@
   <string name="mic_word_play">Suona\nla\ncorda…</string>
   <string name="mic_word_noisy">Nota\npoco chiara</string>
   <string name="mic_word_noisy_sub">Troppo rumore,\nsuona di nuovo</string>
+  <string name="mic_word_far">Lontana da\nquesta corda</string>
+  <string name="mic_word_far_low">Più bassa.\nÈ la corda\ngiusta?</string>
+  <string name="mic_word_far_high">Più alta.\nÈ la corda\ngiusta?</string>
   <string name="mic_word_unavailable">Microfono\nmuto</string>
   <string name="mic_word_unavailable_sub">Per ora,\naccorda a orecchio</string>
   <string name="mic_word_tone">Attendi\nla fine\ndel tono</string>

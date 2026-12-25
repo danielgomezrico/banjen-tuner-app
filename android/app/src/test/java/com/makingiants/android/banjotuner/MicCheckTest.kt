@@ -237,7 +237,7 @@ class MicCheckTest {
         start()
         repeat(60) {
             now += 16
-            check.hear(Sound(hz(-40.0), 0.1), at = now - MicCheck.STALE_MS - 1, now = now)
+            check.hear(Sound(hz(-40.0), 0.1), at = now - MicCheck.SILENCE_MS - 1, now = now)
             check.tick(now)
         }
         assertEquals(MicCheckPhase.WAITING, check.phase)
@@ -330,8 +330,8 @@ class MicCheckTest {
                         val heard = cents + drift * step
                         val late = maxOf(at + 0.01, now - delay).also { at = it }
                         check.hear(Sound(targets[string] * 2.0.pow(heard / 1200), 0.1), late, now)
-                        if (now - at <= MicCheck.STALE_MS && heard < 0) lastFlat = at
-                        if (now - at <= MicCheck.STALE_MS && heard > 0 && heard < 600) lastSharp = at
+                        if (now - at <= MicCheck.SILENCE_MS && heard < 0) lastFlat = at
+                        if (now - at <= MicCheck.SILENCE_MS && heard > 0 && heard < 600) lastSharp = at
                     }
                     check.tick(now)
                     if (check.phase == MicCheckPhase.FLAT || check.phase == MicCheckPhase.CLOSE_FLAT) {

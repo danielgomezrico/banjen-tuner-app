@@ -73,7 +73,7 @@ class MicCaptureTest {
     private fun MicCapture.await(ms: Long = 5000): MicReading? {
         val end = System.currentTimeMillis() + ms
         while (System.currentTimeMillis() < end) {
-            take()?.let { return it }
+            take().firstOrNull()?.let { return it }
             Thread.sleep(2)
         }
         return null

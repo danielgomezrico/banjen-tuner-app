@@ -96,6 +96,14 @@ fun micWords(state: MicCheckState): MicWords? {
             )
         }
 
+        MicCheckPhase.FAR -> {
+            MicWords(
+                stringResource(R.string.mic_word_far),
+                stringResource(if (state.hz < state.targetHz) R.string.mic_word_far_low else R.string.mic_word_far_high),
+                MicWords.Size.SOFT,
+            )
+        }
+
         MicCheckPhase.FLAT -> {
             MicWords(stringResource(R.string.mic_word_low), turn(stringResource(R.string.mic_word_tighten)))
         }

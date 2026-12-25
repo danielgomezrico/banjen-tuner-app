@@ -14,6 +14,11 @@ data class MicCheckState(
     val selected: Int = -1,
     val active: Int = -1,
     val sure: Boolean = true,
+    /** Why there is no verdict, when there is none: say so, instead of waiting in silence. */
+    val hint: MicHint = MicHint.NONE,
+    /** The input level in five steps, and whether the microphone waits for Banjen's own tone to end. */
+    val bars: Int = 0,
+    val paused: Boolean = false,
     val done: Set<Int> = emptySet(),
     val allDone: Boolean = false,
     val headphones: Boolean = true,
@@ -77,6 +82,7 @@ class TunerController(
         index: Int,
     ) {
         check.retarget(targetsHz.map { it.toDouble() }, index, now())
+        capture.highestHz = check.highestHz
         select(index, targetsHz.getOrElse(index) { 0f })
     }
 
@@ -121,7 +127,8 @@ class TunerController(
 
     fun tick(reducedMotion: Boolean) {
         followTone()
-        capture.take()?.let { check.hear(it.sound, it.at, now()) }
+        val time = now()
+        for (reading in capture.take()) check.hear(reading.sound, reading.at, time)
         if (check.tick(now(), reducedMotion)) onInTune(check.active, check.allDone)
         syncTone()
         publish()
@@ -158,6 +165,9 @@ class TunerController(
                 selected = check.selected,
                 active = check.active,
                 sure = check.sure,
+                hint = check.hint,
+                bars = check.bars,
+                paused = check.paused,
                 done = check.done,
                 allDone = check.allDone,
                 headphones = check.headphones,

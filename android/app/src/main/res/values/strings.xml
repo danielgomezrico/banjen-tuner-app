@@ -31,6 +31,9 @@
   <string name="mic_word_play">Play\nyour\nstring…</string>
   <string name="mic_word_noisy">No clear\nnote</string>
   <string name="mic_word_noisy_sub">Too noisy,\npluck again</string>
+  <string name="mic_word_far">Far from\nthis string</string>
+  <string name="mic_word_far_low">Lower. Is it\nthe right\nstring?</string>
+  <string name="mic_word_far_high">Higher. Is it\nthe right\nstring?</string>
   <string name="mic_word_unavailable">Can\'t hear\nthe mic</string>
   <string name="mic_word_unavailable_sub">Tune by ear\nfor now</string>
   <string name="mic_word_tone">Wait for\nthe tone\nto stop</string>
