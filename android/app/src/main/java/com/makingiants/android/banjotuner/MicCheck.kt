@@ -657,7 +657,6 @@ class MicCheck {
             if (!gap) return
         }
         if (confirmed && at - confirmedAt < HAPTIC_MS) return
-        val energy = sound.level * sound.level
         val earlier = pluck
         val loud = notice(sound.level, at)
         loudness = (log10(sound.level / room) / 2).coerceIn(0.0, 1.0)
@@ -676,11 +675,7 @@ class MicCheck {
         lately = (lately + sound).takeLast(3)
         if (plucked) {
             for (pitch in sound.pitches) {
-                val earlierOwn =
-                    before.maxOfOrNull { old ->
-                        old.pitches.filter { same(it.hz, pitch.hz) }.maxOfOrNull { it.own * old.level * old.level } ?: 0.0
-                    } ?: 0.0
-                if (pitch.own * energy > BEGAN * earlierOwn && began.none { same(it, pitch.hz) }) began = began + pitch.hz
+                if (outgrows(pitch, sound.level) && began.none { same(it, pitch.hz) }) began = began + pitch.hz
             }
         }
         if (plucked && !agreed && loud && at - pluckedAt >= UNCLEAR_MS) {
@@ -917,10 +912,14 @@ class MicCheck {
                 if (times < 1.5 || abs(times - Math.round(times)) >= 0.03 * times) continue
                 val lower = pitches[low]
                 val clearer = lower.depth < pitches[high].depth - maxOf(OWN_SHARE, lower.depth)
-                if (clearer && lower.own >= maxOf(OWN_SHARE, lower.depth)) under[high] = lower.hz
+                // The noise of the attack can pass for overtones of a low string. When the low string only rings on
+                // from before the pluck, no more of the sound is its own than was then.
+                val grown = outgrows(lower, sound.level)
+                if (clearer && grown && lower.own >= maxOf(OWN_SHARE, lower.depth)) under[high] = lower.hz
                 // A low string plucked under its ringing octave has overtones of its own that grew with the pluck.
                 val itself =
-                    lower.own >= OWN_SHARE && lower.own >= OWN_OVER_DEPTH * lower.depth && began.any { same(it, lower.hz) }
+                    grown && lower.own >= OWN_SHARE && lower.own >= OWN_OVER_DEPTH * lower.depth &&
+                        began.any { same(it, lower.hz) }
                 if (pitches[high].depth <= ECHO_DEPTH && !itself) {
                     echo[low] = true
                     depth[high] = minOf(depth[high], depth[low])
@@ -932,6 +931,18 @@ class MicCheck {
         return pitches.indices.filter { !echo[it] }.map {
             Note(pitches[it].hz, depth[it], pitches[it].own, doubted[it], pitches[it].sharpness, pitches[it].soft, under[it])
         }
+    }
+
+    /** Whether clearly more of a sound this loud is [pitch]'s own than was before the pluck. */
+    private fun outgrows(
+        pitch: Pitch,
+        level: Double,
+    ): Boolean {
+        val earlier =
+            before.maxOfOrNull { old ->
+                old.pitches.filter { same(it.hz, pitch.hz) }.maxOfOrNull { it.own * old.level * old.level } ?: 0.0
+            } ?: 0.0
+        return pitch.own * level * level > BEGAN * earlier
     }
 
     private fun same(
