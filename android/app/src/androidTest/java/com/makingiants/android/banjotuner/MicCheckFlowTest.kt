@@ -9,8 +9,9 @@ import android.os.SystemClock
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
-import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -23,6 +24,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import kotlin.math.exp
 import kotlin.math.pow
 
 /** Feeds readings straight to the check, so the result doesn't depend on the device's microphone. */
@@ -57,7 +59,7 @@ class MicCheckFlowTest {
     }
 
     private fun turnOnWithHeadphones() {
-        rule.onNodeWithTag("mic_check_link").performClick()
+        rule.onNodeWithTag("mic_check_button").performClick()
         rule.runOnUiThread {
             tuner.setHeadphones(true)
             tuner.capture.stop()
@@ -67,7 +69,8 @@ class MicCheckFlowTest {
     private fun tapString(index: Int) = rule.onNodeWithTag("button_${index + 1}").performSemanticsAction(SemanticsActions.OnClick)
 
     /**
-     * Sounds the selected string, or [string] when none is, while its pitch glides from [from] to 0 cents, until [phase] shows.
+     * Plucks the selected string, or [string] when none is, while its pitch glides from [from] to 0 cents, until [phase]
+     * shows. A pluck fades, as only then the check takes it for one, and is repeated every three seconds.
      * Readings come from the main thread, so a slow test machine doesn't leave silences between them.
      */
     private fun playUntil(
@@ -84,7 +87,8 @@ class MicCheckFlowTest {
                     val p = ((SystemClock.elapsedRealtime() - start).toDouble() / glideMs).coerceAtMost(1.0)
                     val hz = tuner.check.targets[string] * 2.0.pow(from * (1 - p) / 1200)
                     val now = SystemClock.elapsedRealtimeNanos() / 1e6
-                    tuner.check.hear(Sound(hz, 0.1), now, now)
+                    val sincePluck = (SystemClock.elapsedRealtime() - start) % 3000 / 1000.0
+                    tuner.check.hear(Sound(hz, 0.1 * exp(-1.5 * sincePluck), listOf(Pitch(hz, 0.0))), now, now)
                     handler.postDelayed(this, 40)
                 }
             }
@@ -102,8 +106,56 @@ class MicCheckFlowTest {
         turnOnWithHeadphones()
         rule.onNodeWithTag("mic_check_strip").assertIsDisplayed()
         rule.onNodeWithTag("mic_check_turn_off").performClick()
-        rule.onNodeWithTag("mic_check_link").assertIsDisplayed()
+        rule.onNodeWithTag("mic_check_button").assertIsDisplayed()
         assertFalse(tuner.state.enabled)
+    }
+
+    /** The phone's side of the question, so that no system dialog has to be found and tapped. */
+    private class FakePermission : MicPermission {
+        var granted = false
+        var rationale = false
+        var asked = 0
+
+        override fun isGranted() = granted
+
+        override fun mayAskAgain() = rationale
+
+        override fun ask() {
+            asked++
+        }
+    }
+
+    private fun tapText(text: Int) = rule.onNodeWithText(rule.activity.getString(text)).performClick()
+
+    @Test
+    fun twoRefusals_endCalmly_andOnlyTheNextTapOffersTheSettings() {
+        val phone = FakePermission()
+        rule.runOnUiThread { rule.activity.micPermission = phone }
+        for (stillAsks in listOf(true, false)) {
+            rule.onNodeWithTag("mic_check_button").performClick()
+            tapText(R.string.mic_continue)
+            phone.rationale = stillAsks
+            rule.runOnUiThread { rule.activity.onMicAnswer(MicAnswer.REFUSED) }
+            rule.onNodeWithTag("mic_check_off").assertIsDisplayed()
+            rule.onNodeWithTag("mic_check_button").assertIsDisplayed()
+            assertFalse(tuner.state.enabled)
+        }
+        assertEquals(2, phone.asked)
+        rule.onNodeWithTag("mic_check_button").performClick()
+        rule.onNodeWithText(rule.activity.getString(R.string.mic_help_title)).assertExists()
+        assertEquals(2, phone.asked)
+    }
+
+    @Test
+    fun yes_startsListening() {
+        val phone = FakePermission()
+        rule.runOnUiThread { rule.activity.micPermission = phone }
+        rule.onNodeWithTag("mic_check_button").performClick()
+        tapText(R.string.mic_continue)
+        phone.granted = true
+        rule.runOnUiThread { rule.activity.onMicAnswer(MicAnswer.GRANTED) }
+        rule.onNodeWithTag("mic_check_strip").assertIsDisplayed()
+        assertTrue(tuner.state.listening)
     }
 
     @Test
@@ -135,7 +187,9 @@ class MicCheckFlowTest {
             assertEquals(1, tuner.state.active)
             assertEquals(-1, tuner.state.selected)
             val (main, sub) = words.toList().map { rule.activity.getString(it).replace('\n', ' ') }
-            rule.onNodeWithContentDescription("$main. $sub").assertIsDisplayed()
+            rule.waitUntil(timeoutMillis = 5_000) {
+                rule.onAllNodesWithContentDescription("$main. $sub").fetchSemanticsNodes().isNotEmpty()
+            }
         }
         playUntil(MicCheckPhase.IN_TUNE, string = 1)
         assertEquals(setOf(1), tuner.state.done)

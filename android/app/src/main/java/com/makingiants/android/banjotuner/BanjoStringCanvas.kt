@@ -50,6 +50,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.delay
@@ -123,14 +124,6 @@ private fun lerp(
     fraction: Float,
 ): Float = start + (end - start) * fraction.coerceIn(0f, 1f)
 
-private fun ordinalSuffix(n: Int): String =
-    when (n) {
-        1 -> "st"
-        2 -> "nd"
-        3 -> "rd"
-        else -> "th"
-    }
-
 private fun stringOrdinal(n: Int): String = "${n}ª"
 
 private fun computeStringPhysics(notes: List<Note>): List<StringPhysics> {
@@ -165,11 +158,13 @@ fun BanjoStringCanvas(
     modifier: Modifier = Modifier,
     tuner: TunerController? = null,
     micWords: MicWords? = null,
+    stripHeight: Dp = MicStripHeight,
     reducedMotion: Boolean = false,
 ) {
     val numStrings = notes.size
     val micState = tuner?.state ?: MicCheckState()
     val inTuneDescription = stringResource(R.string.mic_word_in_tune).replace('\n', ' ')
+    val playingDescription = stringResource(R.string.string_playing)
     val physics = remember(notes) { computeStringPhysics(notes) }
 
     val textMeasurer = rememberTextMeasurer()
@@ -415,9 +410,10 @@ fun BanjoStringCanvas(
             fun column(i: Int) = StringColumn(bandWidth * (i + 0.5f), bandWidth, stringTop, gapTop, gapBottom, stringBottom)
 
             val words =
-                if (live != null && micWords != null) {
+                if (check != null && micWords != null) {
                     val wordsTop = labelY + 66.dp.toPx()
-                    layoutMicWords(textMeasurer, micWords, column(live.active).centerX, wordsTop, h - MicStripHeight.toPx())
+                    val wordsX = live?.let { column(it.active).centerX } ?: (w / 2)
+                    layoutMicWords(textMeasurer, micWords, wordsX, wordsTop, h - stripHeight.toPx(), onPaper = live == null)
                 } else {
                     null
                 }
@@ -644,11 +640,10 @@ fun BanjoStringCanvas(
         ) {
             for (i in 0 until numStrings) {
                 val ordinalNum = numStrings - i
-                val suffix = ordinalSuffix(ordinalNum)
                 val noteName = notes[i].name
                 val isSelected = selectedString == i
-                val descriptionText = "$ordinalNum$suffix string, note $noteName. Double tap to play."
-                val clickLabel = if (isSelected) "Stop $noteName" else "Play $noteName"
+                val descriptionText = stringResource(R.string.string_description, ordinalNum, noteName)
+                val clickLabel = stringResource(if (isSelected) R.string.string_stop else R.string.string_play, noteName)
                 Box(
                     modifier =
                         Modifier
@@ -662,7 +657,7 @@ fun BanjoStringCanvas(
                                 if (i in micState.done && (!isSelected || micState.phase == MicCheckPhase.IN_TUNE)) {
                                     stateDescription = inTuneDescription
                                 } else if (isSelected) {
-                                    stateDescription = "Playing"
+                                    stateDescription = playingDescription
                                 }
                                 onClick(label = clickLabel) {
                                     onStringSelected(if (isSelected) -1 else i)

@@ -1,6 +1,6 @@
 package com.makingiants.android.banjotuner
 
-import android.Manifest
+import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
 import android.content.SharedPreferences
@@ -12,14 +12,14 @@ import android.os.Bundle
 import android.provider.Settings
 import android.view.Choreographer
 import android.view.HapticFeedbackConstants
+import android.view.View
+import android.view.WindowManager
 import android.view.animation.AccelerateDecelerateInterpolator
 import androidx.activity.ComponentActivity
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.SystemBarStyle
-import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.VisibleForTesting
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.animateFloatAsState
@@ -88,6 +88,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -99,7 +100,6 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
-import androidx.core.content.ContextCompat
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.lifecycle.lifecycleScope
 import com.google.android.gms.ads.AdListener
@@ -117,11 +117,12 @@ import timber.log.Timber
 private const val KEY_INSTRUMENT_INDEX = "instrument_index"
 private const val KEY_TUNING_INDEX = "tuning_index"
 private const val KEY_MIC_CHECK = "mic_check"
-private const val MIC_OFF_NOTICE_MS = 2500L
+private const val KEY_MIC_ACCESS = "mic_access"
+private const val MIC_OFF_NOTICE_MS = 6000L
 private const val SESSION_STEP_MS = 100L
 
-/** How far into a string's time the session waits until it is in tune. */
-private const val SESSION_IN_TUNE_FROM_MS = 2500L
+/** The ad comes back this long after the screen went idle, so it is never under a finger that just tapped. */
+private const val AD_AFTER_TAP_MS = 1500L
 
 class EarActivity : ComponentActivity() {
     companion object {
@@ -155,8 +156,26 @@ class EarActivity : ComponentActivity() {
         HeadphoneMonitor(audioManager) { tuner.setHeadphones(it) }
     }
 
-    /** The system's microphone question pauses the activity; the selected string must survive it. */
-    private var askingForMic = false
+    private var micAccess by mutableStateOf(MicAccess())
+
+    /** Counts the times the "mic check is off" line is due, so each one shows for its full time. */
+    private var micOffNotices by mutableIntStateOf(0)
+
+    @VisibleForTesting
+    internal var micPermission: MicPermission =
+        SystemMicPermission(this) { answer -> onMicAnswer(answer) }
+
+    private val micSpeech = MicSpeech()
+
+    /** What a screen reader says, and the string it is about. */
+    private var micSaid by mutableStateOf(MicMessage.NOTHING to -1)
+
+    private var sessionWait by mutableStateOf(MicSessionWait())
+
+    /** The player asked for the session's next string. */
+    private var sessionSkips = false
+
+    private val screenAwake = MicScreenAwake()
 
     private var reducedMotion by mutableStateOf(false)
 
@@ -164,6 +183,7 @@ class EarActivity : ComponentActivity() {
         object : Choreographer.FrameCallback {
             override fun doFrame(frameTimeNanos: Long) {
                 tuner.tick(reducedMotion)
+                followMic(frameTimeNanos / 1e6)
                 Choreographer.getInstance().postFrameCallback(this)
             }
         }
@@ -183,19 +203,80 @@ class EarActivity : ComponentActivity() {
 
     private var sessionModeActive = mutableStateOf(false)
 
-    private fun hasMicPermission() =
-        ContextCompat.checkSelfPermission(this, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
+    /** A phone or tablet without one never sees the way in. */
+    private val hasMicrophone by lazy { packageManager.hasSystemFeature(PackageManager.FEATURE_MICROPHONE) }
 
-    private fun turnOnMicCheck() {
-        prefs.edit().putBoolean(KEY_MIC_CHECK, true).apply()
-        logEvent("mic_check_on", mapOf("headphones" to headphones.isConnected()))
-        tuner.turnOnMic()
+    private fun wantsMic() = prefs.getBoolean(KEY_MIC_CHECK, false)
+
+    @VisibleForTesting
+    internal fun onMicAnswer(answer: MicAnswer) = onMicEvent(MicEvent.Answered(answer, micPermission.mayAskAgain()))
+
+    private fun onMicEvent(event: MicEvent) {
+        val step = micStep(micAccess, event)
+        micAccess = step.access
+        step.effects.forEach(::doMicEffect)
     }
 
-    private fun turnOffMicCheck() {
-        prefs.edit().putBoolean(KEY_MIC_CHECK, false).apply()
-        logEvent("mic_check_off")
-        tuner.turnOffMic()
+    private fun doMicEffect(effect: MicEffect) {
+        when (effect) {
+            MicEffect.ASK -> {
+                micPermission.ask()
+            }
+
+            MicEffect.OPEN_SETTINGS -> {
+                openAppSettings()
+            }
+
+            MicEffect.LISTEN -> {
+                micOffNotices = 0
+                screenAwake.used(uptimeMs())
+                tuner.turnOnMic()
+            }
+
+            MicEffect.STOP -> {
+                tuner.turnOffMic()
+            }
+
+            MicEffect.SAVE -> {
+                prefs.edit().putBoolean(KEY_MIC_CHECK, true).apply()
+                logEvent("mic_check_on", mapOf("headphones" to headphones.isConnected()))
+            }
+
+            MicEffect.FORGET -> {
+                if (wantsMic()) logEvent("mic_check_off")
+                prefs.edit().putBoolean(KEY_MIC_CHECK, false).apply()
+            }
+
+            MicEffect.SAY_OFF -> {
+                micOffNotices++
+            }
+        }
+    }
+
+    private fun askForMicCheck() = onMicEvent(MicEvent.Tapped(wantsMic(), micPermission.isGranted(), micPermission.mayAskAgain()))
+
+    /** The clock of the frame callback. */
+    private fun uptimeMs() = System.nanoTime() / 1e6
+
+    /** What goes along with the check on every frame: what is said aloud, and whether the screen may go dark. */
+    private fun followMic(now: Double) {
+        val mic = tuner.state
+        micSpeech.update(micMessage(mic, sessionWait.offersNext), now)
+        if (micSpeech.said != micSaid.first) micSaid = micSpeech.said to mic.active
+        if (mic.hz > 0) screenAwake.used(now)
+        keepScreenOn(screenAwake.isOn(mic.listening, now))
+    }
+
+    private fun keepScreenOn(on: Boolean) {
+        val flag = WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON
+        val isOn = window.attributes.flags and flag != 0
+        if (on == isOn) return
+        if (on) window.addFlags(flag) else window.clearFlags(flag)
+    }
+
+    override fun onUserInteraction() {
+        super.onUserInteraction()
+        screenAwake.used(uptimeMs())
     }
 
     private fun onStringInTune(
@@ -212,8 +293,23 @@ class EarActivity : ComponentActivity() {
         logEvent("string_in_tune", mapOf("index" to string, "all_done" to allDone))
     }
 
-    private fun openAppSettings() =
-        startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", packageName, null)))
+    private fun openAppSettings() {
+        val pages =
+            listOf(
+                Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", packageName, null)),
+                // Some phones have no page for a single app.
+                Intent(Settings.ACTION_SETTINGS),
+            )
+        for (page in pages) {
+            try {
+                startActivity(page)
+                return
+            } catch (e: ActivityNotFoundException) {
+                Timber.w(e, "no settings page for %s", page.action)
+            }
+        }
+        micOffNotices++
+    }
 
     private fun exitSessionMode() {
         Timber.d("session: exit")
@@ -319,8 +415,14 @@ class EarActivity : ComponentActivity() {
         if (autoPlayIndex >= 0) {
             logEvent("widget_string_tapped", mapOf("index" to autoPlayIndex))
         }
-        if (prefs.getBoolean(KEY_MIC_CHECK, false) && hasMicPermission()) tuner.turnOnMic()
+        micAccess = MicAccess.unpack(savedInstanceState?.getIntArray(KEY_MIC_ACCESS))
+        onMicEvent(MicEvent.Opened(wantsMic(), micPermission.isGranted()))
         setContent { Contents(autoPlayIndex) }
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putIntArray(KEY_MIC_ACCESS, micAccess.pack())
     }
 
     override fun onPause() {
@@ -330,7 +432,8 @@ class EarActivity : ComponentActivity() {
         }
         Choreographer.getInstance().removeFrameCallback(onFrame)
         headphones.stop()
-        tuner.pause(keepString = askingForMic)
+        tuner.pause(keepString = micAccess.asking)
+        keepScreenOn(false)
         super.onPause()
     }
 
@@ -339,12 +442,10 @@ class EarActivity : ComponentActivity() {
         reducedMotion = isReducedMotion()
         Choreographer.getInstance().postFrameCallback(onFrame)
         headphones.start()
+        screenAwake.used(uptimeMs())
         // The permission may have been given or taken away in the phone's settings meanwhile.
-        when {
-            tuner.state.denied && hasMicPermission() -> tuner.turnOnMic()
-            tuner.state.listening && !hasMicPermission() -> tuner.denyMic()
-            else -> tuner.resume()
-        }
+        onMicEvent(MicEvent.Returned(wantsMic(), micPermission.isGranted(), tuner.state.listening))
+        tuner.resume()
     }
 
     override fun onDestroy() {
@@ -390,10 +491,10 @@ class EarActivity : ComponentActivity() {
     ) {
         val scope = rememberCoroutineScope()
         var showSettings by remember { mutableStateOf(false) }
-        var showMicIntro by remember { mutableStateOf(false) }
-        var showMicBlocked by remember { mutableStateOf(false) }
         var micJustTurnedOff by remember { mutableStateOf(false) }
         val mic = tuner.state
+        val message = micMessage(mic, sessionWait.offersNext)
+        val strip = rememberMicStripSize()
         val selected = mic.selected
 
         val savedInstrumentIndex =
@@ -438,26 +539,21 @@ class EarActivity : ComponentActivity() {
         val adDebugStatus = remember { mutableStateOf("idle") }
         val forceDebugAd = remember { mutableStateOf(false) }
 
-        val micPermission =
-            rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
-                askingForMic = false
-                if (granted) turnOnMicCheck() else tuner.denyMic()
-                showMicBlocked = !granted
-            }
-
-        fun askForMicCheck() {
-            showSettings = false
-            if (hasMicPermission()) turnOnMicCheck() else showMicIntro = true
-        }
-
-        fun turnOff() {
-            turnOffMicCheck()
-            micJustTurnedOff = true
-        }
-
-        LaunchedEffect(micJustTurnedOff) {
+        LaunchedEffect(micOffNotices) {
+            micJustTurnedOff = micOffNotices > 0
             delay(MIC_OFF_NOTICE_MS)
             micJustTurnedOff = false
+        }
+
+        // No ad while the microphone is on or the line about it shows, and none under a finger that just tapped.
+        val sheetIsOpen = showSettings || micAccess.sheet != MicSheet.NONE
+        val screenIsIdle = selected == -1 && !mic.enabled && !micJustTurnedOff && !sheetIsOpen
+        var adIsDue by remember { mutableStateOf(false) }
+        LaunchedEffect(screenIsIdle) {
+            adIsDue = false
+            if (!screenIsIdle) return@LaunchedEffect
+            delay(AD_AFTER_TAP_MS)
+            adIsDue = true
         }
 
         LaunchedEffect(currentTuningModel) {
@@ -472,18 +568,20 @@ class EarActivity : ComponentActivity() {
         // Session mode: goes through each string while keeping the main UI visible.
         // With the microphone check on, a string is left only once it is in tune.
         LaunchedEffect(sessionModeActive.value) {
+            sessionWait = MicSessionWait()
+            sessionSkips = false
             if (!sessionModeActive.value) return@LaunchedEffect
             warnIfVolumeLow()
             for (index in currentTuningModel.notes.indices) {
                 Timber.d("session: string index=%d note=%s", index, currentTuningModel.notes[index].name)
                 tuner.select(index, effectiveHz(index))
-                var waited = 0L
-                while (waited < SECONDS_PER_STRING * 1000L) {
+                sessionWait = MicSessionWait()
+                while (!sessionWait.over && !sessionSkips) {
                     delay(SESSION_STEP_MS)
-                    val hearing = tuner.state.hearing
                     val inTune = tuner.state.phase == MicCheckPhase.IN_TUNE
-                    waited = if (hearing && !inTune) SESSION_IN_TUNE_FROM_MS else waited + SESSION_STEP_MS
+                    sessionWait = sessionWait.after(SESSION_STEP_MS, tuner.state.hearing, inTune)
                 }
+                sessionSkips = false
             }
             // Leave the last "in tune" on screen instead of clearing it.
             if (tuner.state.listening) sessionModeActive.value = false else exitSessionMode()
@@ -496,7 +594,7 @@ class EarActivity : ComponentActivity() {
                     modifier =
                         Modifier
                             .windowInsetsPadding(WindowInsets.navigationBars)
-                            .padding(bottom = if (mic.enabled) MicStripHeight else 0.dp),
+                            .padding(bottom = if (mic.enabled) strip.height else 0.dp),
                 )
             },
             containerColor = colorResource(id = R.color.banjen_background),
@@ -513,7 +611,8 @@ class EarActivity : ComponentActivity() {
                     notes = currentTuningModel.notes,
                     selectedString = selected,
                     tuner = tuner,
-                    micWords = micWords(mic),
+                    micWords = micWords(message),
+                    stripHeight = strip.height,
                     reducedMotion = reducedMotion,
                     onStringSelected = { index ->
                         if (sessionModeActive.value) return@BanjoStringCanvas
@@ -558,34 +657,42 @@ class EarActivity : ComponentActivity() {
                 )
 
                 // Show ad banner only on the idle screen (or force in debug for testing).
-                val showAd = (selected == -1 && !mic.enabled) || (BuildConfig.DEBUG && forceDebugAd.value)
-                if (showAd) {
-                    Box(
-                        modifier =
-                            Modifier
-                                .align(Alignment.BottomCenter)
-                                .padding(bottom = 8.dp),
-                    ) {
-                        AdBanner { status -> adDebugStatus.value = status }
-                    }
+                val showAd = (screenIsIdle && adIsDue) || (BuildConfig.DEBUG && forceDebugAd.value)
+                var adIsBuilt by remember { mutableStateOf(false) }
+                if (showAd && !adIsBuilt) adIsBuilt = true
+                if (adIsBuilt) {
+                    AdBanner(
+                        visible = showAd,
+                        modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 8.dp),
+                    ) { status -> adDebugStatus.value = status }
                 }
 
                 if (mic.enabled) {
                     MicCheckStrip(
                         state = mic,
-                        noteName = currentTuningModel.notes.getOrNull(mic.active)?.name,
-                        onTurnOff = ::turnOff,
-                        onFix = { showMicBlocked = true },
+                        size = strip,
+                        onTurnOff = { onMicEvent(MicEvent.TurnedOff) },
                         modifier = Modifier.align(Alignment.BottomCenter),
                     )
-                } else {
+                } else if (hasMicrophone) {
+                    if (micJustTurnedOff) {
+                        MicOffNotice(Modifier.align(Alignment.BottomCenter).padding(start = 16.dp, end = 16.dp, bottom = 8.dp))
+                    }
                     // Sits above the banner's place whether or not the banner shows, so it never moves.
-                    MicCheckLink(
-                        justTurnedOff = micJustTurnedOff,
+                    MicCheckButton(
                         onClick = ::askForMicCheck,
-                        modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 62.dp),
+                        modifier = Modifier.align(Alignment.BottomCenter).padding(start = 16.dp, end = 16.dp, bottom = 78.dp),
                     )
                 }
+                MicSaid(
+                    text =
+                        if (micJustTurnedOff && !mic.enabled) {
+                            stringResource(R.string.mic_is_off)
+                        } else {
+                            micSaidText(micSaid.first, currentTuningModel.notes.getOrNull(micSaid.second)?.name)
+                        },
+                    modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = strip.height),
+                )
 
                 // Debug indicator (always visible in DEBUG) + status from ad loads.
                 if (BuildConfig.DEBUG) {
@@ -634,6 +741,19 @@ class EarActivity : ComponentActivity() {
                         exitSessionMode()
                     },
                 )
+
+                // Under the session's stop button, where nothing else is, so that no text makes room for it.
+                if (sessionModeActive.value && sessionWait.offersNext) {
+                    MicNextStringButton(
+                        isLast = selected == currentTuningModel.notes.lastIndex,
+                        onClick = { sessionSkips = true },
+                        modifier =
+                            Modifier
+                                .align(Alignment.TopCenter)
+                                .windowInsetsPadding(WindowInsets.statusBars)
+                                .padding(top = 64.dp),
+                    )
+                }
             }
         }
 
@@ -707,7 +827,16 @@ class EarActivity : ComponentActivity() {
                         tuner.retarget(targetsHz(), selected)
                     }
                     Spacer(modifier = Modifier.height(8.dp))
-                    MicCheckSettingRow(mic) { on -> if (on) askForMicCheck() else turnOff() }
+                    if (hasMicrophone) {
+                        MicCheckSettingRow(mic) { on ->
+                            if (on) {
+                                showSettings = false
+                                askForMicCheck()
+                            } else {
+                                onMicEvent(MicEvent.TurnedOff)
+                            }
+                        }
+                    }
                     Spacer(modifier = Modifier.height(24.dp))
 
                     // Debug page (DEBUG builds only). Shows ad config + live status from AdListener.
@@ -768,25 +897,22 @@ class EarActivity : ComponentActivity() {
             }
         }
 
-        if (showMicIntro) {
-            MicIntroSheet(
-                onTurnOn = {
-                    showMicIntro = false
-                    askingForMic = true
-                    micPermission.launch(Manifest.permission.RECORD_AUDIO)
-                },
-                onDismiss = { showMicIntro = false },
-            )
-        }
+        when (micAccess.sheet) {
+            MicSheet.NONE -> {}
 
-        if (showMicBlocked) {
-            MicBlockedSheet(
-                onOpenSettings = {
-                    showMicBlocked = false
-                    openAppSettings()
-                },
-                onDismiss = { showMicBlocked = false },
-            )
+            MicSheet.EXPLAIN -> {
+                MicIntroSheet(
+                    onContinue = { onMicEvent(MicEvent.Continued(micPermission.mayAskAgain())) },
+                    onDismiss = { onMicEvent(MicEvent.Dismissed) },
+                )
+            }
+
+            MicSheet.HELP -> {
+                MicHelpSheet(
+                    onOpenSettings = { onMicEvent(MicEvent.OpenedSettings) },
+                    onDismiss = { onMicEvent(MicEvent.Dismissed) },
+                )
+            }
         }
     }
 
@@ -952,8 +1078,13 @@ class EarActivity : ComponentActivity() {
         }
     }
 
+    /** Built once and then only shown or hidden: a new ad must not load where a control was just tapped. */
     @Composable
-    private fun AdBanner(onStatusUpdate: (String) -> Unit = {}) {
+    private fun AdBanner(
+        visible: Boolean,
+        modifier: Modifier = Modifier,
+        onStatusUpdate: (String) -> Unit = {},
+    ) {
         val adsUnitId = stringResource(id = R.string.ads_unit_id_banner)
 
         AndroidView(
@@ -985,7 +1116,17 @@ class EarActivity : ComponentActivity() {
                     onStatusUpdate("requested")
                 }
             },
-            modifier = Modifier.wrapContentSize(),
+            update = { ad ->
+                if (visible) ad.resume() else ad.pause()
+                ad.visibility = if (visible) View.VISIBLE else View.INVISIBLE
+            },
+            onRelease = { it.destroy() },
+            // Hidden, it is not placed at all: it would still take the taps meant for the strings under it.
+            modifier =
+                modifier.wrapContentSize().layout { measurable, constraints ->
+                    val ad = measurable.measure(constraints)
+                    layout(ad.width, ad.height) { if (visible) ad.place(0, 0) }
+                },
         )
     }
 
