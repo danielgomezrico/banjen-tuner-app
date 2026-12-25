@@ -1,4 +1,3 @@
-import Accelerate
 import Foundation
 
 public enum TuningStatus: Sendable, Equatable {
@@ -27,44 +26,115 @@ public struct PitchResult: Sendable, Equatable {
 public struct Sound: Sendable, Equatable {
     public let hz: Double
     public let level: Double
+    /// Every pitch the frame can be read as, highest first; empty when the source knows only `hz`.
+    public let pitches: [Pitch]
 
-    public init(hz: Double, level: Double) {
+    public init(hz: Double, level: Double, pitches: [Pitch] = []) {
         self.hz = hz
         self.level = level
+        self.pitches = pitches
+    }
+}
+
+/// One way to read a frame. `depth` is the share of the frame that does not repeat at this pitch; 0 is a pure note.
+/// `own` is the share that only this pitch explains: its overtones that are overtones of no higher note that a
+/// string of the instrument can sound. Higher notes that only together repeat at this pitch leave it at 0, and so
+/// does one higher note; noise alone leaves a quarter to a third of `depth` there.
+/// `sharpness` is how narrow the dip at the period is, 1 for a pure tone and more the richer the note; `soft`
+/// is the share of the frame that does not repeat at the fitted period. Together they say how far off `hz` can be.
+public struct Pitch: Sendable, Equatable {
+    public let hz: Double
+    public let depth: Double
+    public let own: Double
+    public let sharpness: Double
+    public let soft: Double
+
+    public init(hz: Double, depth: Double, own: Double = 1, sharpness: Double = 1, soft: Double = 0) {
+        self.hz = hz
+        self.depth = depth
+        self.own = own
+        self.sharpness = sharpness
+        self.soft = soft
     }
 }
 
 /// YIN pitch detection. Reuses its buffers, so use one instance per thread. Mirrors PitchDetector.kt.
+///
+/// The sums are plain loops and not vDSP: vDSP adds the same numbers in another order, which rounds them
+/// differently, and the two platforms are to hear exactly the same.
 public final class PitchDetector {
     /// Half an octave below the lowest string at the lowest reference pitch, C3.
     private static let minHz = 88.0
     private static let maxHz = 1000.0
     private static let windowSeconds = 2048 / 44100.0
+
     /// Rumble and mains hum below the lowest string would pull the pitch.
     private static let highPassHz = 90.0
     private static let highPassStages = 3
+
     /// Share of a frame that doesn't repeat from one period to the next; above this it isn't a clear note.
     private static let maxAperiodicity = 0.15
+
+    /// Up to here a pitch is still offered, for a listener that knows which note to expect.
+    private static let roughAperiodicity = 0.3
+
+    /// A longer period must repeat better than a shorter one by more than this to be believed over it.
+    private static let asGood = 1.15
     private static let silence = 1e-5
 
-    private let sampleRate: Double
+    /// A stiff string's overtones are sharp, and how well a period repeats depends on the high ones most.
+    /// The pitch is therefore measured on the low overtones only: under this, twice over.
+    private static let mellowHz = 1000.0
+
+    /// A tone above the range repeats after every multiple of its period, and would be read at one of
+    /// those: octaves, a fifth or a seventh too low. A string does not repeat after a part of its period:
+    /// its lowest overtones need all of it. Less than this share of the frame that repeats after the
+    /// period but not after the part, and the period is no string's.
+    private static let partShare = 0.15
+
+    /// The same for a half, a quarter or an eighth of the period. A string whose octave is louder than
+    /// itself still has this much in its odd overtones; a tone an octave up has nothing there.
+    private static let oddShare = 0.02
+
+    /// Only a part that shows a dip of its own, this deep, is looked at closely.
+    private static let partDepth = 0.5
+
+    /// The shortest part of a period that is looked at, in samples; and every which sample is.
+    private static let shortestPart = 8
+    private static let partStep = 3
+
+    /// A note two, three, five or seven times higher shares every second, third, fifth or seventh overtone.
+    private static let shared = [2, 3, 5, 7]
+
+    /// The highest note that another string of the instrument can sound. A note above it is no string, so it
+    /// cannot be what a lower note's overtones really are: see `Pitch.own`.
+    public var highestHz = PitchDetector.maxHz
+
+    private let sampleRate: Int
     private let minLag: Int
     private let maxLag: Int
     private let window: Int
+
     /// Older samples that only let the filter settle.
     private let settle: Int
     private let compared: Int
-    private let highPass: Float
-    private var filtered: [Float]
-    private var difference: [Float]
-    private var normalized: [Float]
 
     /// Samples needed for one reading.
     public let frameSize: Int
 
+    private let filtered: UnsafeMutablePointer<Float>
+    private let difference: UnsafeMutablePointer<Float>
+    private let normalized: UnsafeMutablePointer<Float>
+    private let highPass: Float
+    private let mellow: UnsafeMutablePointer<Float>
+    private let unshared: [UnsafeMutablePointer<Float>]
+    private var sharpness = 0.0
+    private var soft = 0.0
+    private let mellowing: Float
+
     public init(sampleRate: Int = 44100) {
         let rate = Double(sampleRate)
-        self.sampleRate = rate
+        self.sampleRate = sampleRate
         minLag = Int(rate / Self.maxHz)
         maxLag = Int(rate / Self.minHz)
         window = Int(rate * Self.windowSeconds)
@@ -72,28 +142,57 @@ public final class PitchDetector {
         compared = window + maxLag + 2
         frameSize = settle + compared + 2
         highPass = Float(exp(-2 * Double.pi * Self.highPassHz / rate))
-        filtered = [Float](repeating: 0, count: frameSize)
-        difference = [Float](repeating: 0, count: maxLag + 2)
-        normalized = [Float](repeating: 0, count: maxLag + 2)
+        mellowing = Float(1 - exp(-2 * Double.pi * Self.mellowHz / rate))
+        filtered = Self.buffer(frameSize)
+        difference = Self.buffer(maxLag + 2)
+        normalized = Self.buffer(maxLag + 2)
+        mellow = Self.buffer(frameSize)
+        unshared = [Self.buffer(frameSize), Self.buffer(frameSize)]
+    }
+
+    deinit {
+        for buffer in [filtered, difference, normalized, mellow] + unshared { buffer.deallocate() }
+    }
+
+    private static func buffer(_ count: Int) -> UnsafeMutablePointer<Float> {
+        let buffer = UnsafeMutablePointer<Float>.allocate(capacity: count)
+        buffer.initialize(repeating: 0, count: count)
+        return buffer
     }
 
     /// Reads the newest `frameSize` samples.
     public func listen(_ samples: [Float]) -> Sound {
         guard samples.count >= frameSize else { return Sound(hz: 0, level: 0) }
-        filter(samples)
+        samples.withUnsafeBufferPointer { filter($0.baseAddress! + (samples.count - frameSize)) }
         var energy = 0.0
         for i in 0 ..< compared { energy += Double(filtered[i] * filtered[i]) }
         let level = (energy / Double(compared)).squareRoot()
         guard level.isFinite else { return Sound(hz: 0, level: 0) }
         guard level >= Self.silence else { return Sound(hz: 0, level: level) }
         compare()
-        guard let lag = findPeriod() else { return Sound(hz: 0, level: level) }
-        return Sound(hz: sampleRate / lag, level: level)
+        // The only memory a reading asks for: the list that it hands over.
+        var pitches: [Pitch] = []
+        for lag in minLag ... maxLag
+            where isDip(lag) && depth(lag) <= Self.roughAperiodicity
+            && !isAboveRange(lag, energy: energy * Double(window) / Double(compared)) {
+            let period = refine(lag)
+            pitches.append(Pitch(
+                hz: Double(sampleRate) / period, depth: depth(lag), own: own(period), sharpness: sharpness, soft: soft
+            ))
+        }
+        return Sound(hz: clearest(pitches), level: level, pitches: pitches)
     }
 
-    private func filter(_ samples: [Float]) {
-        let from = samples.count - frameSize
-        for i in 0 ..< frameSize { filtered[i] = samples[from + i] }
+    /// The highest pitch that repeats about as well as the best one. A fixed threshold would stop at half the
+    /// period when the octave is louder than the fundamental; taking the best alone would land on a multiple
+    /// of it, or on a pitch below two strings that ring together.
+    private func clearest(_ pitches: [Pitch]) -> Double {
+        guard let best = pitches.lazy.map(\.depth).min(), best <= Self.maxAperiodicity else { return 0 }
+        return pitches.first { $0.depth <= best * Self.asGood + 0.005 }!.hz
+    }
+
+    private func filter(_ samples: UnsafePointer<Float>) {
+        for i in 0 ..< frameSize { filtered[i] = samples[i] }
         for _ in 0 ..< Self.highPassStages {
             var previous = filtered[0]
             var out: Float = 0
@@ -104,6 +203,16 @@ public final class PitchDetector {
                 filtered[i] = out
             }
         }
+        // The same with its high overtones turned down. It settles on the older samples too: a filter that
+        // starts inside the compared part bends the period.
+        var first = filtered[0]
+        var second = filtered[0]
+        for i in 0 ..< frameSize {
+            first += mellowing * (filtered[i] - first)
+            second += mellowing * (first - second)
+            mellow[i] = second
+        }
+        for i in 0 ..< compared { mellow[i] = mellow[settle + i + 1] }
         // Hiss above every useful overtone.
         for i in 0 ..< compared {
             filtered[i] = (filtered[settle + i] + 2 * filtered[settle + i + 1] + filtered[settle + i + 2]) / 4
@@ -113,45 +222,153 @@ public final class PitchDetector {
     private func compare() {
         var runningSum: Float = 0
         normalized[0] = 1
-        filtered.withUnsafeBufferPointer { filtered in
-            for lag in 1 ... maxLag + 1 {
-                var sum: Float = 0
-                vDSP_distancesq(filtered.baseAddress!, 1, filtered.baseAddress! + lag, 1, &sum, vDSP_Length(window))
-                difference[lag] = sum
-                runningSum += sum
-                normalized[lag] = runningSum > 0 ? sum * Float(lag) / runningSum : 1
+        for lag in 1 ... maxLag + 1 {
+            let later = filtered + lag
+            var sum: Float = 0
+            for i in 0 ..< window {
+                let diff = filtered[i] - later[i]
+                sum += diff * diff
             }
+            difference[lag] = sum
+            runningSum += sum
+            normalized[lag] = runningSum > 0 ? sum * Float(lag) / runningSum : 1
         }
     }
 
-    /// The shortest lag that repeats as well as the best one. A fixed threshold would stop at half the period
-    /// when the octave is louder than the fundamental; taking the best alone would land on a multiple of it.
-    private func findPeriod() -> Double? {
-        var best = Double.infinity
-        for lag in minLag ... maxLag where isDip(lag) { best = min(best, depth(lag)) }
-        guard best <= Self.maxAperiodicity else { return nil }
-        let enough = best * 1.15 + 0.005
-        for lag in minLag ... maxLag where isDip(lag) && depth(lag) <= enough { return refine(lag) }
-        return nil
+    /// How little the mellowed frame repeats after `lag` samples.
+    private func mellowDifference(_ lag: Int) -> Double {
+        let later = mellow + lag
+        var sum = 0.0
+        for i in 0 ..< window {
+            let diff = mellow[i] - later[i]
+            sum += Double(diff * diff)
+        }
+        return sum
     }
 
-    /// Fits a parabola through many points around the dip, so noise in one of them hardly moves the result.
+    /// The period near `lag`, to a fraction of a sample: a parabola through many points around the dip, so
+    /// noise in one of them hardly moves the result.
     private func refine(_ lag: Int) -> Double {
-        let reach = max(1, min(lag / 20, maxLag + 1 - lag))
-        var sum2 = 0.0, sum4 = 0.0, sumY = 0.0, sumXY = 0.0, sumX2Y = 0.0
+        let reach = max(1, min(lag / 20, sampleRate / 6000, maxLag + 1 - lag))
+        var sum2 = 0.0
+        var sum4 = 0.0
+        var sumY = 0.0
+        var sumXY = 0.0
+        var sumX2Y = 0.0
         for step in -reach ... reach {
             let x = Double(step)
-            let y = Double(difference[lag + step])
-            sum2 += x * x
-            sum4 += x * x * x * x
+            let x2 = x * x
+            let y = mellowDifference(lag + step)
+            sum2 += x2
+            sum4 += x2 * x2
             sumY += y
             sumXY += x * y
-            sumX2Y += x * x * y
+            sumX2Y += x2 * y
         }
         let count = Double(2 * reach + 1)
         let curve = (count * sumX2Y - sum2 * sumY) / (count * sum4 - sum2 * sum2)
-        guard curve > 0 else { return Double(lag) }
-        return Double(lag) + max(-Double(reach), min(Double(reach), -sumXY / sum2 / (2 * curve)))
+        var energy = 0.0
+        for i in 0 ..< window { energy += Double(mellow[i] * mellow[i] + mellow[i + lag] * mellow[i + lag]) }
+        sharpness = 0
+        soft = 1
+        if curve <= 0 || energy <= 0 { return Double(lag) }
+        let slope = sumXY / sum2
+        let lowest = (sumY - curve * sum2) / count - slope * slope / (4 * curve)
+        sharpness = curve * Double(lag) * Double(lag) / (2 * Double.pi * Double.pi * energy)
+        soft = (lowest / energy).atLeast(0)
+        return Double(lag) + (-slope / (2 * curve)).within(-Double(reach), Double(reach))
+    }
+
+    /// The share of the frame in the overtones of `period` that no higher string has too. A note a whole number
+    /// of times higher repeats after that part of the period: the frame without its mean over those parts keeps
+    /// none of it. One step for each such part that is still the period of a note up to `highestHz`.
+    private func own(_ period: Double) -> Double {
+        var source = filtered
+        var length = compared
+        var step = 0
+        for parts in Self.shared {
+            let times = Double(parts)
+            if period / times < Double(minLag) || Double(parts * sampleRate) > highestHz * period { break }
+            let target = unshared[step % 2]
+            step += 1
+            let count = length - (period * (times - 1) / times).wholePart - 2
+            let weight = 1 / Float(parts)
+            for i in 0 ..< count { target[i] = source[i] * (1 - weight) }
+            for part in 1 ..< parts {
+                let shift = Double(part) * period / times
+                let whole = shift.wholePart
+                let next = Float(shift - Double(whole)) * weight
+                let here = weight - next
+                let later = source + whole
+                for i in 0 ..< count { target[i] -= later[i] * here + later[i + 1] * next }
+            }
+            source = target
+            length = count
+        }
+        var total = 0.0
+        var kept = 0.0
+        for i in 0 ..< length {
+            kept += Double(source[i] * source[i])
+            total += Double(filtered[i] * filtered[i])
+        }
+        return total > 0 ? kept / total : 0
+    }
+
+    /// The frame between two samples.
+    private func at(_ position: Double) -> Double {
+        let index = Int(position)
+        let part = position - Double(index)
+        return Double(filtered[index]) * (1 - part) + Double(filtered[index + 1]) * part
+    }
+
+    /// Whether the sound repeats after a part of `lag` that is too short to be read: then `lag` is several
+    /// periods of a tone above the range. What does not repeat after `lag` either, noise, is left out of the
+    /// count: it says nothing about which of the two it is.
+    private func isAboveRange(_ lag: Int, energy: Double) -> Bool {
+        if energy <= 0 { return false }
+        let whole = Double(lag) + offset(lag)
+        let noise = Double(difference[lag]) / (2 * energy)
+        var parts = lag / minLag + 1
+        while whole >= Double(Self.shortestPart * parts) {
+            if dipNear(whole / Double(parts)) <= Self.partDepth {
+                let octaves = parts & (parts - 1) == 0
+                let share = beside(whole, parts: parts) - noise * Double(parts - 1) / Double(parts)
+                if share <= (octaves ? Self.oddShare : Self.partShare) { return true }
+            }
+            parts += 1
+        }
+        return false
+    }
+
+    /// How deep the dip next to `lag` is, between samples too.
+    private func dipNear(_ lag: Double) -> Double {
+        let middle = min(max(Int(lag.rounded()), 1), maxLag)
+        let before = Double(normalized[middle - 1])
+        let at = Double(normalized[middle])
+        let after = Double(normalized[middle + 1])
+        let curve = before - 2 * at + after
+        let slope = before - after
+        if curve <= 0 || abs(slope) > 2 * curve { return min(before, at, after) }
+        return (at - slope * slope / (8 * curve)).atLeast(0)
+    }
+
+    /// The share of the frame that does not repeat after one of `parts` equal parts of `period`: what is left
+    /// of each sample without the mean of the samples that lie whole parts after it. For a string that is
+    /// nearly all of it: its lowest overtones cancel in that mean.
+    private func beside(_ period: Double, parts: Int) -> Double {
+        let count = compared - (maxLag + 3)
+        var total = 0.0
+        var kept = 0.0
+        var i = 0
+        while i < count {
+            var mean = 0.0
+            for part in 0 ..< parts { mean += at(Double(i) + Double(part) * period / Double(parts)) }
+            let rest = Double(filtered[i]) - mean / Double(parts)
+            kept += rest * rest
+            total += Double(filtered[i] * filtered[i])
+            i += Self.partStep
+        }
+        return total > 0 ? kept / total : 1
     }
 
     private func isDip(_ lag: Int) -> Bool {
@@ -164,12 +381,12 @@ public final class PitchDetector {
         let at = Double(difference[lag])
         let after = Double(difference[lag + 1])
         let curve = before - 2 * at + after
-        return curve > 0 ? max(-1, min(1, (before - after) / (2 * curve))) : 0
+        return curve > 0 ? ((before - after) / (2 * curve)).within(-1, 1) : 0
     }
 
     private func depth(_ lag: Int) -> Double {
         let slope = Double(normalized[lag - 1] - normalized[lag + 1])
-        return max(0, Double(normalized[lag]) - slope * offset(lag) / 4)
+        return (Double(normalized[lag]) - slope * offset(lag) / 4).atLeast(0)
     }
 
     /// Calculates the deviation in cents between detected and target frequencies.
@@ -187,4 +404,13 @@ public final class PitchDetector {
         if cents > 0 { return .sharp }
         return .flat
     }
+}
+
+/// Bounds that let a NaN through, as Kotlin's do: `max(0, .nan)` is 0 here, and garbage would pass for a clean note.
+private extension Double {
+    func atLeast(_ low: Double) -> Double { self < low ? low : self }
+    func within(_ low: Double, _ high: Double) -> Double { self < low ? low : self > high ? high : self }
+
+    /// Without its fraction; 0 for a NaN, which Swift cannot turn into an Int.
+    var wholePart: Int { isNaN ? 0 : Int(self) }
 }

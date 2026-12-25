@@ -5,9 +5,27 @@ struct EarView: View {
     @State private var viewModel = EarViewModel()
     @State private var showSettings = false
     @State private var bottomInset: CGFloat = 0
+    @State private var adIsDue = false
+    @State private var adIsBuilt = false
+    @ScaledMetric(relativeTo: .callout) private var textPercent = 100.0
     @Environment(\.scenePhase) private var scenePhase
 
+    private static let adAfterTapMs = 1500
+
     private var mic: MicCheckState { viewModel.tuner.state }
+    private var textScale: MicTextScale { MicTextScale(textPercent / 100) }
+
+    /// No ad while the microphone is on or the line about it shows, and none under a finger that just tapped.
+    private var screenIsIdle: Bool {
+        viewModel.selectedStringIndex == -1 && !mic.enabled && !viewModel.micJustTurnedOff
+            && !showSettings && viewModel.micAccess.sheet == .none
+    }
+
+    /// Full volume is wrong advice for headphones, and the warning must never cover the match.
+    private var showsVolumeWarning: Bool {
+        viewModel.isVolumeLow && !viewModel.micJustTurnedOff
+            && (!mic.listening || (mic.phase == .tone && !mic.headphones))
+    }
 
     var body: some View {
         // Full-screen ZStack (mirrors Android's Box.fillMaxSize): the canvas bleeds to
@@ -21,6 +39,8 @@ struct EarView: View {
                 notes: viewModel.currentTuning.notes,
                 selectedString: viewModel.selectedStringIndex,
                 tuner: viewModel.tuner,
+                micWords: micWords(viewModel.micMessage),
+                textScale: textScale,
                 bottomInset: bottomInset,
                 onStringSelected: { index in
                     guard !viewModel.sessionModeActive else { return }
@@ -41,52 +61,74 @@ struct EarView: View {
                 .padding(.horizontal, 12)
                 .padding(.vertical, 8)
 
+                // Where nothing else is, so that no text makes room for it.
+                if viewModel.sessionOffersNext {
+                    MicNextStringButton(isLast: viewModel.sessionIsOnLastString) { viewModel.nextSessionString() }
+                }
+
                 Spacer()
 
-                // The warning must never cover the match.
-                if viewModel.isVolumeLow && (!mic.listening || mic.phase == .tone) {
+                if showsVolumeWarning {
                     VolumeLowBanner()
-                        .padding(.bottom, mic.enabled ? micStripHeight + 12 : 12)
+                        .padding(.bottom, mic.enabled ? CGFloat(textScale.stripHeight) + 12 : 12)
+                }
+            }
+
+            // Floats over the canvas bottom, 8pt above the safe area — never a layout-shifting slot.
+            if adIsBuilt {
+                VStack {
+                    Spacer()
+                    AdBannerView(isVisible: screenIsIdle && adIsDue)
+                        .frame(width: 320, height: 50)
+                        .padding(.bottom, 8)
                 }
             }
 
             VStack(spacing: 0) {
                 Spacer()
                 if mic.enabled {
-                    MicCheckStrip(
-                        state: mic,
-                        noteName: viewModel.currentTuning.notes[safe: mic.active]?.name ?? "",
-                        onTurnOff: { viewModel.turnOffMicCheck() },
-                        onFix: { viewModel.showMicBlocked = true }
-                    )
+                    MicAdviceElement(text: viewModel.micAdviceText)
+                    MicCheckStrip(state: mic, scale: textScale) { viewModel.onMicEvent(.turnedOff) }
                 } else {
                     // Sits above the banner's place whether or not the banner shows, so it never moves.
-                    MicCheckLink(justTurnedOff: viewModel.micJustTurnedOff) { viewModel.askForMicCheck() }
-                        .padding(.bottom, 62)
+                    MicCheckButton { viewModel.askForMicCheck() }
+                        .padding(.horizontal, 16)
+                        .padding(.bottom, 78)
                 }
             }
 
-            // Ad banner floats over the canvas bottom, only when idle (Android parity:
-            // aligned bottom-center, 8pt above the safe area — never a layout-shifting slot).
-            if viewModel.selectedStringIndex == -1 && !mic.enabled {
+            if viewModel.micJustTurnedOff && !mic.enabled {
                 VStack {
                     Spacer()
-                    AdBannerView()
-                        .frame(width: 320, height: 50)
+                    MicOffNotice()
+                        .padding(.horizontal, 16)
                         .padding(.bottom, 8)
                 }
             }
         }
         .onGeometryChange(for: CGFloat.self) { $0.safeAreaInsets.bottom } action: { bottomInset = $0 }
-        .sheet(isPresented: $showSettings) {
+        .task(id: screenIsIdle) {
+            adIsDue = false
+            guard screenIsIdle else { return }
+            do { try await Task.sleep(for: .milliseconds(Self.adAfterTapMs)) } catch { return }
+            adIsDue = true
+            adIsBuilt = true
+        }
+        .sheet(isPresented: $showSettings, onDismiss: { viewModel.settingsClosed() }) {
             SettingsSheet(viewModel: viewModel)
                 .presentationDetents([.medium, .large])
         }
-        .sheet(isPresented: $viewModel.showMicIntro) {
-            MicIntroSheet(onTurnOn: { viewModel.requestMic() })
+        .sheet(isPresented: isShowing(.explain)) {
+            MicIntroSheet(
+                onContinue: { viewModel.onMicEvent(.continued) },
+                onNotNow: { viewModel.onMicEvent(.dismissed) }
+            )
         }
-        .sheet(isPresented: $viewModel.showMicBlocked) {
-            MicBlockedSheet()
+        .sheet(isPresented: isShowing(.help)) {
+            MicHelpSheet(
+                onOpenSettings: { viewModel.onMicEvent(.openedSettings) },
+                onKeepByEar: { viewModel.onMicEvent(.dismissed) }
+            )
         }
         .onChange(of: scenePhase) { _, newPhase in
             // The system's microphone question makes the app inactive, not backgrounded: keep the string then.
@@ -102,6 +144,13 @@ struct EarView: View {
         .onDisappear {
             viewModel.release()
         }
+    }
+
+    private func isShowing(_ sheet: MicSheet) -> Binding<Bool> {
+        Binding(
+            get: { viewModel.micAccess.sheet == sheet },
+            set: { if !$0 { viewModel.onMicEvent(.dismissed) } }
+        )
     }
 
     // MARK: - Deep link

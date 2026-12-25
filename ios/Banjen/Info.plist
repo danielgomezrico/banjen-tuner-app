@@ -89,7 +89,7 @@
 		<dict><key>SKAdNetworkIdentifier</key><string>3qcr597p9d.skadnetwork</string></dict>
 	</array>
 	<key>NSMicrophoneUsageDescription</key>
-	<string>Banjen uses the microphone to check whether your string is in tune.</string>
+	<string>Banjen listens to your string and shows if it is in tune. The sound is not recorded and never leaves your phone.</string>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>

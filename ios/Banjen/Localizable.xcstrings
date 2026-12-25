@@ -67,71 +67,13 @@
         }
       }
     },
-    "mic_blocked_body" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The tones still work, so you can keep tuning by ear. To see your string as well, open Settings and turn on Microphone for Banjen."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Los tonos siguen funcionando: puedes seguir afinando de oído. Para ver también tu cuerda, abre Ajustes y activa Micrófono para Banjen."
-          }
-        },
-        "pt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Os tons continuam funcionando: você pode seguir afinando de ouvido. Para ver também a sua corda, abra as Configurações e ative o Microfone para o Banjen."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "I toni funzionano ancora: puoi continuare ad accordare a orecchio. Per vedere anche la tua corda, apri Impostazioni e attiva Microfono per Banjen."
-          }
-        }
-      }
-    },
-    "mic_blocked_title" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Banjen can’t use the microphone"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Banjen no puede usar el micrófono"
-          }
-        },
-        "pt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "O Banjen não pode usar o microfone"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Banjen non può usare il microfono"
-          }
-        }
-      }
-    },
     "mic_check" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mic check"
+            "value" : "Check with microphone"
           }
         },
         "es" : {
@@ -140,103 +82,103 @@
             "value" : "Verificar con micrófono"
           }
         },
-        "pt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Conferir com microfone"
-          }
-        },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Verifica col microfono"
           }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Conferir com microfone"
+          }
         }
       }
     },
-    "mic_fix" : {
+    "mic_continue" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "How to fix"
+            "value" : "Continue"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Cómo arreglarlo"
-          }
-        },
-        "pt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Como resolver"
+            "value" : "Continuar"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Come risolvere"
+            "value" : "Continua"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Continuar"
           }
         }
       }
     },
-    "mic_hz_heard" : {
+    "mic_help_body" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@ Hz, target %2$@"
+            "value" : "The tones still work, so you can keep tuning by ear. To use the microphone, tap Open Settings and turn on Microphone."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@ Hz, objetivo %2$@"
-          }
-        },
-        "pt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@ Hz, alvo %2$@"
+            "value" : "Los tonos siguen funcionando: puedes seguir afinando de oído. Para usar el micrófono, toca Abrir Ajustes y activa Micrófono."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@ Hz, obiettivo %2$@"
+            "value" : "I toni funzionano ancora: puoi continuare ad accordare a orecchio. Per usare il microfono, tocca Apri Impostazioni e attiva Microfono."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Os tons continuam funcionando: você pode seguir afinando de ouvido. Para usar o microfone, toque em Abrir Ajustes e ative o Microfone."
           }
         }
       }
     },
-    "mic_hz_target" : {
+    "mic_help_title" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Target %1$@ Hz"
+            "value" : "The microphone is turned off for Banjen"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Objetivo %1$@ Hz"
-          }
-        },
-        "pt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Alvo %1$@ Hz"
+            "value" : "El micrófono está desactivado para Banjen"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Obiettivo %1$@ Hz"
+            "value" : "Il microfono è disattivato per Banjen"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O microfone está desativado para o Banjen"
           }
         }
       }
@@ -247,25 +189,25 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "The solid line is Banjen. The dashed line is your string, heard through the microphone. Turn the peg until they become one."
+            "value" : "The solid line is Banjen. The dashed line is your string. Turn the peg until they become one."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "La línea continua es Banjen. La línea punteada es tu cuerda, escuchada por el micrófono. Gira la clavija hasta que sean una sola."
-          }
-        },
-        "pt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "A linha contínua é o Banjen. A linha tracejada é a sua corda, ouvida pelo microfone. Gire a tarraxa até virarem uma só."
+            "value" : "La línea continua es Banjen. La línea punteada es tu cuerda. Gira la clavija hasta que sean una sola."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "La linea continua è Banjen. La linea tratteggiata è la tua corda, sentita dal microfono. Gira la chiavetta finché diventano una sola."
+            "value" : "La linea continua è Banjen. La linea tratteggiata è la tua corda. Gira la chiavetta finché diventano una sola."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A linha contínua é o Banjen. A linha tracejada é a sua corda. Gire a tarraxa até virarem uma só."
           }
         }
       }
@@ -276,54 +218,25 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Headphones work best."
+            "value" : "Wired headphones work best. Without them, the tone and the microphone take turns."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Con audífonos funciona mejor."
-          }
-        },
-        "pt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Com fones funciona melhor."
+            "value" : "Con audífonos de cable funciona mejor. Sin ellos, el tono y el micrófono se turnan."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Con le cuffie funziona meglio."
-          }
-        }
-      }
-    },
-    "mic_intro_headphones_why" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Without wired headphones, the tone and the microphone take turns."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sin audífonos de cable, el tono y el micrófono se turnan."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Senza cuffie con filo, il tono e il microfono si alternano."
+            "value" : "Con le cuffie con filo funziona meglio. Senza, il tono e il microfono si alternano."
           }
         },
         "pt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Sem fones com fio, o tom e o microfone se revezam."
+            "value" : "Com fones com fio funciona melhor. Sem eles, o tom e o microfone se revezam."
           }
         }
       }
@@ -334,25 +247,54 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Next, your phone will ask to let Banjen use the microphone. Nothing is recorded or sent. You can turn the mic check off any time at the bottom of the screen."
+            "value" : "Your phone may ask if Banjen can use the microphone. You can turn it off any time at the bottom of the screen."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Después, tu teléfono preguntará si Banjen puede usar el micrófono. No se graba ni se envía nada. Puedes apagar la verificación cuando quieras, abajo en la pantalla."
-          }
-        },
-        "pt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Em seguida, o telefone vai perguntar se o Banjen pode usar o microfone. Nada é gravado nem enviado. Você pode desligar a verificação quando quiser, na parte de baixo da tela."
+            "value" : "Tu teléfono puede preguntar si Banjen puede usar el micrófono. Puedes apagarlo cuando quieras, abajo en la pantalla."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Poi il telefono chiederà se Banjen può usare il microfono. Niente viene registrato o inviato. Puoi spegnere la verifica quando vuoi, in fondo allo schermo."
+            "value" : "Il telefono può chiedere se Banjen può usare il microfono. Puoi spegnerlo quando vuoi, in fondo allo schermo."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O telefone pode perguntar se o Banjen pode usar o microfone. Você pode desligá-lo quando quiser, na parte de baixo da tela."
+          }
+        }
+      }
+    },
+    "mic_intro_privacy" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The sound is not recorded and never leaves your phone."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El sonido no se graba y nunca sale de tu teléfono."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il suono non viene registrato e non esce mai dal telefono."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O som não é gravado e nunca sai do seu telefone."
           }
         }
       }
@@ -372,16 +314,16 @@
             "value" : "Mira tu cuerda junto a la de Banjen"
           }
         },
-        "pt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Veja sua corda ao lado da do Banjen"
-          }
-        },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Guarda la tua corda accanto a quella di Banjen"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Veja sua corda ao lado da do Banjen"
           }
         }
       }
@@ -392,25 +334,25 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mic is off"
+            "value" : "Mic check is off. The tones still work."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Micrófono apagado"
-          }
-        },
-        "pt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Microfone desligado"
+            "value" : "Micrófono apagado. Los tonos siguen funcionando."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Microfono spento"
+            "value" : "Microfono spento. I toni funzionano ancora."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Microfone desligado. Os tons continuam funcionando."
           }
         }
       }
@@ -430,16 +372,45 @@
             "value" : "Seguir afinando de oído"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Continua a orecchio"
+          }
+        },
         "pt" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Continuar de ouvido"
           }
+        }
+      }
+    },
+    "mic_next_string" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Next string"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Siguiente cuerda"
+          }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Continua a orecchio"
+            "value" : "Corda successiva"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Próxima corda"
           }
         }
       }
@@ -459,45 +430,45 @@
             "value" : "Ahora no"
           }
         },
-        "pt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Agora não"
-          }
-        },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Non ora"
           }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Agora não"
+          }
         }
       }
     },
-    "mic_note_blocked" : {
+    "mic_note_no_sound" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Blocked in your phone settings."
+            "value" : "On, but no sound arrives. The tones still work."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Bloqueado en los ajustes del teléfono."
-          }
-        },
-        "pt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Bloqueado nas configurações do telefone."
+            "value" : "Encendido, pero no llega sonido. Los tonos siguen funcionando."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Bloccato nelle impostazioni del telefono."
+            "value" : "Acceso, ma non arriva suono. I toni funzionano ancora."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ligado, mas não chega som. Os tons continuam funcionando."
           }
         }
       }
@@ -517,16 +488,16 @@
             "value" : "Apagado. Banjen no está escuchando."
           }
         },
-        "pt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Desligado. O Banjen não está ouvindo."
-          }
-        },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Spento. Banjen non sta ascoltando."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Desligado. O Banjen não está ouvindo."
           }
         }
       }
@@ -546,16 +517,45 @@
             "value" : "Encendido. Banjen está escuchando."
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Acceso. Banjen sta ascoltando."
+          }
+        },
         "pt" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ligado. O Banjen está ouvindo."
           }
+        }
+      }
+    },
+    "mic_note_tones_work" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The tones still work"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Los tonos siguen funcionando"
+          }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Acceso. Banjen sta ascoltando."
+            "value" : "I toni funzionano ancora"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Os tons continuam funcionando"
           }
         }
       }
@@ -575,16 +575,16 @@
             "value" : "Abrir Ajustes"
           }
         },
-        "pt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Abrir Configurações"
-          }
-        },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Apri Impostazioni"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abrir Ajustes"
           }
         }
       }
@@ -604,16 +604,16 @@
             "value" : "Todas las cuerdas están afinadas"
           }
         },
-        "pt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Todas as cordas estão afinadas"
-          }
-        },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Tutte le corde sono accordate"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Todas as cordas estão afinadas"
           }
         }
       }
@@ -633,74 +633,16 @@
             "value" : "%1$@ está afinada"
           }
         },
-        "pt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@ está afinada"
-          }
-        },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "%1$@ è accordata"
           }
-        }
-      }
-    },
-    "mic_status_blocked" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Microphone is blocked"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "El micrófono está bloqueado"
-          }
         },
         "pt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "O microfone está bloqueado"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Il microfono è bloccato"
-          }
-        }
-      }
-    },
-    "mic_status_idle" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Listening. Play or tap a string"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Escuchando. Toca una cuerda del banjo o de la pantalla"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "In ascolto. Suona una corda o toccala sullo schermo"
-          }
-        },
-        "pt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ouvindo. Toque uma corda no banjo ou na tela"
+            "value" : "%1$@ está afinada"
           }
         }
       }
@@ -720,103 +662,74 @@
             "value" : "Escuchando"
           }
         },
-        "pt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ouvindo"
-          }
-        },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "In ascolto"
           }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ouvindo"
+          }
         }
       }
     },
-    "mic_status_noisy" : {
+    "mic_status_no_sound" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Too noisy to hear"
+            "value" : "No sound"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Demasiado ruido para oír"
-          }
-        },
-        "pt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Barulho demais para ouvir"
+            "value" : "Sin sonido"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Troppo rumore per sentire"
+            "value" : "Senza suono"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sem som"
           }
         }
       }
     },
-    "mic_status_speaker" : {
+    "mic_status_paused" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tone and mic take turns. Wired headphones work best"
+            "value" : "Paused"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "El tono y el micrófono se turnan. Mejor con audífonos de cable"
+            "value" : "En pausa"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tono e microfono si alternano. Meglio con cuffie con filo"
+            "value" : "In pausa"
           }
         },
         "pt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "O tom e o microfone se revezam. Melhor com fones com fio"
-          }
-        }
-      }
-    },
-    "mic_status_unavailable" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Can’t hear the mic. Is another app using it?"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "No se oye el micrófono. ¿Lo usa otra app?"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Il microfono non si sente. Lo usa un’altra app?"
-          }
-        },
-        "pt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sem som do microfone. Outro app está usando?"
+            "value" : "Em pausa"
           }
         }
       }
@@ -865,16 +778,16 @@
             "value" : "Apagar"
           }
         },
-        "pt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Desligar"
-          }
-        },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Spegni"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Desligar"
           }
         }
       }
@@ -894,74 +807,74 @@
             "value" : "Apagar la verificación con micrófono"
           }
         },
-        "pt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Desligar a verificação com microfone"
-          }
-        },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Spegni la verifica col microfono"
           }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Desligar a verificação com microfone"
+          }
         }
       }
     },
-    "mic_turn_on" : {
+    "mic_word_again" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Turn on mic check"
+            "value" : "Pluck\nagain"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Activar"
-          }
-        },
-        "pt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ligar"
+            "value" : "Toca\notra vez"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Attiva"
+            "value" : "Suona\nancora"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Toque\nde novo"
           }
         }
       }
     },
-    "mic_word_a_little" : {
+    "mic_word_again_sub" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "just a little"
+            "value" : "and let\nit ring"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "solo un poco"
-          }
-        },
-        "pt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "só um pouco"
+            "value" : "y déjala\nsonar"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "solo un po’"
+            "value" : "e lasciala\nsuonare"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "e deixe\nsoar"
           }
         }
       }
@@ -981,16 +894,132 @@
             "value" : "Todas\nafinadas"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tutte\naccordate"
+          }
+        },
         "pt" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Todas\nafinadas"
           }
+        }
+      }
+    },
+    "mic_word_far" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Far from\nthis string"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lejos de\nesta cuerda"
+          }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tutte\naccordate"
+            "value" : "Lontana da\nquesta corda"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Longe\ndesta corda"
+          }
+        }
+      }
+    },
+    "mic_word_far_high" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Much higher\nthan this string"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mucho más alta\nque esta cuerda"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Molto più alta\ndi questa corda"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Muito mais alta\nque esta corda"
+          }
+        }
+      }
+    },
+    "mic_word_far_low" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Much lower\nthan this string"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mucho más baja\nque esta cuerda"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Molto più bassa\ndi questa corda"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Muito mais baixa\nque esta corda"
+          }
+        }
+      }
+    },
+    "mic_word_far_sub" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Is it the\nright string?"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿Es la cuerda\ncorrecta?"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "È la corda\ngiusta?"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "É a corda\ncerta?"
           }
         }
       }
@@ -1030,25 +1059,25 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Hold it"
+            "value" : "Let it ring"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Déjala así"
+            "value" : "Déjala sonar"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ferma così"
+            "value" : "Lasciala suonare"
           }
         },
         "pt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Deixe assim"
+            "value" : "Deixe soar"
           }
         }
       }
@@ -1068,16 +1097,16 @@
             "value" : "Afinada"
           }
         },
-        "pt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Afinada"
-          }
-        },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Accordata"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Afinada"
           }
         }
       }
@@ -1097,16 +1126,45 @@
             "value" : "Afloja"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Allenta"
+          }
+        },
         "pt" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Afrouxe"
           }
+        }
+      }
+    },
+    "mic_word_loosen_little" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Loosen\njust a little"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Afloja\nsolo un poco"
+          }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Allenta"
+            "value" : "Allenta\nsolo un po’"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Afrouxe\nsó um pouco"
           }
         }
       }
@@ -1140,6 +1198,64 @@
         }
       }
     },
+    "mic_word_no_sound" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No sound from\nthe mic"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No llega sonido\ndel micrófono"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nessun suono\ndal microfono"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sem som do\nmicrofone"
+          }
+        }
+      }
+    },
+    "mic_word_no_sound_sub" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Close other apps\nthat use it"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cierra otras apps\nque lo usen"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chiudi le altre app\nche lo usano"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Feche outros apps\nque usam o microfone"
+          }
+        }
+      }
+    },
     "mic_word_noisy" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1155,16 +1271,16 @@
             "value" : "No se oye\nla nota"
           }
         },
-        "pt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Nota\npouco clara"
-          }
-        },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Nota\npoco chiara"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nota\npouco clara"
           }
         }
       }
@@ -1175,25 +1291,141 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Too noisy,\npluck again"
+            "value" : "Find a\nquieter spot"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mucho ruido,\ntoca otra vez"
-          }
-        },
-        "pt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Muito ruído,\ntoque de novo"
+            "value" : "Busca un lugar\nmás tranquilo"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Troppo rumore,\nsuona di nuovo"
+            "value" : "Cerca un posto\npiù silenzioso"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Procure um lugar\nmais silencioso"
+          }
+        }
+      }
+    },
+    "mic_word_not_heard" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No note\nheard yet"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Todavía no\noigo la nota"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ancora\nnessuna nota"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ainda não ouvi\na nota"
+          }
+        }
+      }
+    },
+    "mic_word_not_heard_sub" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pluck closer\nto the phone"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Toca más cerca\ndel teléfono"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Suona più vicino\nal telefono"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Toque mais perto\ndo telefone"
+          }
+        }
+      }
+    },
+    "mic_word_others" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Other strings\nare ringing"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Suenan\notras cuerdas"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Suonano\naltre corde"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Outras cordas\nestão soando"
+          }
+        }
+      }
+    },
+    "mic_word_others_sub" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rest your hand on\nthem, pluck again"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apágalas con la mano\ny toca otra vez"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fermale con la mano\ne suona ancora"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abafe com a mão\ne toque de novo"
           }
         }
       }
@@ -1213,16 +1445,132 @@
             "value" : "Toca\nla\ncuerda…"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Suona\nla\ncorda…"
+          }
+        },
         "pt" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Toque\na\ncorda…"
           }
+        }
+      }
+    },
+    "mic_word_pluck_any" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pluck\na string"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Toca una\ncuerda"
+          }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Suona\nla\ncorda…"
+            "value" : "Suona una\ncorda"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Toque uma\ncorda"
+          }
+        }
+      }
+    },
+    "mic_word_pluck_any_sub" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "or tap one\non the screen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "en tu banjo o\nen la pantalla"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "o toccane una\nsullo schermo"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "no banjo ou\nna tela"
+          }
+        }
+      }
+    },
+    "mic_word_quiet" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Too quiet\nto hear"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Se oye\nmuy poco"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Si sente\nappena"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O som está\nmuito fraco"
+          }
+        }
+      }
+    },
+    "mic_word_quiet_sub" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bring the phone\ncloser"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Acerca\nel teléfono"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Avvicina\nil telefono"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aproxime\no telefone"
           }
         }
       }
@@ -1256,6 +1604,122 @@
         }
       }
     },
+    "mic_word_silenced" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The mic\nis silent"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El micrófono\nestá en silencio"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il microfono\nè muto"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O microfone\nestá mudo"
+          }
+        }
+      }
+    },
+    "mic_word_silenced_sub" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Turn it on, or\nend your call"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Actívalo o\ntermina la llamada"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Attivalo o chiudi\nla chiamata"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ative o microfone\nou encerre a chamada"
+          }
+        }
+      }
+    },
+    "mic_word_slow" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The phone\nis slow"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El teléfono\nva lento"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il telefono\nè lento"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O telefone\nestá lento"
+          }
+        }
+      }
+    },
+    "mic_word_slow_sub" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Close other\napps"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cierra\notras apps"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chiudi\nle altre app"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Feche\noutros apps"
+          }
+        }
+      }
+    },
     "mic_word_tighten" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1271,16 +1735,45 @@
             "value" : "Aprieta"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tendi"
+          }
+        },
         "pt" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Aperte"
           }
+        }
+      }
+    },
+    "mic_word_tighten_little" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tighten\njust a little"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aprieta\nsolo un poco"
+          }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tendi"
+            "value" : "Tendi\nsolo un po’"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aperte\nsó um pouco"
           }
         }
       }
@@ -1291,25 +1784,25 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Wait for\nthe tone\nto stop"
+            "value" : "Listen to\nthe tone"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Espera\nel final\ndel tono"
-          }
-        },
-        "pt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Espere\no tom\nparar"
+            "value" : "Escucha\nel tono"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Attendi\nla fine\ndel tono"
+            "value" : "Ascolta\nil tono"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Escute\no tom"
           }
         }
       }
@@ -1329,74 +1822,103 @@
             "value" : "Luego toca\nla cuerda"
           }
         },
-        "pt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Depois toque\na corda"
-          }
-        },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Poi suona\nla corda"
           }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Depois toque\na corda"
+          }
         }
       }
     },
-    "mic_word_unavailable" : {
+    "mic_word_unsure" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Can’t hear\nthe mic"
+            "value" : "Tap your string\nto be sure"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "No oigo el\nmicrófono"
+            "value" : "Elige tu cuerda\nen la pantalla"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Microfono\nmuto"
+            "value" : "Scegli la tua corda\nsullo schermo"
           }
         },
         "pt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Sem som do\nmicrofone"
+            "value" : "Escolha sua corda\nna tela"
           }
         }
       }
     },
-    "mic_word_unavailable_sub" : {
+    "mic_word_which" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tune by ear\nfor now"
+            "value" : "Which\nstring?"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Por ahora,\nafina de oído"
+            "value" : "¿Qué\ncuerda es?"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Per ora,\naccorda a orecchio"
+            "value" : "Quale\ncorda è?"
           }
         },
         "pt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Por ora,\nafine de ouvido"
+            "value" : "Qual\ncorda é?"
+          }
+        }
+      }
+    },
+    "mic_word_which_sub" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tap the one\nyou are tuning"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Elige en la pantalla\nla que afinas"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scegli sullo schermo\nquella che accordi"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Escolha na tela\na que você afina"
           }
         }
       }
@@ -1571,6 +2093,122 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Compartilhar afinação"
+          }
+        }
+      }
+    },
+    "string_description" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "String %1$lld, note %2$@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cuerda %1$lld, nota %2$@"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Corda %1$lld, nota %2$@"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Corda %1$lld, nota %2$@"
+          }
+        }
+      }
+    },
+    "string_play" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "play %1$@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "tocar %1$@"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "suonare %1$@"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "tocar %1$@"
+          }
+        }
+      }
+    },
+    "string_playing" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Playing"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sonando"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sta suonando"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tocando"
+          }
+        }
+      }
+    },
+    "string_stop" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "stop %1$@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "detener %1$@"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "fermare %1$@"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "parar %1$@"
           }
         }
       }

@@ -2,15 +2,12 @@ import BanjenCore
 import SwiftUI
 
 let micInk = Color(red: 0x49 / 255, green: 0x25 / 255, blue: 0x1E / 255)
-let micStripHeight: CGFloat = 88
 
 /// The one short message on the canvas. `size` picks its weight against the strings.
 struct MicWords: Equatable {
-    enum Size { case soft, normal, confirm }
-
     var main: String
     var sub = ""
-    var size = Size.normal
+    var size = MicMessage.Size.normal
 }
 
 /// Where one string's column sits. The label splits the string into an upper and a lower part.
@@ -210,19 +207,25 @@ struct MicWordsLayout {
     /// One entry per line: a canvas always left-aligns the lines of a multi-line text.
     private let lines: [(text: GraphicsContext.ResolvedText, y: CGFloat)]
     private let fit: CGFloat
+    /// With no string of their own the words cross the strings, so they get paper behind them.
+    private let onPaper: Bool
 
     private static let gap: CGFloat = 4
     private static let margin: CGFloat = 6
 
     /// `bottom` is where the strip starts; long words shrink to stay above it.
-    init(_ words: MicWords, ctx: GraphicsContext, size: CGSize, centerX: CGFloat, top: CGFloat, bottom: CGFloat) {
+    init(
+        _ words: MicWords, scale: MicTextScale, ctx: GraphicsContext, size: CGSize, centerX: CGFloat,
+        top: CGFloat, bottom: CGFloat, onPaper: Bool
+    ) {
+        self.onPaper = onPaper
         let (fontSize, weight): (CGFloat, Font.Weight) = switch words.size {
         case .soft: (28, .semibold)
         case .normal: (36, .bold)
         case .confirm: (56, .bold)
         }
         func resolve(_ text: String, _ size: CGFloat, _ weight: Font.Weight) -> GraphicsContext.ResolvedText {
-            ctx.resolve(Text(text).font(.system(size: size, weight: weight).leading(.tight)).foregroundColor(micInk))
+            ctx.resolve(Text(text).font(.system(size: scale(size), weight: weight).leading(.tight)).foregroundColor(micInk))
         }
         let room = CGSize(width: 1000, height: 1000)
         var lines: [(text: GraphicsContext.ResolvedText, y: CGFloat)] = []
@@ -239,7 +242,7 @@ struct MicWordsLayout {
         }
         if !words.sub.isEmpty {
             height += Self.gap
-            add(resolve(words.sub, 19, .regular), lineHeight: 1)
+            for line in words.sub.split(separator: "\n") { add(resolve(String(line), 19, .regular), lineHeight: 1) }
         }
         self.lines = lines
         fit = max(0.3, min(1, (size.width - 2 * Self.margin) / width, (bottom - top - Self.margin) / height))
@@ -253,6 +256,12 @@ struct MicWordsLayout {
         if moment >= 0 {
             ctx.opacity = MatchMoment.wordAlpha(ms: moment)
             ctx.scale(by: MatchMoment.wordScale(ms: moment), around: CGPoint(x: bounds.midX, y: bounds.midY))
+        }
+        if onPaper {
+            ctx.fill(
+                Path(roundedRect: bounds.insetBy(dx: -6, dy: -6), cornerRadius: 12),
+                with: .color(AppColors.settingsBackground.opacity(0.85))
+            )
         }
         ctx.scale(by: fit, around: CGPoint(x: bounds.midX, y: bounds.minY))
         for line in lines {

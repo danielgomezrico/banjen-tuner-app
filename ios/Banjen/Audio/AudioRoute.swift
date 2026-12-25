@@ -1,4 +1,5 @@
 import AVFoundation
+import BanjenCore
 
 /// The app's audio session: what it may do, and whether sound goes to the ears or into the room.
 enum AudioRoute {
@@ -12,7 +13,13 @@ enum AudioRoute {
         AVAudioSession.sharedInstance().currentRoute.outputs.contains { headphonePorts.contains($0.portType) }
     }
 
-    static var micGranted: Bool { AVAudioApplication.shared.recordPermission == .granted }
+    static var micPermission: MicPermission {
+        switch AVAudioApplication.shared.recordPermission {
+        case .granted: .granted
+        case .denied: .denied
+        default: .undetermined
+        }
+    }
 
     static func askForMic() async -> Bool { await AVAudioApplication.requestRecordPermission() }
 
@@ -21,9 +28,10 @@ enum AudioRoute {
         let session = AVAudioSession.sharedInstance()
         if recording {
             try session.setCategory(.playAndRecord, mode: .default, options: [.defaultToSpeaker, .allowBluetoothA2DP])
-            try session.setAllowHapticsAndSystemSoundsDuringRecording(true)
+            // The microphone works without either of these, so a phone that refuses them still gets it.
+            try? session.setAllowHapticsAndSystemSoundsDuringRecording(true)
             // Short buffers bring the string's sound to the screen sooner.
-            try session.setPreferredIOBufferDuration(0.01)
+            try? session.setPreferredIOBufferDuration(0.01)
         } else {
             try session.setCategory(.playback, mode: .default)
         }

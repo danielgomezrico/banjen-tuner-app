@@ -2,25 +2,6 @@ import BanjenCore
 import QuartzCore
 import UIKit
 
-/// What the screen shows about the microphone check. Changes only when something visible changes.
-struct MicCheckState: Equatable {
-    var phase = MicCheckPhase.off
-    var selected = -1
-    var active = -1
-    var sure = true
-    var done: Set<Int> = []
-    var allDone = false
-    var headphones = true
-    var hz = 0.0
-    var targetHz = 0.0
-
-    var enabled: Bool { phase != .off }
-    var denied: Bool { phase == .denied }
-    var listening: Bool { enabled && !denied }
-    /// Whether a verdict can still come.
-    var hearing: Bool { listening && phase != .unavailable }
-}
-
 /// Owns the selected string: its reference tone and, when turned on, the microphone check.
 /// Mirrors Android's TunerController.
 @Observable
@@ -45,7 +26,11 @@ final class TunerController {
     @ObservationIgnored private var hzShownAt = 0.0
     @ObservationIgnored private var paused = false
 
-    private var now: Double { CACurrentMediaTime() * 1000 }
+    /// Runs after every frame while the check is on, with the time in milliseconds.
+    @ObservationIgnored var onTick: (Double) -> Void = { _ in }
+
+    /// The one clock of the check, in milliseconds.
+    var now: Double { CACurrentMediaTime() * 1000 }
 
     func select(_ index: Int, hz: Float) {
         targetHz = hz
@@ -60,11 +45,13 @@ final class TunerController {
     /// The tuning or the reference pitch changed.
     func retarget(targetsHz: [Float], selected: Int) {
         check.retarget(targets: targetsHz.map(Double.init), selected: selected, now: now)
+        capture.highestHz = check.highestHz
         select(selected, hz: targetsHz[safe: selected] ?? 0)
     }
 
     /// Call only once the microphone permission is granted.
     func turnOnMic() {
+        paused = false
         ErrorReporter.attempt("audio session") { try AudioRoute.setRecording(true) }
         check.setHeadphones(AudioRoute.headphonesConnected, now: now)
         check.turnOn(now: now)
@@ -72,16 +59,6 @@ final class TunerController {
         soundingHz = 0
         capture.start()
         haptic.prepare()
-        startTicking()
-        refresh()
-    }
-
-    func denyMic() {
-        capture.stop()
-        ErrorReporter.attempt("audio session") { try AudioRoute.setRecording(false) }
-        soundingHz = 0
-        check.turnOn(now: now)
-        check.deny()
         startTicking()
         refresh()
     }
@@ -94,6 +71,9 @@ final class TunerController {
         stopTicking()
         refresh()
     }
+
+    /// A call or another app took the sound away.
+    func wasInterrupted() { capture.wasInterrupted() }
 
     func routeChanged() {
         check.setHeadphones(AudioRoute.headphonesConnected, now: now)
@@ -111,12 +91,11 @@ final class TunerController {
         publish()
     }
 
-    /// The permission may have been given or taken away in the phone's settings meanwhile.
+    /// The app is back. Call only once a permission that was taken away meanwhile has turned the check off.
     func resume() {
         let wasPaused = paused
         paused = false
-        guard check.enabled, wasPaused || check.denied == AudioRoute.micGranted else { return }
-        if AudioRoute.micGranted { turnOnMic() } else { denyMic() }
+        if wasPaused && check.enabled { turnOnMic() }
     }
 
     func release() {
@@ -139,12 +118,15 @@ final class TunerController {
 
     @objc private func onFrame() {
         followTone()
-        if let reading = capture.take() { check.hear(reading.sound, at: reading.at, now: now) }
+        check.setMicOff(capture.isTaken)
+        let time = now
+        for reading in capture.take() { check.hear(reading.sound, at: reading.at, now: time) }
         if check.tick(now: now, reducedMotion: UIAccessibility.isReduceMotionEnabled) {
             haptic.notificationOccurred(.success)
         }
         syncTone()
         publish()
+        onTick(now)
     }
 
     private func followTone() { check.setToneSounding(soundingHz > 0 || tone.isAudible, now: now) }
@@ -165,23 +147,14 @@ final class TunerController {
     }
 
     private func publish() {
-        if check.phase == .unavailable && state.phase != .unavailable {
+        // A call that has the microphone is no fault.
+        if check.phase == .unavailable && state.phase != .unavailable && !capture.isTaken {
             ErrorReporter.report(MicError.noSound, during: "microphone")
         }
         // A number for a string that went quiet disappears at once.
         let refreshHz = check.hz <= 0 || now - hzShownAt >= Self.hzRefreshMs
         if refreshHz { hzShownAt = now }
-        let next = MicCheckState(
-            phase: check.phase,
-            selected: check.selected,
-            active: check.active,
-            sure: check.sure,
-            done: check.done,
-            allDone: check.allDone,
-            headphones: check.headphones,
-            hz: refreshHz ? check.hz : state.hz,
-            targetHz: check.targetHz
-        )
+        let next = MicCheckState(check, hz: refreshHz ? check.hz : state.hz)
         if next != state { state = next }
     }
 }
