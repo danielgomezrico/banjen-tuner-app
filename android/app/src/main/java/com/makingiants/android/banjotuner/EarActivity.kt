@@ -45,6 +45,7 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -96,7 +97,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -931,30 +931,31 @@ class EarActivity : ComponentActivity() {
         onTuningSelected: (Int) -> Unit,
         onShareTuning: () -> Unit,
     ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             DropdownSelector(
-                modifier = Modifier.weight(1f, fill = false),
+                modifier = Modifier.fillMaxWidth(),
                 label = instrumentName,
                 items = instruments.map { it.name },
                 onSelected = onInstrumentSelected,
             )
-            DropdownSelector(
-                modifier = Modifier.weight(1f, fill = false),
-                label = tuningName,
-                items = tunings.map { it.name },
-                onSelected = onTuningSelected,
-            )
-            IconButton(onClick = onShareTuning) {
-                Icon(
-                    imageVector = Icons.Default.Share,
-                    contentDescription = stringResource(id = R.string.share_tuning),
-                    tint = colorResource(id = R.color.banjen_accent),
-                    modifier = Modifier.size(24.dp),
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                DropdownSelector(
+                    modifier = Modifier.weight(1f),
+                    label = tuningName,
+                    items = tunings.map { it.name },
+                    onSelected = onTuningSelected,
                 )
+                IconButton(onClick = onShareTuning, modifier = Modifier.size(48.dp)) {
+                    Icon(
+                        imageVector = Icons.Default.Share,
+                        contentDescription = stringResource(id = R.string.share_tuning),
+                        tint = colorResource(id = R.color.banjen_accent),
+                        modifier = Modifier.size(24.dp),
+                    )
+                }
             }
         }
     }
@@ -969,35 +970,34 @@ class EarActivity : ComponentActivity() {
         var expanded by remember { mutableStateOf(false) }
 
         Box(modifier) {
-            Box(
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
                 modifier =
                     Modifier
-                        .clip(RoundedCornerShape(50))
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(24.dp))
                         .background(Color(0xFF49251E))
-                        .border(1.dp, Color(0xFF6B4035), RoundedCornerShape(50))
+                        .border(1.dp, Color(0xFF6B4035), RoundedCornerShape(24.dp))
                         .clickable { expanded = true }
+                        .heightIn(min = 48.dp)
                         .padding(horizontal = 16.dp, vertical = 10.dp),
             ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(
-                        text = label,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.weight(1f, fill = false),
-                        style =
-                            MaterialTheme.typography.bodyLarge.copy(
-                                fontWeight = FontWeight.Medium,
-                                color = Color(0xFFFFFBE9),
-                            ),
-                    )
-                    Spacer(modifier = Modifier.width(4.dp))
-                    Icon(
-                        imageVector = Icons.Default.ArrowDropDown,
-                        contentDescription = null,
-                        tint = Color(0xFFFFFBE9),
-                        modifier = Modifier.size(20.dp),
-                    )
-                }
+                Text(
+                    text = label,
+                    modifier = Modifier.weight(1f),
+                    style =
+                        MaterialTheme.typography.bodyLarge.copy(
+                            fontWeight = FontWeight.Medium,
+                            color = Color(0xFFFFFBE9),
+                        ),
+                )
+                Spacer(modifier = Modifier.width(4.dp))
+                Icon(
+                    imageVector = Icons.Default.ArrowDropDown,
+                    contentDescription = null,
+                    tint = Color(0xFFFFFBE9),
+                    modifier = Modifier.size(20.dp),
+                )
             }
             DropdownMenu(
                 expanded = expanded,
@@ -1040,7 +1040,7 @@ class EarActivity : ComponentActivity() {
                     onPitchChanged(newPitch)
                 },
                 enabled = canDecreasePitch(referencePitch.value),
-                modifier = Modifier.size(40.dp),
+                modifier = Modifier.size(48.dp),
             ) {
                 Icon(
                     imageVector = AppIcons.Remove,
@@ -1069,7 +1069,7 @@ class EarActivity : ComponentActivity() {
                     onPitchChanged(newPitch)
                 },
                 enabled = canIncreasePitch(referencePitch.value),
-                modifier = Modifier.size(40.dp),
+                modifier = Modifier.size(48.dp),
             ) {
                 Icon(
                     imageVector = Icons.Filled.Add,

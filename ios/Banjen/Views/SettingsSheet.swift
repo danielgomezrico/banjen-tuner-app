@@ -46,7 +46,7 @@ private struct SelectorRow: View {
     let dismiss: () -> Void
 
     var body: some View {
-        HStack(spacing: 12) {
+        VStack(spacing: 8) {
             // Instrument dropdown
             DropdownSelector(
                 label: viewModel.currentInstrument.name,
@@ -57,27 +57,27 @@ private struct SelectorRow: View {
                 }
             )
 
-            // Tuning dropdown
-            DropdownSelector(
-                label: viewModel.currentTuning.name,
-                items: viewModel.currentInstrument.tunings.map { $0.name },
-                onSelected: { newIndex in
-                    dismiss()
-                    viewModel.selectTuning(newIndex)
-                }
-            )
+            HStack(spacing: 8) {
+                // Tuning dropdown
+                DropdownSelector(
+                    label: viewModel.currentTuning.name,
+                    items: viewModel.currentInstrument.tunings.map { $0.name },
+                    onSelected: { newIndex in
+                        dismiss()
+                        viewModel.selectTuning(newIndex)
+                    }
+                )
 
-            // Share button
-            ShareLink(item: viewModel.shareText()) {
-                Image(systemName: "square.and.arrow.up")
-                    .font(.system(size: 20))
-                    .foregroundColor(AppColors.accent)
-                    .frame(width: 40, height: 40)
+                // Share button
+                ShareLink(item: viewModel.shareText()) {
+                    Image(systemName: "square.and.arrow.up")
+                        .font(.system(size: 20))
+                        .foregroundColor(AppColors.accent)
+                        .frame(width: 48, height: 48)
+                }
+                .accessibilityLabel(String(localized: "share_tuning"))
             }
-            .accessibilityLabel(String(localized: "share_tuning"))
         }
-        .frame(maxWidth: .infinity)
-        .padding(.horizontal, 16)
     }
 }
 
@@ -100,15 +100,18 @@ private struct DropdownSelector: View {
                 Text(label)
                     .font(.body.weight(.medium))
                     .foregroundColor(AppColors.dropdownLabel)
+                    .multilineTextAlignment(.leading)
+                    .frame(maxWidth: .infinity, alignment: .leading)
                 Image(systemName: "chevron.down")
                     .font(.caption)
                     .foregroundColor(AppColors.dropdownLabel)
             }
             .padding(.horizontal, 16)
             .padding(.vertical, 10)
+            .frame(minHeight: 48)
             .background(AppColors.pillBg)
-            .clipShape(Capsule())
-            .overlay(Capsule().stroke(AppColors.pillBorder, lineWidth: 1))
+            .clipShape(RoundedRectangle(cornerRadius: 24))
+            .overlay(RoundedRectangle(cornerRadius: 24).stroke(AppColors.pillBorder, lineWidth: 1))
         }
     }
 }
@@ -127,7 +130,7 @@ private struct PitchControlRow: View {
                 Image(systemName: "minus")
                     .font(.system(size: 18, weight: .medium))
                     .foregroundColor(AppColors.accent)
-                    .frame(width: 40, height: 40)
+                    .frame(width: 48, height: 48)
             }
             .disabled(!canDecreasePitch(viewModel.referencePitch))
             .accessibilityLabel(String(localized: "reference_pitch_label") + " -1")
@@ -147,7 +150,7 @@ private struct PitchControlRow: View {
                 Image(systemName: "plus")
                     .font(.system(size: 18, weight: .medium))
                     .foregroundColor(AppColors.accent)
-                    .frame(width: 40, height: 40)
+                    .frame(width: 48, height: 48)
             }
             .disabled(!canIncreasePitch(viewModel.referencePitch))
             .accessibilityLabel(String(localized: "reference_pitch_label") + " +1")
