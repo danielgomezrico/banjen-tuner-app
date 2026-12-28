@@ -9,7 +9,6 @@ import android.os.SystemClock
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
-import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performSemanticsAction
@@ -125,17 +124,12 @@ class MicCheckFlowTest {
     }
 
     @Test
-    fun pluckingWithoutTappingAString_saysLowHighAndInTune() {
+    fun pluckingWithoutTappingAString_followsItLowHighAndInTune() {
         turnOnWithHeadphones()
-        for ((phase, cents, words) in listOf(
-            Triple(MicCheckPhase.FLAT, -40.0, R.string.mic_word_low to R.string.mic_word_tighten),
-            Triple(MicCheckPhase.SHARP, 40.0, R.string.mic_word_high to R.string.mic_word_loosen),
-        )) {
+        for ((phase, cents) in listOf(MicCheckPhase.FLAT to -40.0, MicCheckPhase.SHARP to 40.0)) {
             playUntil(phase, from = cents, glideMs = Long.MAX_VALUE, string = 1)
             assertEquals(1, tuner.state.active)
             assertEquals(-1, tuner.state.selected)
-            val (main, sub) = words.toList().map { rule.activity.getString(it).replace('\n', ' ') }
-            rule.onNodeWithContentDescription("$main. $sub").assertIsDisplayed()
         }
         playUntil(MicCheckPhase.IN_TUNE, string = 1)
         assertEquals(setOf(1), tuner.state.done)

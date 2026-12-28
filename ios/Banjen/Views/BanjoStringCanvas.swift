@@ -181,6 +181,7 @@ struct BanjoStringCanvas: View {
     let tuner: TunerController?
     /// The canvas bleeds under the home indicator; the strip above it does not.
     let bottomInset: CGFloat
+    let stripHeight: CGFloat
     let onStringSelected: (Int) -> Void
 
     @State private var anims: [StringAnim]
@@ -196,11 +197,12 @@ struct BanjoStringCanvas: View {
     @Environment(\.accessibilityReduceMotion) private var reducedMotion
 
     init(
-        notes: [Note], selectedString: Int, tuner: TunerController? = nil, bottomInset: CGFloat = 0,
+        notes: [Note], selectedString: Int, tuner: TunerController? = nil, bottomInset: CGFloat = 0, stripHeight: CGFloat = 0,
         onStringSelected: @escaping (Int) -> Void
     ) {
         self.tuner = tuner
         self.bottomInset = bottomInset
+        self.stripHeight = stripHeight
         self.notes = notes
         self.selectedString = selectedString
         self.onStringSelected = onStringSelected
@@ -404,7 +406,7 @@ struct BanjoStringCanvas: View {
         if let live, let tuner, let text = micWords(tuner.state) {
             words = MicWordsLayout(
                 text, ctx: ctx, size: size, centerX: column(live.check.active).centerX,
-                top: labelY + 66, bottom: h - bottomInset - micStripHeight
+                top: labelY + 66, bottom: h - bottomInset - stripHeight
             )
         }
         if let live, live.check.moment >= 0 {

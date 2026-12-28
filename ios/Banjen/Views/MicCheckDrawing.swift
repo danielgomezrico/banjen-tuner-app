@@ -132,13 +132,14 @@ struct MicCheckPainter {
         drawCheckMark(ctx, at: CGPoint(x: column.centerX + 13, y: column.gapTop + 36), side: 12, color: ink, progress: 1)
     }
 
+    /// The note being matched, large enough that it is never in doubt.
     func drawLabel(_ ctx: GraphicsContext, note: String, ordinal: String, centerX: CGFloat, y: CGFloat, color: Color) {
         let primary = ctx.resolve(Text(note).font(.system(size: 24, weight: .medium)).foregroundColor(color))
         let secondary = ctx.resolve(Text(ordinal).font(.system(size: 15)).foregroundColor(color))
         let bounds = CGSize(width: 200, height: 200)
         let primarySize = primary.measure(in: bounds)
         let secondarySize = secondary.measure(in: bounds)
-        let grow = check.moment < 0 ? 0 : (MatchMoment.wordScale(ms: check.moment) - 0.55) / 0.45
+        let grow = check.moment < 0 ? 1 : max(1, (MatchMoment.wordScale(ms: check.moment) - 0.55) / 0.45)
 
         var scaled = ctx
         scaled.scale(by: 1 + 0.7 * grow, around: CGPoint(x: centerX, y: y))

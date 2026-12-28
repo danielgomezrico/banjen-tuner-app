@@ -5,6 +5,8 @@ struct EarView: View {
     @State private var viewModel = EarViewModel()
     @State private var showSettings = false
     @State private var bottomInset: CGFloat = 0
+    /// A long title makes the strip taller than usual; the words must stay above it.
+    @State private var stripHeight = micStripHeight
     @Environment(\.scenePhase) private var scenePhase
 
     private var mic: MicCheckState { viewModel.tuner.state }
@@ -22,6 +24,7 @@ struct EarView: View {
                 selectedString: viewModel.selectedStringIndex,
                 tuner: viewModel.tuner,
                 bottomInset: bottomInset,
+                stripHeight: stripHeight,
                 onStringSelected: { index in
                     guard !viewModel.sessionModeActive else { return }
                     viewModel.selectString(index)
@@ -46,7 +49,7 @@ struct EarView: View {
                 // The warning must never cover the match.
                 if viewModel.isVolumeLow && (!mic.listening || mic.phase == .tone) {
                     VolumeLowBanner()
-                        .padding(.bottom, mic.enabled ? micStripHeight + 12 : 12)
+                        .padding(.bottom, mic.enabled ? stripHeight + 12 : 12)
                 }
             }
 
@@ -55,10 +58,12 @@ struct EarView: View {
                 if mic.enabled {
                     MicCheckStrip(
                         state: mic,
-                        noteName: viewModel.currentTuning.notes[safe: mic.active]?.name ?? "",
+                        notes: viewModel.currentTuning.notes,
+                        canDeselect: !viewModel.sessionModeActive,
                         onTurnOff: { viewModel.turnOffMicCheck() },
                         onFix: { viewModel.showMicBlocked = true }
                     )
+                    .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { stripHeight = $0 }
                 } else {
                     // Sits above the banner's place whether or not the banner shows, so it never moves.
                     MicCheckLink(justTurnedOff: viewModel.micJustTurnedOff) { viewModel.askForMicCheck() }

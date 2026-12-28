@@ -57,15 +57,16 @@ struct MicCheckLink: View {
 /// Always visible while the check is on, so turning it off is one tap.
 struct MicCheckStrip: View {
     let state: MicCheckState
-    let noteName: String
+    let notes: [Note]
+    let canDeselect: Bool
     let onTurnOff: () -> Void
     let onFix: () -> Void
 
     var body: some View {
         HStack(spacing: 12) {
             VStack(alignment: .leading, spacing: 2) {
-                Text(statusText)
-                    .font(.system(size: 16))
+                Text(matchTitle)
+                    .font(.system(size: 17, weight: .semibold))
                     .foregroundColor(micInk)
                     .fixedSize(horizontal: false, vertical: true)
                 if state.denied {
@@ -78,11 +79,17 @@ struct MicCheckStrip: View {
                             .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
+                } else if let matchHint {
+                    Text(matchHint)
+                        .font(.system(size: 14))
+                        .foregroundColor(softInk)
+                        .fixedSize(horizontal: false, vertical: true)
                 } else if state.active >= 0 {
                     Text(hzText)
                         .font(.system(size: 14).monospacedDigit())
                         .foregroundColor(softInk)
-                } else if !state.headphones {
+                }
+                if state.listening, state.active < 0, !state.headphones {
                     Text(String(localized: "mic_tip_headphones"))
                         .font(.system(size: 14))
                         .foregroundColor(softInk)
@@ -103,6 +110,7 @@ struct MicCheckStrip: View {
             .accessibilityIdentifier("mic_check_turn_off")
         }
         .padding(.horizontal, 16)
+        .padding(.vertical, 8)
         .frame(maxWidth: .infinity, minHeight: micStripHeight)
         .background(stripPaper.ignoresSafeArea(edges: .bottom))
         .overlay(alignment: .top) { ruleColor.frame(height: 1) }
@@ -111,12 +119,26 @@ struct MicCheckStrip: View {
         }
     }
 
-    private var statusText: String {
+    /// Which string the readings are compared with, and whether the player or Banjen chose it.
+    private var matchTitle: String {
         if state.denied { return String(localized: "mic_status_blocked") }
         if state.phase == .unavailable { return String(localized: "mic_status_unavailable") }
-        if state.phase == .idle { return String(localized: "mic_status_idle") }
-        if state.phase == .noisy { return String(localized: "mic_status_noisy") }
-        return state.headphones ? String(localized: "mic_status_listening") : String(localized: "mic_status_speaker")
+        guard let note = notes[safe: state.active] else { return String(localized: "mic_match_any") }
+        let title = if state.selected >= 0 {
+            String(localized: "mic_match_selected")
+        } else if state.sure {
+            String(localized: "mic_match_heard")
+        } else {
+            String(localized: "mic_match_closest")
+        }
+        return String(format: title, note.name, notes.count - state.active)
+    }
+
+    private var matchHint: String? {
+        guard state.hearing else { return nil }
+        if state.active < 0 { return String(localized: "mic_match_any_hint") }
+        if state.selected >= 0 { return canDeselect && state.hz <= 0 ? String(localized: "mic_match_selected_hint") : nil }
+        return state.sure ? nil : String(localized: "mic_match_closest_hint")
     }
 
     private var hzText: String {
@@ -127,13 +149,13 @@ struct MicCheckStrip: View {
     }
 
     private var spokenStatus: String {
-        guard let words = micWords(state) else { return statusText }
+        guard let words = micWords(state), state.phase != .unavailable else { return matchTitle }
         if state.phase == .inTune {
             return state.allDone
                 ? String(localized: "mic_said_all_in_tune")
-                : String(format: String(localized: "mic_said_in_tune"), noteName)
+                : String(format: String(localized: "mic_said_in_tune"), notes[safe: state.active]?.name ?? "")
         }
-        return "\(words.main). \(words.sub)".replacingOccurrences(of: "\n", with: " ")
+        return "\(matchTitle). \(words.main). \(words.sub)".replacingOccurrences(of: "\n", with: " ")
     }
 }
 

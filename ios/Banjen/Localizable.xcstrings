@@ -247,25 +247,25 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "The solid line is Banjen. The dashed line is your string, heard through the microphone. Turn the peg until they become one."
+            "value" : "Play any string and Banjen finds its note. The solid line is Banjen. The dashed line is your string, heard through the microphone. Turn the peg until they become one."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "La línea continua es Banjen. La línea punteada es tu cuerda, escuchada por el micrófono. Gira la clavija hasta que sean una sola."
+            "value" : "Toca cualquier cuerda y Banjen reconoce la nota. La línea continua es Banjen. La línea punteada es tu cuerda, escuchada por el micrófono. Gira la clavija hasta que sean una sola."
           }
         },
         "pt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "A linha contínua é o Banjen. A linha tracejada é a sua corda, ouvida pelo microfone. Gire a tarraxa até virarem uma só."
+            "value" : "Toque qualquer corda e o Banjen reconhece a nota. A linha contínua é o Banjen. A linha tracejada é a sua corda, ouvida pelo microfone. Gire a tarraxa até virarem uma só."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "La linea continua è Banjen. La linea tratteggiata è la tua corda, sentita dal microfono. Gira la chiavetta finché diventano una sola."
+            "value" : "Suona una corda qualsiasi e Banjen riconosce la nota. La linea continua è Banjen. La linea tratteggiata è la tua corda, sentita dal microfono. Gira la chiavetta finché diventano una sola."
           }
         }
       }
@@ -676,118 +676,205 @@
         }
       }
     },
-    "mic_status_idle" : {
+    "mic_match_any" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Listening. Play or tap a string"
+            "value" : "Play any string"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Escuchando. Toca una cuerda del banjo o de la pantalla"
+            "value" : "Toca cualquier cuerda"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "In ascolto. Suona una corda o toccala sullo schermo"
+            "value" : "Suona una corda qualsiasi"
           }
         },
         "pt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ouvindo. Toque uma corda no banjo ou na tela"
+            "value" : "Toque qualquer corda"
           }
         }
       }
     },
-    "mic_status_listening" : {
+    "mic_match_any_hint" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Listening"
+            "value" : "Banjen finds the note. Or tap one to hear it"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Escuchando"
-          }
-        },
-        "pt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ouvindo"
+            "value" : "Banjen reconoce la nota. O toca una en la pantalla para oírla"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "In ascolto"
+            "value" : "Banjen riconosce la nota. O toccane una sullo schermo per sentirla"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O Banjen reconhece a nota. Ou toque uma na tela para ouvir"
           }
         }
       }
     },
-    "mic_status_noisy" : {
+    "mic_match_selected" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Too noisy to hear"
+            "value" : "Matching %1$@, string %2$lld"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Demasiado ruido para oír"
-          }
-        },
-        "pt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Barulho demais para ouvir"
+            "value" : "Afinando %1$@, cuerda %2$lld"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Troppo rumore per sentire"
+            "value" : "Accordo %1$@, corda %2$lld"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Afinando %1$@, corda %2$lld"
           }
         }
       }
     },
-    "mic_status_speaker" : {
+    "mic_match_selected_hint" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tone and mic take turns. Wired headphones work best"
+            "value" : "Tap it again to match any string"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "El tono y el micrófono se turnan. Mejor con audífonos de cable"
+            "value" : "Tócala otra vez para usar cualquier cuerda"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tono e microfono si alternano. Meglio con cuffie con filo"
+            "value" : "Toccala di nuovo per usare qualsiasi corda"
           }
         },
         "pt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "O tom e o microfone se revezam. Melhor com fones com fio"
+            "value" : "Toque nela de novo para usar qualquer corda"
+          }
+        }
+      }
+    },
+    "mic_match_heard" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Heard %1$@, string %2$lld"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Se oye %1$@, cuerda %2$lld"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sento %1$@, corda %2$lld"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ouvindo %1$@, corda %2$lld"
+          }
+        }
+      }
+    },
+    "mic_match_closest" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Closest to %1$@, string %2$lld"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cerca de %1$@, cuerda %2$lld"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vicino a %1$@, corda %2$lld"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Perto de %1$@, corda %2$lld"
+          }
+        }
+      }
+    },
+    "mic_match_closest_hint" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Another string? Tap it on screen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿Es otra cuerda? Tócala en la pantalla"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "È un’altra corda? Toccala sullo schermo"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "É outra corda? Toque nela na tela"
           }
         }
       }
