@@ -1,12 +1,12 @@
-Banjen est un accordeur de banjo à tons de référence, pour le banjo à 4 cordes. Touchez une corde sur l'écran, écoutez le son réel de cette corde et tournez la cheville jusqu'à ce que votre banjo sonne pareil. Sans microphone. Sans internet. Sans inscription.
+Banjen est un accordeur de banjo pour accorder à l'oreille, pour banjo à 4 et à 5 cordes. Touchez une corde sur l'écran, écoutez son ton de référence et tournez la cheville jusqu'à ce que votre banjo sonne pareil. Sans microphone. Sans internet. Sans inscription.
 
 COMMENT ÇA MARCHE
 
-Banjen joue des sons enregistrés des quatre cordes dans l'accordage Ré-Sol-Si-Ré (DGBD). Vous écoutez, vous comparez, vous ajustez. L'application, c'est tout : quatre grands boutons, quatre cordes, rien à régler.
+Banjen joue un ton stable pour chaque corde et le répète jusqu'à ce que vous l'arrêtiez : vos deux mains restent libres. Vous écoutez, vous comparez, vous ajustez. L'application s'ouvre en accordage standard Ré-Sol-Si-Ré (DGBD), avec d'autres accordages de banjo dans les réglages.
 
 La plupart des accordeurs écoutent votre instrument par le micro et vous montrent une aiguille. Banjen fait l'inverse : il vous donne la note et laisse votre oreille décider quand les deux sons se rejoignent. Du coup, peu importe le bruit de la salle, le manque de réseau ou les autres qui jouent en même temps.
 
-CORDE PAR CORDE
+ACCORDAGE STANDARD, CORDE PAR CORDE
 
 • Corde 1, la plus fine — Ré
 • Corde 2 — Si
@@ -25,15 +25,13 @@ Dans le bus, dans un parc, dans une cave sans réseau : Banjen a déjà les sons
 
 Quand on apprend. Si vous débutez au banjo, accorder à l'oreille est une compétence qui vous servira longtemps, et elle se construit plus vite avec une référence propre qu'avec une aiguille qui tremble.
 
-Vérification rapide avant de jouer. Quatre appuis, quatre cordes, c'est fait.
-
 CE QUE VOUS AVEZ
 
-• Des sons enregistrés de vraies cordes, pas des bips électroniques
+• Un ton net et continu pour chaque corde, jusqu'à l'arrêt
 • L'accordage Ré-Sol-Si-Ré (DGBD), le même que le cavaquinho
 • Pas besoin de micro : le bruit ambiant n'entre pas en jeu
 • Fonctionne hors ligne : sans WiFi, sans données, sans réseau
-• De grands boutons lisibles et aucun menu à fouiller
+• De grands boutons lisibles
 • Gratuit, avec publicités. Sans abonnement et sans compte
 • Léger : tourne bien même sur des téléphones anciens
 
@@ -47,14 +45,19 @@ AUSSI POUR LE CAVAQUINHO
 
 Le banjo brésilien à 4 cordes et le cavaquinho partagent le même accordage : Ré-Sol-Si-Ré. Si vous jouez du cavaquinho ou du cavaco, en samba, en pagode ou en choro, les mêmes quatre boutons conviennent sans rien changer.
 
-CE QUE BANJEN NE FAIT PAS
+ACCORDAGES DE BANJO
 
-Banjen sert à accorder à l'oreille, autant annoncer les limites :
+Changez d'instrument et d'accordage dans les réglages :
 
-• Il n'écoute pas par le micro et ne vous dit pas de combien vous êtes à côté
-• Ce n'est pas un accordeur chromatique et il n'a pas d'accordages alternatifs
-• Il ne joue que Ré-Sol-Si-Ré (DGBD). Sur un banjo 5 cordes en sol ouvert, ce sont les cordes 1 à 4, et la cinquième corde bourdon n'est pas incluse
-• Le banjo ténor standard (Do-Sol-Ré-La) et le ténor irlandais (Sol-Ré-La-Mi) sont d'autres accordages, non couverts
+• Banjo 4 cordes : standard DGBD, Chicago DGBE, plectrum CGBD
+• Banjo 5 cordes : sol ouvert (gDGBD), double do (gCGCD), modal ou sawmill (gDGCD), drop C (gCGBD), ré ouvert (f#DF#AD)
+• Diapason de A=432 à A=446
+
+BON À SAVOIR
+
+• Banjen n'écoute pas par le micro et ne montre donc pas l'écart
+• Le banjo ténor standard (Do-Sol-Ré-La) n'est pas inclus
+• N'accordez pas un ténor irlandais (Sol-Ré-La-Mi) avec le préréglage irlandais : il sonne une octave trop haut et une corde peut casser
 
 Si vous voulez une aiguille à l'écran, une autre application ira mieux. Si vous voulez un ton propre et votre propre oreille, c'est celle-ci.
 

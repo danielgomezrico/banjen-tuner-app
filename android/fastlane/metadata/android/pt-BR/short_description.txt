@@ -1,1 +1,1 @@
-Afinador de cavaquinho e banjo de 4 cordas, sem microfone: de ouvido e offline.
+Banjen: afinador de cavaquinho e banjo, de ouvido, sem microfone e offline.

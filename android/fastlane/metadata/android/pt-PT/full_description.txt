@@ -1,8 +1,8 @@
-Toca cavaquinho ou banjo de 4 cordas? O Banjen é um afinador direto ao assunto: toque no botão, ouça o som real da corda e afine de ouvido. Sem microfone, sem internet e sem registo.
+Toca cavaquinho ou banjo de 4 cordas? O Banjen é um afinador direto ao assunto: toque no botão, ouça o tom da corda e afine de ouvido. Sem microfone, sem internet e sem registo.
 
 COMO FUNCIONA
 
-O Banjen toca sons gravados das quatro cordas na afinação Ré-Sol-Si-Ré (DGBD). Ouça o tom de referência, compare com o seu instrumento e ajuste a cravelha até os dois sons se fundirem. É tudo: quatro botões grandes, quatro cordas, nada para configurar e nada para ler.
+O Banjen toca um tom estável para cada corda na afinação Ré-Sol-Si-Ré (DGBD). Ouça o tom de referência, compare com o seu instrumento e ajuste a cravelha até os dois sons se fundirem. O tom repete-se até o parar, por isso fica com as duas mãos livres.
 
 Quase todos os afinadores ouvem o instrumento pelo microfone do telemóvel e mostram uma agulha. O Banjen faz o contrário: dá-lhe a nota e deixa que seja o seu ouvido a decidir quando os dois sons coincidem. Por isso não lhe importa o barulho da sala, nem ficar sem rede, nem haver mais gente a tocar ao mesmo tempo.
 
@@ -29,11 +29,11 @@ Uma afinação rápida antes de tocar. Quatro toques, quatro cordas, feito.
 
 O QUE O BANJEN TEM
 
-• Sons gravados de cordas reais, não são bips electrónicos
+• Um tom limpo e contínuo em cada corda, até o parar
 • Afinação Ré-Sol-Si-Ré (DGBD), a mesma do cavaquinho e do banjo de 4 cordas
 • Não precisa de microfone, por isso o ruído à volta não conta
 • Funciona offline — sem WiFi, sem dados, sem rede
-• Botões grandes e claros, sem menus para explorar
+• Botões grandes e claros
 • Afinador gratuito, com anúncios — sem registo e sem subscrição
 • Leve — corre bem mesmo em telemóveis antigos
 
@@ -47,14 +47,18 @@ CAVAQUINHO E BANJO — A MESMA AFINAÇÃO
 
 O cavaquinho e o banjo de 4 cordas partilham a afinação Ré-Sol-Si-Ré (DGBD). Por isso os mesmos quatro botões servem os dois instrumentos, sem mudar nada. Serve para quem toca cavaquinho em grupo, em ensaio ou sozinho em casa, e também para quem toca cavaco em samba, pagode ou choro.
 
-O QUE O BANJEN NÃO FAZ
+OUTRAS AFINAÇÕES DE BANJO
 
-Para não haver surpresas:
+Mude de instrumento e de afinação nas definições:
+
+• Banjo de 4 cordas: Chicago DGBE e plectrum CGBD
+• Banjo de 5 cordas: sol aberto (gDGBD), double C (gCGCD), modal (gDGCD), drop C (gCGBD), open D (f#DF#AD)
+
+BOM SABER
 
 • Não ouve pelo microfone e não indica quanto lhe falta para ficar afinado
-• Não é um afinador cromático e não traz afinações alternativas
-• Toca apenas Ré-Sol-Si-Ré (DGBD). Num banjo de 5 cordas em sol aberto são as cordas 1 a 4, e a quinta corda não está incluída
-• O banjo tenor padrão (Dó-Sol-Ré-Lá) e o tenor irlandês (Sol-Ré-Lá-Mi) usam outras afinações e não estão cobertos
+• O banjo tenor padrão (Dó-Sol-Ré-Lá) não está incluído
+• Não afine um banjo tenor irlandês (Sol-Ré-Lá-Mi) pela opção irlandesa: soa uma oitava acima e pode partir uma corda
 
 Se quer uma agulha no ecrã, há outras aplicações melhores para isso. Se quer um tom de referência limpo e o seu próprio ouvido, é esta.
 

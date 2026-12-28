@@ -1,14 +1,14 @@
-Você toca cavaquinho ou banjo e precisa afinar antes da roda? O Banjen é um afinador de cavaquinho e banjo direto ao ponto — toque o botão, ouça o som real da corda e afine de ouvido, como os mestres do pagode.
+Você toca cavaquinho ou banjo e precisa afinar antes da roda? O Banjen é um afinador de cavaquinho e banjo direto ao ponto — toque o botão, ouça o tom da corda e afine de ouvido, como os mestres do pagode.
 
 Sem microfone. Sem internet. Sem cadastro. É só abrir e afinar.
 
 COMO FUNCIONA
 
-Como afinar o cavaquinho: toque o botão, ouça o tom e ajuste a tarraxa. O Banjen toca sons reais das 4 cordas na afinação DGBD — Ré-Sol-Si-Ré, a mesma do cavaquinho. Nada de microfone, nada de agulha tremendo na tela: você ouve o tom de referência e ajusta o instrumento até o som combinar.
+Como afinar o cavaquinho: toque o botão, ouça o tom e ajuste a tarraxa. O Banjen toca o tom das 4 cordas na afinação DGBD — Ré-Sol-Si-Ré, a mesma do cavaquinho. Nada de microfone, nada de agulha tremendo na tela: você ouve o tom de referência e ajusta o instrumento até o som combinar.
 
 Em vez de depender do microfone do celular (que não funciona no barulho da roda, no boteco, no ensaio), o Banjen toca a nota certa pra você. É exatamente assim que os músicos da tradição sempre fizeram: de ouvido.
 
-Quatro botões. Quatro cordas. Sem menus confusos, sem configurações.
+Quatro botões. Quatro cordas. Sem menus confusos.
 
 CORDA POR CORDA
 
@@ -27,22 +27,19 @@ PRA QUEM É O BANJEN?
 • Você que toca banjo de 4 cordas e quer afinar de ouvido
 • Você que começa agora e quer aprender a afinação Ré-Sol-Si-Ré na prática
 • Você que toca em lugares barulhentos e precisa de um afinador sem microfone
-• Você que precisa afinar rápido antes da roda — sem complicação
 • Você que toca o cavaco no choro e precisa afinar antes de entrar
 
 Se você participa de rodas de samba, ensaios de pagode, rodas de choro ou chega num boteco com o cavaquinho no fim de semana, o Banjen foi feito pra você.
 
 AFINE DE OUVIDO — COMO OS MESTRES
 
-Na tradição do samba, do pagode e do choro, essa sempre foi uma habilidade que os mestres valorizaram. Não é fraqueza usar uma ferramenta — é sabedoria ter a referência certa na mão.
-
-O Banjen toca o som real de cada corda pra você ouvir e comparar. Com o tempo, seu ouvido vai ficando cada vez melhor, e dar uma afinada rápida antes de tocar vira um ritual, não uma dificuldade. E funciona no barulho da roda, porque não usa microfone.
+O Banjen toca o tom de cada corda pra você ouvir e comparar. Com o tempo, seu ouvido vai ficando cada vez melhor, e dar uma afinada rápida antes de tocar vira um ritual, não uma dificuldade. E funciona no barulho da roda, porque não usa microfone.
 
 O QUE VOCÊ ENCONTRA NO BANJEN
 
 • Sem microfone — funciona no barulho do boteco, do ensaio, em qualquer lugar
 • Afinação DGBD (Ré-Sol-Si-Ré) — a mesma do cavaquinho e do banjo de 4 cordas
-• Sons gravados das cordas reais (não é bipe, é o som do instrumento)
+• Um tom limpo e contínuo em cada corda, até você parar
 • Funciona offline — sem WiFi, sem dados, sem sinal necessário
 • Interface simples, com botões grandes e claros
 • Afinador gratuito, com anúncios — sem cadastro e sem assinatura
@@ -52,13 +49,17 @@ BANJO E CAVAQUINHO — A MESMA AFINAÇÃO
 
 O banjo brasileiro de 4 cordas e o cavaquinho usam a mesma afinação: Ré-Sol-Si-Ré (DGBD). Por isso o mesmo afinador de cavaquinho serve pros dois instrumentos, sem nenhuma configuração extra. Se você é do choro e toca o cavaco numa roda, se está no pagode do fim de semana com o cavaquinho na mão, ou se usa o banjo de 4 cordas no samba — a afinação é a mesma.
 
-O QUE O BANJEN NÃO FAZ
+OUTRAS AFINAÇÕES DE BANJO
 
-Pra não ter surpresa depois:
+Nas configurações:
+
+• Banjo de 4 cordas: Chicago DGBE e plectrum CGBD
+• Banjo de 5 cordas: sol aberto (gDGBD), double C, modal, drop C e open D
+
+BOM SABER
 
 • Ele não escuta pelo microfone e não mostra o quanto você está desafinado
-• Não é afinador cromático e não tem outras afinações
-• Toca só Ré-Sol-Si-Ré (DGBD)
+• Não afine banjo tenor irlandês (GDAE) pela opção irlandesa: ela soa uma oitava acima e pode arrebentar a corda
 
 Se você quer uma agulha na tela, outro app resolve melhor. Se você quer o tom certo no ouvido, é esse aqui.
 
