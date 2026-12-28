@@ -1,0 +1,145 @@
+/* The story machine: layout, cuts, entrances and idle life. Every length of time is a share of --beat.
+   Colours, type and drawings belong to the landing, not here. */
+.story{position:relative;overflow:hidden;--ease:cubic-bezier(.3,.7,.2,1);--spring:cubic-bezier(.3,1.7,.5,1)}
+.story[data-live]{height:100vh;height:100svh;min-height:320px;touch-action:pan-x pinch-zoom}
+.world{position:absolute;inset:0;overflow:hidden}
+.rig,.camera,.jolt{position:absolute;inset:0}
+.rig{transform-origin:50% 100%;z-index:2}
+.camera{transform-origin:0 0;transition:transform calc(var(--beat)*12) cubic-bezier(.2,.5,.4,1)}
+
+/* without script, every step is a panel under the previous one */
+.story:not([data-live]) .step{position:relative;min-height:70svh}
+
+/* light: one .sky per mood. The new one comes over the old one */
+.sky{position:absolute;inset:0;opacity:0;transition:opacity var(--beat)}
+.sky.on{opacity:1}
+[data-cut="iris"] .sky.on{z-index:1;animation:iris calc(var(--beat)*1.1) var(--lead) cubic-bezier(.5,0,.3,1) both}
+[data-cut="iris"] .sky:not(.on){transition-delay:var(--beat)}
+@keyframes iris{from{clip-path:circle(0 at var(--iris-x,50%) var(--iris-y,55%))}to{clip-path:circle(150% at var(--iris-x,50%) var(--iris-y,55%))}}
+
+/* pieces that belong to a step */
+.world [data-in]:not(.sky){visibility:hidden;opacity:0;transition:opacity .25s,translate .25s ease-in,visibility 0s .25s}
+.world [data-in].on:not(.sky){visibility:inherit;opacity:1;transition:none}
+.world [data-in].bye:not(.sky,.keep){translate:0 -22px}
+
+/* cuts: a crouch, a move that goes too far, a settle. --way is -1 going back */
+[data-cut="whip"] .rig{animation:whip calc(var(--beat)*.9) both}
+@keyframes whip{0%{animation-timing-function:ease-in}11%{translate:calc(var(--way)*2.5%) 0;animation-timing-function:cubic-bezier(.5,0,.6,1)}42%{translate:calc(var(--way)*-6%) 0;scale:1.04;animation-timing-function:ease-in-out}66%{translate:calc(var(--way)*1.8%) 0;scale:1.01}84%{translate:calc(var(--way)*-.6%) 0}100%{translate:none;scale:1}}
+[data-cut="punch"] .rig,[data-cut="iris"] .rig{animation:punch calc(var(--beat)*.8) both}
+@keyframes punch{0%{animation-timing-function:ease-out}13%{scale:.975;animation-timing-function:cubic-bezier(.3,0,.4,1)}34%{scale:1.075}58%{scale:.988}78%{scale:1.008}100%{scale:1}}
+[data-cut="slam"] .rig{animation:slam var(--beat) both}
+@keyframes slam{0%{animation-timing-function:ease-out}10%{translate:0 -2%;scale:1.01;animation-timing-function:ease-in}18%{translate:0 2.5%;scale:1.08}30%{translate:-1.2% -1%;scale:1.05}44%{translate:1% .8%}60%{translate:-.5% -.4%;scale:1.015}100%{translate:none;scale:1}}
+[data-cut="wash"] .rig{animation:sink var(--beat) both}
+@keyframes sink{20%{translate:0 -1%}45%{translate:0 3%;scale:1.04}70%{translate:0 -1.2%;scale:1.01}100%{translate:none;scale:1}}
+[data-cut="hush"] .rig{animation:hushed calc(var(--beat)*2) var(--ease) both}
+@keyframes hushed{from{scale:1.09}}
+[data-cut="dusk"] .rig{animation:dusk calc(var(--beat)*2) var(--ease) both}
+@keyframes dusk{from{translate:0 4%;scale:1.03}}
+/* a sheet of water, paper, cloth or paint that falls across the screen */
+.wash{position:absolute;z-index:3;left:0;top:-10%;width:100%;height:120%;visibility:hidden;transform:translateY(-101%)}
+[data-cut="wash"] .wash{animation:wash calc(var(--beat)*.75) var(--lead) cubic-bezier(.45,.1,.6,.9) both}
+@keyframes wash{from{visibility:visible;transform:translateY(-101%)}50%{transform:none}to{visibility:visible;transform:translateY(101%)}}
+
+/* hits: score.json says on which cue and how hard */
+@keyframes jolt{0%,100%{translate:none}18%{translate:-2px 7px}45%{translate:3px -4px}72%{translate:-2px 2px}}
+@keyframes jolt-soft{0%,100%{translate:none}25%{translate:0 4px}60%{translate:0 -2px}}
+@keyframes jolt-hard{0%,100%{translate:none;rotate:0deg}14%{translate:-6px 13px;rotate:-.5deg}36%{translate:7px -8px;rotate:.5deg}60%{translate:-4px 4px;rotate:-.2deg}80%{translate:2px -2px}}
+
+/* entrances: each piece lands on its cue (--d) and moves again in the part that repeats (--again) */
+.pop,.from-left,.from-right,.fall,.grow,.ring,.thud{transform-box:fill-box;transform-origin:50% 100%}
+.on .pop{animation:pop .5s var(--d) var(--spring) both,hop calc(var(--beat)*var(--loop)) var(--again) infinite}
+.on .from-left{animation:from-left .5s var(--d) cubic-bezier(.2,1.4,.4,1) both,hop calc(var(--beat)*var(--loop)) var(--again) infinite}
+.on .from-right{animation:from-right .5s var(--d) cubic-bezier(.2,1.4,.4,1) both,hop calc(var(--beat)*var(--loop)) var(--again) infinite}
+.on .fade{animation:fade calc(var(--beat)*.8) var(--d) both}
+.on .out{animation:out .12s var(--d) both}
+.on .grow{animation:grow calc(var(--beat)*3) var(--d) var(--ease) both}
+@keyframes pop{from{opacity:0;transform:translateY(14px) scale(.6)}}
+@keyframes from-left{from{opacity:0;transform:translateX(-90px)}}
+@keyframes from-right{from{opacity:0;transform:translateX(90px)}}
+@keyframes fade{from{opacity:0}}
+@keyframes out{to{opacity:0}}
+@keyframes grow{from{transform:scaleX(.05)}}
+@keyframes hop{0%{translate:none;scale:1;rotate:0deg}2%{scale:1.05 .92}5%{translate:0 -13px;scale:.98 1.05;rotate:-2deg}8%{translate:none;scale:1.03 .95;rotate:.8deg}10.5%,100%{translate:none;scale:1;rotate:0deg}}
+/* bubbles grow out of the tip of their tail, which is on what speaks. --tip: where it is in the box, for HTML ones */
+.bubble,.bubble>*{transform-box:view-box;transform-origin:var(--tip,0 0)}
+.on .bubble{animation:speak .56s var(--d) both,nod calc(var(--beat)*var(--loop)) var(--again) infinite}
+.bubble>.lilt{animation:lilt calc(var(--beat)*8) calc(var(--beat)*var(--n,0)*-1.3) ease-in-out infinite}
+@keyframes speak{0%{opacity:0;transform:scale(.2,.1) rotate(-14deg);animation-timing-function:ease-out}8%{opacity:1}38%{transform:scale(1.08,1.17) rotate(4deg);animation-timing-function:ease-in-out}58%{transform:scale(1.03,.92) rotate(-2deg)}78%{transform:scale(.985,1.03) rotate(.8deg)}100%{transform:none}}
+@keyframes nod{0%{scale:1}2%{scale:1.05 .9}5%{scale:.97 1.07;rotate:2deg}8%{scale:1.01 .98;rotate:-1deg}10.5%,100%{scale:1;rotate:0deg}}
+@keyframes lilt{0%,100%{rotate:-1.4deg}50%{rotate:1.4deg}}
+/* what a contact leaves behind */
+.ring,.thud{opacity:0;transform-origin:50% 50%}
+.on .ring{animation:ring calc(var(--beat)*2) var(--d) ease-out}
+/* .again: a drip that comes back in the part that repeats, with its sound's echo */
+.on .ring.again{animation:ring calc(var(--beat)*2) var(--d) ease-out,ring-again calc(var(--beat)*var(--loop)) var(--again) ease-out infinite}
+@keyframes ring-again{0%{opacity:.9;transform:scale(.12)}25%,100%{opacity:0;transform:scale(1.3)}}
+@keyframes ring{0%{opacity:.9;transform:scale(.12)}100%{opacity:0;transform:scale(1.3)}}
+.on .thud{animation:thud .4s var(--d) ease-out}
+@keyframes thud{0%{opacity:1;transform:scale(.5)}60%{opacity:1}100%{opacity:0;transform:scale(1.25)}}
+
+/* nothing is ever still. Give each one its own --n (0 to 7), or the crowd breathes as one */
+.breathe,.sway,.bob{transform-box:fill-box;transform-origin:50% 100%}
+.breathe{animation:breathe calc(var(--beat)*4) calc(var(--beat)*var(--n,0)*-1) ease-in-out infinite}
+@keyframes breathe{50%{translate:0 2.5px;scale:1.012 .985}}
+.bob{animation:bob calc(var(--beat)*8) calc(var(--beat)*var(--n,0)*-1.7) ease-in-out infinite}
+@keyframes bob{0%,100%{translate:none;rotate:0deg}30%{translate:3px -7px;rotate:1.2deg}65%{translate:-3px 3px;rotate:-1deg}}
+.sway{animation:sway calc(var(--beat)*8) calc(var(--beat)*var(--n,0)*-1.3) ease-in-out infinite}
+@keyframes sway{0%,100%{rotate:-2deg}50%{rotate:2deg}}
+.blink{transform-box:fill-box;transform-origin:50% 50%;animation:blink calc(var(--beat)*8) calc(var(--beat)*var(--n,0)*-2.3) infinite}
+@keyframes blink{0%,30%,33%,71%,74%,76%,79%,100%{scale:1 1}31.5%,72.5%,77.5%{scale:1 .1}}
+.groove{transform-box:fill-box;transform-origin:50% 100%;animation:groove calc(var(--beat)*2) var(--lead) infinite}
+@keyframes groove{0%,50%,100%{translate:0 3px;scale:1.015 .98;rotate:0deg}25%{translate:0 -4px;scale:.99 1.015;rotate:-1.5deg}75%{translate:0 -4px;scale:.99 1.015;rotate:1.5deg}}
+:where([data-touch]){cursor:pointer;pointer-events:auto;transform-box:fill-box;transform-origin:50% 100%}
+
+/* captions: the title is spoken word by word */
+.story[data-live] .step{position:absolute;inset:0;z-index:4;visibility:hidden;opacity:0;pointer-events:none;transition:opacity .12s,visibility 0s .12s}
+.story[data-live] .step.on{visibility:visible;opacity:1;transition:opacity .2s .06s,visibility 0s}
+.step :is(a,button,input,summary){pointer-events:auto}
+.word{display:inline-block;transform-origin:0 100%}
+.on .word{animation:word .34s calc(var(--lead) + var(--beat)*var(--w)/8) cubic-bezier(.2,1.5,.4,1) both}
+@keyframes word{from{opacity:0;transform:translateY(22px) rotate(5deg)}}
+.on .line{animation:line .4s calc(var(--lead) + var(--beat)*var(--after,1)) var(--ease) both}
+.on .line[data-cue]{animation-delay:var(--d)}
+@keyframes line{from{opacity:0;transform:translateY(12px)}}
+
+/* controls */
+.story{--ink:#101b1e;--paper:#fff}
+.bars{position:absolute;z-index:6;top:0;left:max(11px,env(safe-area-inset-left));right:11px;display:flex;color:var(--paper);transition:color .4s,opacity .4s}
+.story[data-tone="light"] .bars{color:var(--ink)}
+.bars.off{opacity:0;visibility:hidden}
+.bars button{flex:1;appearance:none;border:0;background:none;color:inherit;height:46px;padding:0 2.5px;cursor:pointer}
+.bars i{display:block;height:6px;margin-top:-14px;border-radius:3px;overflow:hidden;background:color-mix(in srgb,currentColor 30%,transparent)}
+.bars i::before{content:"";display:block;height:100%;border-radius:3px;background:currentColor;transform:scaleX(0);transform-origin:0 50%}
+.bars .full i::before{transform:none}
+.dock{position:absolute;z-index:6;bottom:max(14px,env(safe-area-inset-bottom));left:14px;right:14px;display:flex;gap:10px;pointer-events:none}
+.ctl{pointer-events:auto;appearance:none;border:0;padding:0;width:52px;height:52px;border-radius:26px;background:var(--paper);color:var(--ink);display:grid;place-items:center;font:inherit;cursor:pointer;transition:opacity .4s,scale .2s var(--ease)}
+.story[data-tone="light"] .ctl{background:var(--ink);color:var(--paper)}
+.ctl:hover{scale:1.06}.ctl:active{scale:.9}
+.bars button:focus-visible,.ctl:focus-visible{outline:3px solid currentColor;outline-offset:-6px}
+.auto svg{width:100%;height:100%}
+.auto path{transform-origin:50% 50%;opacity:0;scale:.5;transition:opacity .2s,scale .3s cubic-bezier(.3,1.5,.5,1)}
+.auto[data-state=playing] .i-playing,.auto[data-state=paused] .i-paused,.auto[data-state=ended] .i-ended{opacity:1;scale:1}
+.dial{transform:rotate(-90deg);transform-origin:50% 50%;transform-box:view-box;stroke-dasharray:1;stroke-dashoffset:1}
+.sound{position:relative;width:auto;grid-template-columns:52px 0fr;transition:opacity .4s,scale .2s var(--ease),grid-template-columns .35s var(--ease)}
+.sound svg{width:52px;height:52px}
+.sound span{min-width:0;overflow:hidden;white-space:nowrap;line-height:52px;opacity:0;transition:opacity .2s}
+.sound b{padding-right:20px}
+.sound :is(.w1,.w2,.x){opacity:0;transition:opacity .2s}
+.sound[data-state=playing] :is(.w1,.w2),.sound:is([data-state=off],[data-state=blocked]) .x{opacity:1}
+/* the browser keeps the page quiet: the button opens and offers the sound. It waits a little, as sometimes it does not */
+.sound[data-state=blocked]{grid-template-columns:52px 1fr;transition-delay:0s,0s,.6s}
+.sound[data-state=blocked] :is(.x,span){opacity:1;transition-delay:.6s}
+.sound[data-state=blocked]::after{content:"";position:absolute;inset:0;border-radius:inherit;border:3px solid currentColor;opacity:0;animation:call calc(var(--beat)*4) .9s infinite;pointer-events:none}
+@keyframes call{0%{opacity:.6;scale:1}45%,100%{opacity:0;scale:1.12 1.45}}
+.sound[data-state=playing] .w1{animation:wave-on calc(var(--beat)*2) var(--lead) infinite}
+.sound[data-state=playing] .w2{animation:wave-on calc(var(--beat)*2) calc(var(--lead) + var(--beat)*.5) infinite}
+@keyframes wave-on{0%{opacity:1}70%,100%{opacity:.35}}
+.next{margin-left:auto;opacity:.6}
+.next svg{width:24px;height:24px}
+.next.ready{opacity:1}.next.ready svg{animation:nudge calc(var(--beat)*2) ease-in-out infinite}
+@keyframes nudge{0%,100%{transform:translateY(-3px)}50%{transform:translateY(4px)}}
+
+/* less motion: same story, same order, each step already settled */
+@media(prefers-reduced-motion:reduce){
+ .story *,.story *::before,.story *::after{animation-duration:.01s!important;animation-delay:0s!important;animation-iteration-count:1!important;transition-duration:.01s!important;transition-delay:0s!important}
+}

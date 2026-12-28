@@ -1,0 +1,173 @@
+@font-face{font-family:"Young Serif";src:url(fonts/young-serif.woff2) format("woff2");font-display:swap}
+@font-face{font-family:"DM Sans";src:url(fonts/dm-sans.woff2) format("woff2");font-weight:100 1000;font-display:swap}
+*{box-sizing:border-box}
+html{background:#241310}
+body{margin:0;font-family:"DM Sans",system-ui,sans-serif;background:#fdf3e3;color:#3a1c12;-webkit-font-smoothing:antialiased}
+h1,h2,h3,p,ul,dl,dd{margin:0;padding:0}
+
+/* light: one paper per mood */
+.story{--ink:#3a1c12;--paper:#fff8ea;--panel:#bfe0ee;--far:#e9cfa0;--mid:#d9a866;--near:#8a4a2c;--skin:#fffaf0;--rim:#e2a055;--wood:#d08a4e;--wire:#3a1c12;background:#fdf3e3}
+.story[data-step="sour"]{--panel:#f4c169;--far:#dd9a55;--mid:#c1693a;--near:#6e3220;--skin:#fff1cf;--rim:#c86a35}
+.story[data-step="pile"]{--panel:#e2572b;--far:#c8492a;--mid:#9c3420;--near:#5a2016;--skin:#ffd9a0;--rim:#7e2f1c;--wood:#b9683a}
+.story[data-step="hush"]{--panel:#234452;--far:#1d3a46;--mid:#17303b;--near:#10232c;--skin:#c9dcdc;--rim:#3c5f6b;--wood:#5d4a45;--wire:#a9c3c8}
+.story[data-step="match"]{--panel:#4a2519;--far:#3f1f15;--mid:#331810;--near:#22100b;--skin:#e6c79a;--rim:#7a4024;--wood:#a8683c;--wire:#e6c79a}
+.story[data-step="play"]{--panel:#8fcfe9;--far:#f7c65f;--mid:#e98b3a;--near:#a8432a;--skin:#fffdf2;--rim:#f0a13c;--wood:#d8894a}
+.story[data-step="rest"]{--panel:#27405c;--far:#22364e;--mid:#1b2b40;--near:#111d2d;--skin:#fff3d2;--rim:#6b5a52;--wood:#6b4a3c;--wire:#a9b9cc}
+.dawn{background:#fdf3e3}.noon{background:#fbe2ac}.heat{background:#f28a45}.dim{background:#142b35}.close{background:#2b1510}.bright{background:#fff0c9}.night{background:#16233a}
+.sky{--iris-x:69%;--iris-y:52%}
+.grain{position:absolute;inset:0;z-index:3;pointer-events:none;background:url(grain.png) 0 0/220px;opacity:.55}
+
+/* only the middle 620 units of 1600 are seen on a phone: 750 to 1370 */
+.scene{position:absolute;bottom:0;overflow:visible;--h:min(100svh,64vw);height:var(--h);width:calc(var(--h)*1.6);left:70%;translate:-66.25%;user-select:none;-webkit-user-select:none}
+.panel,.far,.mid,.near,.rim,.skin,.wood,.wire{transition:fill var(--beat),stroke var(--beat)}
+.panel{fill:var(--panel)}.far{fill:var(--far)}.mid{fill:var(--mid)}.near{fill:var(--near)}
+.far-edge,.mid-edge,.near-edge{fill:#fff8ea;opacity:.32}
+[data-step="hush"] :is(.far-edge,.mid-edge,.near-edge),[data-step="match"] :is(.far-edge,.mid-edge,.near-edge),[data-step="rest"] :is(.far-edge,.mid-edge,.near-edge){opacity:.13}
+.rim{fill:var(--rim)}.skin{fill:var(--skin)}.wood{fill:var(--wood)}.wire{stroke:var(--wire)}
+.blur{fill:var(--wire)}
+.hill{animation:lean calc(var(--beat)*16) calc(var(--beat)*var(--n)*-1.7) ease-in-out infinite}
+@keyframes lean{0%,100%{translate:-7px 0}50%{translate:7px 3px}}
+.panel{transform-box:fill-box;transform-origin:50% 50%;animation:panel calc(var(--beat)*16) ease-in-out infinite}
+@keyframes panel{0%,100%{rotate:-.7deg}50%{rotate:.9deg}}
+
+.drum{transform:translate(1060px,560px) scale(.94);transition:transform calc(var(--beat)*2) cubic-bezier(.4,0,.2,1)}
+[data-step="sour"] .drum{transform:translate(1080px,470px)}
+[data-step="pile"] .drum{transform:translate(1060px,430px) scale(1.06)}
+[data-step="hush"] .drum{transform:translate(1030px,660px) scale(.8)}
+[data-step="match"] .drum{transform:translate(1000px,560px) scale(.98)}
+[data-step="play"] .drum{transform:translate(1030px,470px) scale(.98)}
+[data-step="rest"] .drum{transform:translate(1210px,300px) scale(.46)}
+[data-step="hush"] .drum .skin,[data-step="hush"] .drum .rim{opacity:.5}
+.turning{animation:turning calc(var(--beat)*32) linear infinite;transform-box:view-box;transform-origin:0 0}
+@keyframes turning{to{rotate:360deg}}
+.burst-rays{transform-box:view-box;transform-origin:0 0}
+.on .burst-rays{animation:rays calc(var(--beat)*1.2) var(--d) both}
+@keyframes rays{0%{scale:.5;opacity:0;animation-timing-function:ease-out}1%{opacity:1}28%{scale:1.16}60%{scale:.97}100%{scale:1;opacity:1}}
+
+/* the cat */
+.pose.keep,.cut-in[data-in],.cut-out{transition:none!important}
+.on.cut-in{animation:cut-in .01s var(--d) both}
+.on.cut-out{animation:out .01s var(--d) both}
+.struck{transform-box:view-box;transform-origin:0 0}
+.pose.on .struck{animation:struck calc(var(--beat)*.7) both}
+@keyframes struck{0%{scale:1.1 .84}35%{scale:.95 1.07}68%{scale:1.02 .98}100%{scale:1}}
+.pose :is(.breathe,.groove){transform-box:view-box;transform-origin:0 0}
+.tail,[class^="nod-"]{transform-box:view-box}
+.tail{animation:tail calc(var(--beat)*4) ease-in-out infinite}
+@keyframes tail{0%,100%{rotate:-5deg}40%{rotate:7deg}62%{rotate:3deg}80%{rotate:6deg}}
+[class^="nod-"]{animation:nodding calc(var(--beat)*8) ease-in-out infinite}
+@keyframes nodding{0%,100%{rotate:-1.6deg}25%{rotate:1.4deg}50%{rotate:-.6deg}75%{rotate:2deg}}
+.nod-dance,.nod-laugh{animation:bopping calc(var(--beat)*2) var(--lead) ease-in-out infinite}
+@keyframes bopping{0%,50%,100%{rotate:3deg}25%{rotate:-3deg}75%{rotate:-4deg;translate:0 -2px}}
+.groove.stops,.stops .nod-dance{animation-iteration-count:1.5}
+/* on one leg, on a string that just gave way */
+.teeter{transform-box:view-box;transform-origin:0 0}
+.on .teeter{animation:teeter calc(var(--beat)*2) var(--d) ease-in-out both,sways calc(var(--beat)*4) calc(var(--d) + var(--beat)*2) ease-in-out infinite}
+@keyframes teeter{0%{rotate:0deg}18%{rotate:-15deg}42%{rotate:12deg}66%{rotate:-9deg}84%{rotate:5deg}100%{rotate:-4deg}}
+@keyframes sways{0%,100%{rotate:-4deg}50%{rotate:5deg;translate:0 3px}}
+/* what the sitting cat's head says, by step */
+.tilt{transform-box:view-box;transition:rotate calc(var(--beat)*.8) cubic-bezier(.3,1.5,.5,1)}
+[data-step="hush"] .tilt{rotate:8deg;transition-delay:calc(var(--lead) + var(--beat)*3.4)}
+[data-step="match"] .tilt{rotate:-7deg}
+[data-step="rest"] .tilt{rotate:11deg;transition:rotate calc(var(--beat)*2) calc(var(--lead) + var(--beat)*3.5) ease-in-out}
+/* it is a cat, and there is a phone on the edge */
+.nudge{opacity:0}
+.on .nudge{animation:nudge-off calc(var(--beat)*1.5) var(--d) both}
+@keyframes nudge-off{0%{opacity:0;translate:-70px 0}1%{opacity:1;translate:-70px 0;animation-timing-function:cubic-bezier(.3,.2,.5,1)}20%{translate:-22px -4px;animation-timing-function:ease-in}38%{translate:8px 0;animation-timing-function:ease-out}60%{translate:-6px 0;animation-timing-function:ease-in}99%{opacity:1;translate:-70px 0}100%{opacity:0;translate:-70px 0}}
+.tip-hat{transform-box:fill-box;transform-origin:30% 100%}
+/* The sitting cat outlives `pile`: left early, its hat would still fly in the silence. */
+:is([data-step="sour"],[data-step="pile"]) .on .tip-hat{animation:tip-hat calc(var(--beat)*1.1) var(--d) both}
+@keyframes tip-hat{0%{translate:none;animation-timing-function:cubic-bezier(.2,.7,.5,1)}30%{translate:4px -46px;rotate:-19deg;animation-timing-function:cubic-bezier(.5,0,.9,.6)}62%{translate:0 0;rotate:5deg;scale:1.05 .86}78%{translate:0 -6px;rotate:-2deg;scale:1}100%{translate:none;rotate:0deg}}
+.on .cut-in{animation:cut-in .01s var(--d) both}
+@keyframes cut-in{from{opacity:0}}
+.phone-in.on{transition:none}
+.glass{fill:#fff8ea}
+/* Inside the phone, which is on stage since `pile`: only its own step may start it. */
+.goes-dark.on{animation:cut-in .01s var(--d) both}
+.flicker{animation:flicker calc(var(--beat)*2) steps(3) infinite}
+@keyframes flicker{50%{translate:0 6px;opacity:.5}}
+.swoop{transform-box:view-box;transform-origin:0 0}
+[data-step="cover"] .on .swoop{animation:swoop calc(var(--beat)*2) var(--d) both}
+@keyframes swoop{0%{translate:150px -1100px;rotate:-26deg;animation-timing-function:cubic-bezier(.3,.2,.6,1)}38%{translate:26px -70px;rotate:10deg;animation-timing-function:ease-in}50%{translate:none;scale:1.12 .82;rotate:0deg}64%{translate:0 -9px;scale:.97 1.05}78%,100%{translate:none;scale:1}}
+.peck{transform-box:view-box;transform-origin:0 0;animation:peck calc(var(--beat)*8) -1s infinite}
+@keyframes peck{0%,30%,40%,62%,70%,78%,100%{rotate:0deg;scale:1}34%{rotate:9deg;scale:1.03 .96}66%,74%{rotate:-7deg}}
+
+/* paper */
+.lurch{transform-box:view-box;transform-origin:0 0}
+.on .lurch{animation:lurch calc(var(--beat)*1.4) var(--d) both}
+@keyframes lurch{0%{rotate:0deg;animation-timing-function:ease-in}22%{rotate:calc(var(--by)*2.4);animation-timing-function:ease-out}48%{rotate:calc(var(--by)*.5)}74%{rotate:calc(var(--by)*1.4)}100%{rotate:var(--by)}}
+.bubble text{fill:#3a1c12;font:800 26px "DM Sans",system-ui,sans-serif;text-anchor:middle}
+.drift{transform-box:fill-box;transform-origin:50% 50%}
+.on .drift{animation:drift calc(var(--beat)*(3 + var(--n)*.3)) calc(var(--beat)*var(--n)*.12) cubic-bezier(.4,0,.8,.8) both}
+@keyframes drift{0%{translate:none;rotate:0deg}25%{translate:calc(var(--side)*70px) 170px;rotate:calc(var(--side)*24deg)}50%{translate:calc(var(--side)*-50px) 380px;rotate:calc(var(--side)*-20deg)}75%{translate:calc(var(--side)*60px) 640px;rotate:calc(var(--side)*30deg)}100%{translate:calc(var(--side)*-30px) 980px;rotate:calc(var(--side)*-40deg)}}
+.on .burst{animation:fly calc(var(--beat)*2) var(--d) cubic-bezier(.1,.8,.3,1) both}
+@keyframes fly{from{opacity:0;transform:scale(.2)}12%{opacity:1}to{transform:translate(var(--dx),var(--dy))}}
+.letter{fill:#fff8ea;font:400 30px "Young Serif",Georgia,serif;text-anchor:middle}
+[data-touch="1"] .letter,[data-touch="2"] .letter{fill:#3a1c12}
+.mark{font:800 15px "DM Sans",sans-serif;letter-spacing:.28em;text-anchor:middle}
+.string-name{font:700 14px "DM Sans",sans-serif;text-anchor:middle}
+
+/* your paw */
+.tapping{transform-box:view-box;transform-origin:0 0}
+.on .tapping{animation:tapping calc(var(--beat)*2) var(--d) both}
+@keyframes tapping{0%{translate:760px 470px;animation-timing-function:cubic-bezier(.3,.2,.3,1)}36%{translate:46px 34px;animation-timing-function:ease-in}50%{translate:none;scale:.97;animation-timing-function:ease-out}66%{translate:34px 26px;scale:1}100%{translate:760px 470px}}
+
+.feather{transform-box:fill-box;transform-origin:50% 50%}
+.on .feather{animation:feather calc(var(--beat)*7) var(--d) ease-out both}
+@keyframes feather{0%{opacity:0;scale:.3}3%{opacity:1;scale:1.1}22%{translate:-18px -46px;rotate:-40deg}45%{translate:16px -8px;rotate:30deg}70%{translate:-14px 40px;rotate:-26deg;opacity:1}100%{translate:8px 96px;rotate:14deg;opacity:0}}
+.twinkle{animation:twinkle calc(var(--beat)*8) calc(var(--beat)*var(--n)*-1) infinite}
+@keyframes twinkle{50%{opacity:.2}}
+.wander{animation:wander calc(var(--beat)*16) calc(var(--beat)*var(--n)*-2.1) ease-in-out infinite}
+@keyframes wander{0%,100%{translate:0 0;opacity:.2}20%{opacity:1}35%{translate:34px -30px;opacity:.3}60%{translate:-20px -52px;opacity:1}80%{translate:-36px -14px;opacity:.15}}
+.purr{opacity:0}
+.on .purr{animation:purr calc(var(--beat)*2) var(--d) ease-out 1 both,purr calc(var(--beat)*var(--loop)) var(--again) ease-out infinite}
+@keyframes purr{0%{opacity:0;translate:-12px 0}15%{opacity:.9}45%,100%{opacity:0;translate:14px 0}}
+.strings [data-string]{cursor:pointer}
+
+/* words */
+.caption{position:absolute;left:max(24px,5vw);top:0;bottom:27vh;width:min(38vw,560px);display:grid;align-content:center;justify-items:start;gap:20px;color:var(--ink)}
+.step[data-tone="dark"] .caption{color:var(--paper)}
+.caption :is(h1,h2){font-family:"Young Serif",Georgia,serif;font-weight:400;font-size:clamp(40px,5.5vw,84px);line-height:1.02;letter-spacing:-.015em;text-wrap:balance}
+.caption p{font-size:clamp(18px,1.65vw,24px);font-weight:500;line-height:1.38;max-width:24em;text-wrap:pretty}
+.caption .small{font-size:16px;opacity:.85}
+.cta{display:inline-flex;align-items:center;min-height:60px;padding:4px 28px 6px;background:#c93f07;color:#fff;font-weight:700;font-size:19px;text-decoration:none;clip-path:polygon(1% 6%,99% 0,100% 92%,0 100%);transition:scale .25s var(--spring,ease),rotate .25s}
+.cta:hover{scale:1.04;rotate:-1deg}.cta:active{scale:.95}
+.cta:focus-visible{outline:4px solid currentColor;outline-offset:-8px}
+.get{display:none}
+.dock .get{pointer-events:auto;margin-left:auto;align-items:center;height:52px;padding:0 20px;border:3px solid #fff8ea;border-radius:3px;background:#c93f07;color:#fff;font-weight:700;font-size:17px;white-space:nowrap;text-decoration:none;transition:scale .25s var(--spring)}
+.story:not([data-step="cover"],[data-step="rest"]) .dock .get{display:flex}
+.story:not([data-step="cover"],[data-step="rest"]) .get + .next{margin-left:0}
+.get:hover{scale:1.04}.get:active{scale:.95}
+.get:focus-visible{outline:3px solid currentColor;outline-offset:-9px}
+.brand{position:absolute;z-index:6;top:26px;left:max(24px,5vw);font:800 17px "DM Sans",sans-serif;letter-spacing:.3em;color:var(--ink);text-decoration:none;transition:color .4s}
+.story[data-tone="dark"] .brand{color:var(--paper)}
+.story:not([data-step="cover"]) .brand{visibility:hidden}
+
+@media(max-aspect-ratio:1/1){
+ .scene{--h:73svh;left:50%;bottom:4.5svh}
+ .panel{translate:0 168px}
+ .rays{scale:.86}
+ .story:not([data-step="cover"]) .sound[data-state=blocked]{grid-template-columns:52px 0fr}
+ .story:not([data-step="cover"]) .sound[data-state=blocked] span{opacity:0}
+ .sky{--iris-x:50%}
+ .caption{right:24px;width:auto;top:60px;bottom:auto;align-content:start;gap:12px}
+ .caption :is(h1,h2){font-size:clamp(34px,10.4vw,60px)}
+ .brand{top:22px;left:24px;font-size:14px}
+}
+@media(max-aspect-ratio:1/1) and (max-height:739px){.caption .small{display:none}}
+@media(max-height:560px) and (min-aspect-ratio:1/1){.caption :is(h1,h2){font-size:36px}.caption{gap:10px}.caption .small{display:none}}
+
+/* after the story */
+.after{background:#fdf3e3;padding:clamp(64px,11vh,120px) max(24px,5vw);display:grid;gap:clamp(56px,9vh,96px)}
+.after h2{font:400 clamp(32px,4vw,56px)/1.05 "Young Serif",Georgia,serif;letter-spacing:-.01em;text-wrap:balance}
+.after p,.after dd{font-size:19px;line-height:1.5;max-width:34em}
+.tunings{display:grid;gap:28px}
+.tunings ul{list-style:none;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,250px),1fr));gap:26px 40px}
+.tunings li{display:grid;gap:8px;font-size:18px;font-weight:600}
+.notes{display:flex;gap:18px;font:400 34px/1 "Young Serif",Georgia,serif}
+.notes span{padding-bottom:9px;border-bottom:6px solid var(--c)}
+.answers dl{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:34px 56px;margin-top:32px}
+.answers dt{font-weight:800;font-size:20px;margin-bottom:6px}
+.end{display:grid;gap:22px;justify-items:start}
+.foot{display:flex;flex-wrap:wrap;gap:12px 28px;font-size:16px}
+.foot a{color:inherit;min-height:44px;display:flex;align-items:center}
