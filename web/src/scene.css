@@ -19,7 +19,7 @@ h1,h2,h3,p,ul,dl,dd{margin:0;padding:0}
 
 /* only the middle 620 units of 1600 are seen on a phone: 750 to 1370 */
 .scene{position:absolute;bottom:0;overflow:visible;--h:min(100svh,64vw);height:var(--h);width:calc(var(--h)*1.6);left:70%;translate:-66.25%;user-select:none;-webkit-user-select:none}
-.panel,.far,.mid,.near,.rim,.skin,.wood,.wire{transition:fill var(--beat),stroke var(--beat)}
+.panel,.far,.mid,.near,.rim,.skin,.wood,.wire{transition:fill var(--turn),stroke var(--turn)}
 .panel{fill:var(--panel)}.far{fill:var(--far)}.mid{fill:var(--mid)}.near{fill:var(--near)}
 .far-edge,.mid-edge,.near-edge{fill:#fff8ea;opacity:.32}
 [data-step="hush"] :is(.far-edge,.mid-edge,.near-edge),[data-step="match"] :is(.far-edge,.mid-edge,.near-edge),[data-step="rest"] :is(.far-edge,.mid-edge,.near-edge){opacity:.13}
@@ -30,7 +30,7 @@ h1,h2,h3,p,ul,dl,dd{margin:0;padding:0}
 .panel{transform-box:fill-box;transform-origin:50% 50%;animation:panel calc(var(--beat)*16) ease-in-out infinite}
 @keyframes panel{0%,100%{rotate:-.7deg}50%{rotate:.9deg}}
 
-.drum{transform:translate(1060px,560px) scale(.94);transition:transform calc(var(--beat)*2) cubic-bezier(.4,0,.2,1)}
+.drum{transform:translate(1060px,560px) scale(.94);transition:transform calc(var(--turn)*1.3) cubic-bezier(.3,.1,.2,1)}
 [data-step="sour"] .drum{transform:translate(1080px,470px)}
 [data-step="pile"] .drum{transform:translate(1060px,430px) scale(1.06)}
 [data-step="hush"] .drum{transform:translate(1030px,660px) scale(.8)}

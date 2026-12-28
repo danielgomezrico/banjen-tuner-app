@@ -92,11 +92,11 @@ export function createPlayer(onChange: () => void) {
     old.volume.gain.setTargetAtTime(0, now, fade / 4);
   }
 
-  /** `startedAt` is on the `performance.now()` clock. `seamless` lets the previous track's last notes ring. */
-  async function play(track: Track, startedAt: number, seamless: boolean) {
+  /** `startedAt` is on the `performance.now()` clock. `fade`: seconds the previous track takes to go, or null to let its last notes ring. */
+  async function play(track: Track, startedAt: number, fade: number | null) {
     const own = ++request;
     clearTimeout(sleep);
-    release(voice, seamless ? null : CUT_FADE);
+    release(voice, fade === null ? null : Math.max(CUT_FADE, fade));
     voice = undefined;
     onChange();
     const buffer = await load(track.url).catch(() => undefined);

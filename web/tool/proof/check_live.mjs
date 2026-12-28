@@ -1,5 +1,5 @@
 // Uses the running page as a visitor would and says what does not work: node tool/proof/check_live.mjs [URL]
-// Four browsers at once: one moves around, one goes back, one listens, one is a phone that asks for less motion.
+// Five browsers at once: one moves around, one goes back, one only watches, one listens, one is a phone that asks for less motion.
 import { execFile } from 'node:child_process';
 import { readFile } from 'node:fs/promises';
 import { promisify } from 'node:util';
@@ -118,6 +118,25 @@ async function back() {
   }
 }
 
+/** Watches the story play itself from the second step to the last. */
+const TOUR = `async () => { const story = document.querySelector('.story'); document.querySelector('.bars button').click(); const seen = [[story.dataset.step, performance.now()]]; const since = performance.now();
+  while (performance.now() - since < 50000 && seen.length < ${order.length - 1}) { if (story.dataset.step !== seen.at(-1)[0]) seen.push([story.dataset.step, performance.now()]); await new Promise(requestAnimationFrame); } return seen; }`;
+
+async function tour() {
+  const page = await open(`live-${process.pid}-e`);
+  try {
+    await page.call('open', url);
+    const seen = (await page.ask(TOUR)) ?? [];
+    expect('plays itself to the end', seen.map(([name]) => name).join() === order.slice(1).join(), seen);
+    const stays = seen.slice(1).map(([, at], i) => ({ name: seen[i][0], took: Math.round(at - seen[i][1]) }));
+    const late = stays.filter(({ name, took }) => Math.abs(took - lasts[name]) > 100);
+    expect(`every step leaves on its own beat (${stays.map(({ name, took }) => `${name} ${(took / 1000).toFixed(1)} s`).join(', ')})`, stays.length > 0 && !late.length, late);
+    expect('no two neighbours last the same', stays.every(({ took }, i) => !i || Math.abs(took - stays[i - 1].took) > 300), stays);
+  } finally {
+    await page.stop();
+  }
+}
+
 async function sounds() {
   const page = await open(`live-${process.pid}-b`);
   try {
@@ -167,6 +186,6 @@ async function calm() {
   }
 }
 
-await Promise.all([moves(), back(), sounds(), calm()].map((part) => part.catch((error) => expect('runs to the end', false, String(error).slice(0, 500)))));
+await Promise.all([moves(), back(), tour(), sounds(), calm()].map((part) => part.catch((error) => expect('runs to the end', false, String(error).slice(0, 500)))));
 console.log(results.join('\n'));
 process.exit(results.some((line) => line.startsWith('FAIL')) ? 1 : 0);

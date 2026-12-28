@@ -61,6 +61,7 @@ export function createStage(story: HTMLElement, score: Score, cast: Cast, isCalm
       film(step);
       // Makes the browser take the styles set so far, so the ones that follow animate on their own.
       void world.offsetWidth;
+      story.style.setProperty('--turn', `${(score.stepOf(step).turn * score.beat).toFixed(3)}s`);
       story.dataset.step = step;
       story.style.setProperty('--way', from && order(from) > order(step) ? '-1' : '1');
       if (from) story.dataset.cut = score.stepOf(step).cut;

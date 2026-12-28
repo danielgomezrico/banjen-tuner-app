@@ -1,6 +1,7 @@
 /* The story machine: layout, cuts, entrances and idle life. Every length of time is a share of --beat.
    Colours, type and drawings belong to the landing, not here. */
-.story{position:relative;overflow:hidden;--ease:cubic-bezier(.3,.7,.2,1);--spring:cubic-bezier(.3,1.7,.5,1)}
+/* --turn: how long the change into a step takes, `turn` in score.json. Everything that changes with the step ends with it */
+.story{--turn:calc(var(--beat)*.5);position:relative;overflow:hidden;--ease:cubic-bezier(.3,.7,.2,1);--spring:cubic-bezier(.3,1.7,.5,1)}
 .story[data-live]{height:100vh;height:100svh;min-height:320px;touch-action:pan-x pinch-zoom}
 .world{position:absolute;inset:0;overflow:hidden}
 .rig,.camera,.jolt{position:absolute;inset:0}
@@ -11,29 +12,29 @@
 .story:not([data-live]) .step{position:relative;min-height:70svh}
 
 /* light: one .sky per mood. The new one comes over the old one */
-.sky{position:absolute;inset:0;opacity:0;transition:opacity var(--beat)}
+.sky{position:absolute;inset:0;opacity:0;transition:opacity var(--turn)}
 .sky.on{opacity:1}
-[data-cut="iris"] .sky.on{z-index:1;animation:iris calc(var(--beat)*1.1) var(--lead) cubic-bezier(.5,0,.3,1) both}
-[data-cut="iris"] .sky:not(.on){transition-delay:var(--beat)}
+[data-cut="iris"] .sky.on{z-index:1;animation:iris calc(var(--turn)*1.2) cubic-bezier(.5,0,.3,1) both}
+[data-cut="iris"] .sky:not(.on){transition-delay:var(--turn)}
 @keyframes iris{from{clip-path:circle(0 at var(--iris-x,50%) var(--iris-y,55%))}to{clip-path:circle(150% at var(--iris-x,50%) var(--iris-y,55%))}}
 
 /* pieces that belong to a step */
-.world [data-in]:not(.sky){visibility:hidden;opacity:0;transition:opacity .25s,translate .25s ease-in,visibility 0s .25s}
+.world [data-in]:not(.sky){visibility:hidden;opacity:0;transition:opacity .16s,translate .16s ease-in,visibility 0s .16s}
 .world [data-in].on:not(.sky){visibility:inherit;opacity:1;transition:none}
 .world [data-in].bye:not(.sky,.keep){translate:0 -22px}
 
 /* cuts: a crouch, a move that goes too far, a settle. --way is -1 going back */
-[data-cut="whip"] .rig{animation:whip calc(var(--beat)*.9) both}
+[data-cut="whip"] .rig{animation:whip calc(var(--turn)*1.2) both}
 @keyframes whip{0%{animation-timing-function:ease-in}11%{translate:calc(var(--way)*2.5%) 0;animation-timing-function:cubic-bezier(.5,0,.6,1)}42%{translate:calc(var(--way)*-6%) 0;scale:1.04;animation-timing-function:ease-in-out}66%{translate:calc(var(--way)*1.8%) 0;scale:1.01}84%{translate:calc(var(--way)*-.6%) 0}100%{translate:none;scale:1}}
-[data-cut="punch"] .rig,[data-cut="iris"] .rig{animation:punch calc(var(--beat)*.8) both}
+[data-cut="punch"] .rig,[data-cut="iris"] .rig{animation:punch calc(var(--turn)*1.2) both}
 @keyframes punch{0%{animation-timing-function:ease-out}13%{scale:.975;animation-timing-function:cubic-bezier(.3,0,.4,1)}34%{scale:1.075}58%{scale:.988}78%{scale:1.008}100%{scale:1}}
-[data-cut="slam"] .rig{animation:slam var(--beat) both}
+[data-cut="slam"] .rig{animation:slam calc(var(--turn)*1.4) both}
 @keyframes slam{0%{animation-timing-function:ease-out}10%{translate:0 -2%;scale:1.01;animation-timing-function:ease-in}18%{translate:0 2.5%;scale:1.08}30%{translate:-1.2% -1%;scale:1.05}44%{translate:1% .8%}60%{translate:-.5% -.4%;scale:1.015}100%{translate:none;scale:1}}
-[data-cut="wash"] .rig{animation:sink var(--beat) both}
+[data-cut="wash"] .rig{animation:sink calc(var(--turn)*1.4) both}
 @keyframes sink{20%{translate:0 -1%}45%{translate:0 3%;scale:1.04}70%{translate:0 -1.2%;scale:1.01}100%{translate:none;scale:1}}
-[data-cut="hush"] .rig{animation:hushed calc(var(--beat)*2) var(--ease) both}
+[data-cut="hush"] .rig{animation:hushed calc(var(--turn)*1.2) var(--ease) both}
 @keyframes hushed{from{scale:1.09}}
-[data-cut="dusk"] .rig{animation:dusk calc(var(--beat)*2) var(--ease) both}
+[data-cut="dusk"] .rig{animation:dusk calc(var(--turn)*1.2) var(--ease) both}
 @keyframes dusk{from{translate:0 4%;scale:1.03}}
 /* a sheet of water, paper, cloth or paint that falls across the screen */
 .wash{position:absolute;z-index:3;left:0;top:-10%;width:100%;height:120%;visibility:hidden;transform:translateY(-101%)}
@@ -96,9 +97,9 @@
 .story[data-live] .step.on{visibility:visible;opacity:1;transition:opacity .2s .06s,visibility 0s}
 .step :is(a,button,input,summary){pointer-events:auto}
 .word{display:inline-block;transform-origin:0 100%}
-.on .word{animation:word .34s calc(var(--lead) + var(--beat)*var(--w)/8) cubic-bezier(.2,1.5,.4,1) both}
+.on .word{animation:word .28s calc(var(--beat)*var(--w)/16) cubic-bezier(.2,1.5,.4,1) both}
 @keyframes word{from{opacity:0;transform:translateY(22px) rotate(5deg)}}
-.on .line{animation:line .4s calc(var(--lead) + var(--beat)*var(--after,1)) var(--ease) both}
+.on .line{animation:line .28s calc(var(--beat)*var(--after,.4)) var(--ease) both}
 .on .line[data-cue]{animation-delay:var(--d)}
 @keyframes line{from{opacity:0;transform:translateY(12px)}}
 

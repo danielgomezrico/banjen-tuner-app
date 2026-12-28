@@ -154,7 +154,7 @@ export function playStory(story: HTMLElement, options: StoryOptions) {
     readyTimer = window.setTimeout(() => next.classList.add('ready'), at ? score.loopStart * 1000 : 1800);
     stage.startTogether(startedAt);
     autoplay.enter({ bar: bars[at - 1], isLast: at === last, startedAt, ...paceOf(at) });
-    soundtrack.enter(at, startedAt, seamless);
+    soundtrack.enter(at, startedAt, seamless ? null : score.steps[at].turn * score.beat);
   }
 
   next.addEventListener('click', () => {
