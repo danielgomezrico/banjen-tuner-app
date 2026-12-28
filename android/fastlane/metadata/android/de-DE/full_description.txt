@@ -1,0 +1,61 @@
+Banjen ist ein Banjo Stimmgerät mit echten Referenztönen für das Banjo mit 4 Saiten. Tippe eine Saite auf dem Bildschirm an, höre den aufgenommenen Klang genau dieser Saite und drehe den Wirbel, bis dein Banjo gleich klingt. Ohne Mikrofon. Ohne Internet. Ohne Anmeldung.
+
+SO FUNKTIONIERT ES
+
+Banjen spielt aufgenommene Töne der vier Saiten in der Stimmung D-G-H-D (DGBD). Du hörst, du vergleichst, du stellst nach. Mehr ist die App nicht: vier große Tasten, vier Saiten, nichts einzustellen und nichts abzulesen.
+
+Fast alle Stimmgeräte hören dein Instrument über das Handymikrofon ab und zeigen dir eine Nadel. Banjen macht es umgekehrt: Es gibt dir den Ton, und dein Gehör entscheidet, wann beide Klänge zusammenpassen. Deshalb ist es egal, wie laut der Raum ist, ob das Handy Empfang hat oder ob nebenan noch jemand spielt.
+
+SAITE FÜR SAITE
+
+• Saite 1, die dünnste — D
+• Saite 2 — H
+• Saite 3 — G
+• Saite 4, die dickste — D
+
+Die Saiten werden von der dünnsten zur dicksten gezählt, wie üblich. Tippe die Taste der Saite an, die du gerade stimmst, und bringe sie auf diesen Ton.
+
+Geh langsam nach oben. Fang etwas zu tief an und spanne Stück für Stück, bis die beiden Klänge zu einem verschmelzen. Über den Ton hinauszuschießen und ruckartig zurückzudrehen ist die häufigste Art, eine Saite zu reißen. Kein Stimmgerät kann das verhindern, langsames Vorgehen schon.
+
+WANN EIN REFERENZTON BESSER IST ALS EINE NADEL
+
+In der Probe, wenn der ganze Raum spielt, nimmt ein Mikrofon-Stimmgerät alles auf außer der Saite, um die es dir geht. Banjen hört nicht zu, der Lärm spielt also keine Rolle.
+
+Im Bus, im Park, im Keller ohne Empfang: Banjen hat die Klänge schon auf dem Handy. Nichts wird nachgeladen, nichts verlangt eine Anmeldung.
+
+Beim Lernen. Wer neu am Banjo ist, braucht das Angleichen zweier Klänge nach Gehör ein Musikerleben lang, und mit einem sauberen Referenzton lernt es sich leichter als mit einer zappelnden Nadel.
+
+Schnell vor dem Spielen prüfen. Vier Tipper, vier Saiten, fertig.
+
+WAS DU BEKOMMST
+
+• Aufgenommene Töne echter Saiten, keine elektronischen Pieptöne
+• Stimmung D-G-H-D (DGBD), dieselbe wie beim Cavaquinho
+• Kein Mikrofon nötig, Hintergrundgeräusche sind damit egal
+• Funktioniert offline: ohne WLAN, ohne Daten, ohne Empfang
+• Große, klare Tasten und keine Menüs zum Durchsuchen
+• Kostenlos, mit Werbung. Kein Abo und kein Konto
+• Leicht genug auch für ältere Handys
+
+NACH GEHÖR STIMMEN
+
+Zwei Töne nach Gehör anzugleichen ist die Art, wie lange vor Clip-Stimmgeräten gestimmt wurde, und es wird mit jedem Mal besser. Banjen gibt dir einen stabilen Bezugston und überlässt den Rest deinem Ohr.
+
+Anfängern fällt das oft leichter als das Ablesen einer Nadel, weil es nichts zu deuten gibt. Ist eine Saite nah dran, aber noch nicht richtig, hörst du ein langsames Schweben zwischen beiden Klängen. Beim Spannen wird dieses Schweben langsamer. Wenn es verschwindet, stimmt der Ton. Das ist die ganze Methode, und nach ein paar Malen läuft es von allein.
+
+AUCH FÜR DAS CAVAQUINHO
+
+Das brasilianische Banjo mit 4 Saiten und das Cavaquinho haben dieselbe Stimmung: D-G-H-D. Wer Cavaquinho oder Cavaco spielt, in Samba, Pagode oder Choro, kann dieselben vier Tasten ohne Umstellung benutzen.
+
+WAS BANJEN NICHT MACHT
+
+Banjen ist ein Werkzeug zum Stimmen nach Gehör, deshalb hier klar die Grenzen:
+
+• Es hört nicht über das Mikrofon mit und sagt dir nicht, wie weit du daneben liegst
+• Es ist kein chromatisches Stimmgerät und hat keine alternativen Stimmungen
+• Es spielt nur D-G-H-D (DGBD). Bei einem Banjo mit 5 Saiten in Open G sind das die Saiten 1 bis 4, die fünfte Bordunsaite fehlt
+• Das Standard-Tenorbanjo (C-G-D-A) und das irische Tenorbanjo (G-D-A-E) sind andere Stimmungen und nicht abgedeckt
+
+Wenn du eine Nadel auf dem Bildschirm willst, passt eine andere App besser. Wenn du einen sauberen Referenzton und dein eigenes Gehör willst, dann diese.
+
+Öffnen, Saite antippen, stimmen.

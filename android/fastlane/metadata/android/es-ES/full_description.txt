@@ -1,0 +1,61 @@
+Banjen es un afinador de tonos de referencia para el banjo de 4 cuerdas. Pulsa una cuerda en la pantalla, escucha el sonido real de esa cuerda y gira la clavija hasta que tu banjo suene igual. Sin micrófono. Sin internet. Sin registro.
+
+CÓMO FUNCIONA
+
+Banjen reproduce sonidos grabados de las cuatro cuerdas en la afinación Re-Sol-Si-Re (DGBD). Tú escuchas, comparas y ajustas. Eso es toda la aplicación: cuatro botones grandes, cuatro cuerdas, nada que configurar y nada que leer.
+
+Casi todos los afinadores escuchan tu instrumento por el micrófono del móvil y te enseñan una aguja. Banjen funciona al revés: te da la nota y tú decides cuándo los dos sonidos coinciden. Por eso no le afecta el ruido de la sala, ni que el móvil se quede sin cobertura, ni que haya más gente tocando a la vez.
+
+CUERDA POR CUERDA
+
+• Cuerda 1, la más fina — Re
+• Cuerda 2 — Si
+• Cuerda 3 — Sol
+• Cuerda 4, la más gruesa — Re
+
+Las cuerdas se cuentan de la más fina a la más gruesa, como es habitual. Pulsa el botón de la cuerda que estés afinando y lleva tu instrumento a ese tono.
+
+Sube al tono despacio. Empieza un poco flojo y ve tensando poco a poco hasta que los dos sonidos se fundan en uno. Pasarse de la nota y corregir de golpe es la forma más común de romper una cuerda. Ningún afinador puede evitarlo; ir despacio sí.
+
+CUÁNDO UN TONO DE REFERENCIA GANA A UNA AGUJA
+
+En un ensayo, con la sala llena de gente tocando, un afinador de micrófono capta todo menos la cuerda que te importa. Banjen no escucha nada, así que el ruido da igual.
+
+En el autobús, en un parque, en un local sin cobertura: Banjen ya tiene los sonidos en el móvil. No descarga nada, no carga nada y no te pide iniciar sesión.
+
+Aprendiendo el instrumento. Si empiezas ahora, igualar dos sonidos de oído es una habilidad que vas a usar toda tu vida como músico, y se construye antes con una referencia limpia que con una aguja que no para quieta.
+
+Un repaso rápido antes de tocar. Cuatro toques, cuatro cuerdas, listo.
+
+QUÉ INCLUYE
+
+• Tonos grabados de cuerdas reales, no pitidos electrónicos
+• Afinación Re-Sol-Si-Re (DGBD), la misma que usa el cavaquinho
+• No necesita micrófono, así que el ruido de fondo no importa
+• Funciona sin conexión: sin WiFi, sin datos, sin cobertura
+• Botones grandes y claros, sin menús que explorar
+• Gratis, con anuncios. Sin suscripción y sin cuenta
+• Ligero: funciona bien también en móviles antiguos
+
+AFINAR DE OÍDO
+
+Igualar un tono de oído es como se afinaba mucho antes de que existieran los afinadores de pinza, y es una habilidad que mejora cada vez que la usas. Banjen te da una referencia estable y deja que tu oído haga el resto.
+
+A quien empieza suele resultarle más fácil que leer una aguja, porque no hay nada que interpretar. Cuando la cuerda está cerca pero todavía no afinada, se oye un batido lento entre los dos sonidos. Al tensar, ese batido se va haciendo más lento. Cuando desaparece, ya estás afinado. Ese es todo el método, y en cuanto lo oyes un par de veces deja de costar.
+
+TAMBIÉN PARA EL CAVAQUINHO
+
+El banjo brasileño de 4 cuerdas y el cavaquinho comparten la misma afinación: Re-Sol-Si-Re. Si tocas cavaquinho o cavaco, en samba, pagode o choro, los mismos cuatro botones te sirven sin cambiar nada.
+
+QUÉ NO HACE BANJEN
+
+Banjen sirve para afinar de oído, así que conviene dejar claros los límites:
+
+• No escucha por el micrófono y no te dice cuánto te falta para estar afinado
+• No es un afinador cromático y no incluye afinaciones alternativas
+• Reproduce solo Re-Sol-Si-Re (DGBD). En un banjo de 5 cuerdas en sol abierto son las cuerdas 1 a 4, y la quinta cuerda no está incluida
+• El banjo tenor estándar (Do-Sol-Re-La) y el tenor irlandés (Sol-Re-La-Mi) usan otras afinaciones y no están cubiertos
+
+Si quieres una aguja en la pantalla, hay otras aplicaciones mejores para eso. Si quieres un tono de referencia limpio y tu propio oído, esta es la tuya.
+
+Ábrelo, pulsa una cuerda y afina.
