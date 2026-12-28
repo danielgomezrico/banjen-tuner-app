@@ -178,7 +178,7 @@ class PitchDetectorTest {
                     if (garbage && random.nextInt(50) == 0) odd.random(random) else random.nextFloat() * 2 - 1
                 }
             val sound = detector.listen(samples)
-            assertTrue(sound.hz == 0.0 || sound.hz in 80.0..1100.0, "$sound")
+            assertTrue(sound.hz == 0.0 || sound.hz in 65.0..1100.0, "$sound")
             assertTrue(sound.level.isFinite(), "$sound")
         }
 

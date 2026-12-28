@@ -48,7 +48,7 @@ final class ToneGenerator {
 
             // Build a buffer of exactly one click-free loop period.
             let loopCount = calculateLoopSampleCount(frequency: frequency, sampleRate: TONE_SAMPLE_RATE)
-            let int16Samples = generateSineWaveSamples(
+            let int16Samples = generateToneSamples(
                 frequency: frequency,
                 sampleRate: TONE_SAMPLE_RATE,
                 numSamples: loopCount
@@ -105,7 +105,7 @@ final class ToneGenerator {
     // MARK: - Private
 
     /// Convert an [Int16] sample array into a Float32 AVAudioPCMBuffer.
-    /// AMPLITUDE_SCALE is already baked into the samples by generateSineWaveSamples,
+    /// AMPLITUDE_SCALE is already baked into the samples by generateToneSamples,
     /// so the conversion is a straight division by Int16.max.
     private func makePCMBuffer(from samples: [Int16]) -> AVAudioPCMBuffer? {
         let format = AVAudioFormat(standardFormatWithSampleRate: Double(TONE_SAMPLE_RATE), channels: 1)!

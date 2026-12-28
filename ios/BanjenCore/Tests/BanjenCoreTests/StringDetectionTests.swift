@@ -182,4 +182,17 @@ struct StringDetectionTests {
         add(string(hz(openG)[4]).samples(Self.second), to: &scene, at: 3 * Self.second)
         #expect(advised(openG, scene, after: 3000)["D4", default: 0] > 300)
     }
+
+    @Test func eachStringOfARealTenorBanjo_isNamed() {
+        let tuning = FOUR_STRING_BANJO.tunings[1]
+        for (index, hz) in [98.0, 146.83, 220, 329.63].enumerated() {
+            for fundamental in [0.6, 0.1] {
+                var pluck = string(hz)
+                pluck.harmonics[0] = fundamental
+                let shown = advised(tuning, pluck.samples(3 * Self.second / 2))
+                #expect(Array(shown.keys) == [tuning.notes[index].name], "\(hz) Hz")
+                #expect(shown.values.allSatisfy { $0 > 700 }, "\(shown)")
+            }
+        }
+    }
 }

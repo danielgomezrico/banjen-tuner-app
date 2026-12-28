@@ -22,8 +22,8 @@ class PitchDetector(
     private val sampleRate: Int = 44100,
 ) {
     private companion object {
-        /** Half an octave below the lowest string at the lowest reference pitch, C3. */
-        const val MIN_HZ = 88.0
+        /** Half an octave below the lowest string at the lowest reference pitch, G2. */
+        const val MIN_HZ = 68.0
         const val MAX_HZ = 1000.0
         const val WINDOW_SECONDS = 2048 / 44100.0
 

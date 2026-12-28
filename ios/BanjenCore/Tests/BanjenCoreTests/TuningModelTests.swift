@@ -51,7 +51,7 @@ struct TuningModelTests {
     }
 
     @Test func fourStringBanjo_tuningCount() {
-        #expect(FOUR_STRING_BANJO.tunings.count == 4)
+        #expect(FOUR_STRING_BANJO.tunings.count == 5)
     }
 
     @Test func fourStringBanjo_standardDGBD_noteCount() {
@@ -98,5 +98,19 @@ struct TuningModelTests {
     @Test func allInstruments_order() {
         #expect(ALL_INSTRUMENTS[0].name == "4-String Banjo")
         #expect(ALL_INSTRUMENTS[1].name == "5-String Banjo")
+    }
+
+    @Test func tenorBanjoAndMandolinGDAE_areAnOctaveApart() throws {
+        let tenor = try #require(FOUR_STRING_BANJO.tunings.first { $0.name == "Irish tenor GDAE" })
+        let mandolin = try #require(FOUR_STRING_BANJO.tunings.first { $0.name == "Mandolin GDAE" })
+        #expect(tenor.notes.map(\.name) == ["G2", "D3", "A3", "E4"])
+        #expect(mandolin.notes.map(\.name) == ["G3", "D4", "A4", "E5"])
+        for (low, high) in zip(tenor.notes, mandolin.notes) { #expect(abs(low.frequency * 2 - high.frequency) < 0.01) }
+    }
+
+    /// The app saves the position of the chosen tuning.
+    @Test func tunings_keepTheirSavedPositions() {
+        let names = ["Standard DGBD", "Irish tenor GDAE", "Chicago DGBE", "Plectrum CGBD", "Mandolin GDAE"]
+        #expect(FOUR_STRING_BANJO.tunings.map(\.name) == names)
     }
 }

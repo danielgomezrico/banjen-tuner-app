@@ -124,7 +124,7 @@ struct PitchDetectorTests {
                     ? odd.randomElement(using: &random)! : Float.random(in: -1 ... 1, using: &random)
             }
             let sound = detector.listen(samples)
-            try require(sound.hz == 0 || (80 ... 1100).contains(sound.hz), "\(sound)")
+            try require(sound.hz == 0 || (65 ... 1100).contains(sound.hz), "\(sound)")
             try require(sound.level.isFinite, "\(sound)")
         }
     }
