@@ -88,6 +88,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -393,6 +395,8 @@ class EarActivity : ComponentActivity() {
         var showMicIntro by remember { mutableStateOf(false) }
         var showMicBlocked by remember { mutableStateOf(false) }
         var micJustTurnedOff by remember { mutableStateOf(false) }
+        // Large text makes the strip taller than usual; the words must stay above it.
+        var micStripHeight by remember { mutableIntStateOf(0) }
         val mic = tuner.state
         val selected = mic.selected
 
@@ -496,7 +500,7 @@ class EarActivity : ComponentActivity() {
                     modifier =
                         Modifier
                             .windowInsetsPadding(WindowInsets.navigationBars)
-                            .padding(bottom = if (mic.enabled) MicStripHeight else 0.dp),
+                            .padding(bottom = if (mic.enabled) with(LocalDensity.current) { micStripHeight.toDp() } else 0.dp),
                 )
             },
             containerColor = colorResource(id = R.color.banjen_background),
@@ -514,6 +518,7 @@ class EarActivity : ComponentActivity() {
                     selectedString = selected,
                     tuner = tuner,
                     micWords = micWords(mic),
+                    stripHeight = micStripHeight,
                     reducedMotion = reducedMotion,
                     onStringSelected = { index ->
                         if (sessionModeActive.value) return@BanjoStringCanvas
@@ -573,10 +578,11 @@ class EarActivity : ComponentActivity() {
                 if (mic.enabled) {
                     MicCheckStrip(
                         state = mic,
-                        noteName = currentTuningModel.notes.getOrNull(mic.active)?.name,
+                        notes = currentTuningModel.notes,
+                        canDeselect = !sessionModeActive.value,
                         onTurnOff = ::turnOff,
                         onFix = { showMicBlocked = true },
-                        modifier = Modifier.align(Alignment.BottomCenter),
+                        modifier = Modifier.align(Alignment.BottomCenter).onSizeChanged { micStripHeight = it.height },
                     )
                 } else {
                     // Sits above the banner's place whether or not the banner shows, so it never moves.

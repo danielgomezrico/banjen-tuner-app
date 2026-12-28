@@ -165,6 +165,7 @@ fun BanjoStringCanvas(
     modifier: Modifier = Modifier,
     tuner: TunerController? = null,
     micWords: MicWords? = null,
+    stripHeight: Int = 0,
     reducedMotion: Boolean = false,
 ) {
     val numStrings = notes.size
@@ -416,8 +417,9 @@ fun BanjoStringCanvas(
 
             val words =
                 if (live != null && micWords != null) {
-                    val wordsTop = labelY + 66.dp.toPx()
-                    layoutMicWords(textMeasurer, micWords, column(live.active).centerX, wordsTop, h - MicStripHeight.toPx())
+                    // The label above grows with the system text size.
+                    val wordsTop = labelY + 20.dp.toPx() + 46 * 15.sp.toPx() / 15
+                    layoutMicWords(textMeasurer, micWords, column(live.active).centerX, wordsTop, h - stripHeight)
                 } else {
                     null
                 }

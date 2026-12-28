@@ -153,7 +153,8 @@ fun MicCheckLink(
 @Composable
 fun MicCheckStrip(
     state: MicCheckState,
-    noteName: String?,
+    notes: List<Note>,
+    canDeselect: Boolean,
     onTurnOff: () -> Unit,
     onFix: () -> Unit,
     modifier: Modifier = Modifier,
@@ -169,14 +170,16 @@ fun MicCheckStrip(
                 .background(StripPaper)
                 .drawBehind { drawLine(Rule, Offset.Zero, Offset(size.width, 0f), 1.dp.toPx()) }
                 .heightIn(min = MicStripHeight)
-                .padding(horizontal = 16.dp),
+                .padding(horizontal = 16.dp, vertical = 8.dp),
     ) {
         Column(modifier = Modifier.weight(1f)) {
-            val spoken = spokenStatus(state, noteName)
+            val spoken = spokenStatus(state, notes)
+            val hint = matchHint(state, canDeselect)
             Text(
-                text = statusText(state),
+                text = matchTitle(state, notes),
                 color = MicInk,
-                fontSize = 16.sp,
+                fontSize = 17.sp,
+                fontWeight = FontWeight.SemiBold,
                 lineHeight = 21.sp,
                 modifier =
                     Modifier.semantics {
@@ -197,6 +200,8 @@ fun MicCheckStrip(
                             .heightIn(min = 48.dp)
                             .padding(vertical = 12.dp),
                 )
+            } else if (hint != null) {
+                Text(stringResource(hint), color = SoftInk, fontSize = 14.sp, lineHeight = 18.sp)
             } else if (state.active >= 0) {
                 val target = "%.1f".format(state.targetHz)
                 Text(
@@ -209,7 +214,8 @@ fun MicCheckStrip(
                     color = SoftInk,
                     fontSize = 14.sp,
                 )
-            } else if (!state.headphones) {
+            }
+            if (state.listening && state.active < 0 && !state.headphones) {
                 Text(stringResource(R.string.mic_tip_headphones), color = SoftInk, fontSize = 14.sp)
             }
         }
@@ -229,30 +235,73 @@ fun MicCheckStrip(
     }
 }
 
+/** Which string the readings are compared with, and whether the player or Banjen chose it. */
 @Composable
-private fun statusText(state: MicCheckState): String =
-    stringResource(
-        when {
-            state.denied -> R.string.mic_status_blocked
-            state.phase == MicCheckPhase.UNAVAILABLE -> R.string.mic_status_unavailable
-            state.phase == MicCheckPhase.IDLE -> R.string.mic_status_idle
-            state.phase == MicCheckPhase.NOISY -> R.string.mic_status_noisy
-            !state.headphones -> R.string.mic_status_speaker
-            else -> R.string.mic_status_listening
-        },
-    )
+private fun matchTitle(
+    state: MicCheckState,
+    notes: List<Note>,
+): String {
+    val note = notes.getOrNull(state.active)
+    return when {
+        state.denied -> {
+            stringResource(R.string.mic_status_blocked)
+        }
+
+        state.phase == MicCheckPhase.UNAVAILABLE -> {
+            stringResource(R.string.mic_status_unavailable)
+        }
+
+        note == null -> {
+            stringResource(R.string.mic_match_any)
+        }
+
+        else -> {
+            val title =
+                when {
+                    state.selected >= 0 -> R.string.mic_match_selected
+                    state.sure -> R.string.mic_match_heard
+                    else -> R.string.mic_match_closest
+                }
+            stringResource(title, note.name, notes.size - state.active)
+        }
+    }
+}
+
+private fun matchHint(
+    state: MicCheckState,
+    canDeselect: Boolean,
+): Int? =
+    when {
+        !state.hearing -> null
+        state.active < 0 -> R.string.mic_match_any_hint
+        state.selected >= 0 -> R.string.mic_match_selected_hint.takeIf { canDeselect && state.hz <= 0 }
+        state.sure -> null
+        else -> R.string.mic_match_closest_hint
+    }
 
 @Composable
 private fun spokenStatus(
     state: MicCheckState,
-    noteName: String?,
+    notes: List<Note>,
 ): String {
+    val title = matchTitle(state, notes)
     val words = micWords(state)
     return when {
-        words == null -> statusText(state)
-        state.phase == MicCheckPhase.IN_TUNE && state.allDone -> stringResource(R.string.mic_said_all_in_tune)
-        state.phase == MicCheckPhase.IN_TUNE -> stringResource(R.string.mic_said_in_tune, noteName.orEmpty())
-        else -> "${words.main}. ${words.sub}".replace('\n', ' ').trim()
+        words == null || state.phase == MicCheckPhase.UNAVAILABLE -> {
+            title
+        }
+
+        state.phase == MicCheckPhase.IN_TUNE && state.allDone -> {
+            stringResource(R.string.mic_said_all_in_tune)
+        }
+
+        state.phase == MicCheckPhase.IN_TUNE -> {
+            stringResource(R.string.mic_said_in_tune, notes.getOrNull(state.active)?.name.orEmpty())
+        }
+
+        else -> {
+            "$title. ${words.main}. ${words.sub}".replace('\n', ' ').trim()
+        }
     }
 }
 

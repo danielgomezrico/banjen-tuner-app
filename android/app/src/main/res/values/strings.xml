@@ -35,11 +35,14 @@
   <string name="mic_word_unavailable_sub">Tune by ear\nfor now</string>
   <string name="mic_word_tone">Wait for\nthe tone\nto stop</string>
   <string name="mic_word_tone_sub">Then play\nyour string</string>
-  <string name="mic_status_listening">Listening</string>
-  <string name="mic_status_idle">Listening. Play or tap a string</string>
-  <string name="mic_status_speaker">Tone and mic take turns. Wired headphones work best</string>
+  <string name="mic_match_any">Play any string</string>
+  <string name="mic_match_any_hint">Banjen finds the note. Or tap one to hear it</string>
+  <string name="mic_match_selected">Matching %1$s, string\u00A0%2$d</string>
+  <string name="mic_match_selected_hint">Tap it again to match any string</string>
+  <string name="mic_match_heard">Heard %1$s, string\u00A0%2$d</string>
+  <string name="mic_match_closest">Closest to %1$s, string\u00A0%2$d</string>
+  <string name="mic_match_closest_hint">Another string? Tap it on screen</string>
   <string name="mic_tip_headphones">Wired headphones work best</string>
-  <string name="mic_status_noisy">Too noisy to hear</string>
   <string name="mic_status_unavailable">Can\'t hear the mic. Is another app using it?</string>
   <string name="mic_status_blocked">Microphone is blocked</string>
   <string name="mic_fix">How to fix</string>
@@ -48,7 +51,7 @@
   <string name="mic_said_in_tune">%1$s is in tune</string>
   <string name="mic_said_all_in_tune">All strings are in tune</string>
   <string name="mic_intro_title">See your string beside Banjen’s</string>
-  <string name="mic_intro_body">The solid line is Banjen. The dashed line is your string, heard through the microphone. Turn the peg until they become one.</string>
+  <string name="mic_intro_body">Play any string and Banjen finds its note. The solid line is Banjen. The dashed line is your string, heard through the microphone. Turn the peg until they become one.</string>
   <string name="mic_intro_headphones">Headphones work best.</string>
   <string name="mic_intro_headphones_why">Without wired headphones, the tone and the microphone take turns.</string>
   <string name="mic_intro_permission">Next, your phone will ask to let Banjen use the microphone. Nothing is recorded or sent. You can turn the mic check off any time at the bottom of the screen.</string>

@@ -34,11 +34,14 @@
   <string name="mic_word_unavailable_sub">Por ahora,\nafina de oído</string>
   <string name="mic_word_tone">Espera\nel final\ndel tono</string>
   <string name="mic_word_tone_sub">Luego toca\nla cuerda</string>
-  <string name="mic_status_listening">Escuchando</string>
-  <string name="mic_status_idle">Escuchando. Toca una cuerda del banjo o de la pantalla</string>
-  <string name="mic_status_speaker">El tono y el micrófono se turnan. Mejor con audífonos de cable</string>
+  <string name="mic_match_any">Toca cualquier cuerda</string>
+  <string name="mic_match_any_hint">Banjen reconoce la nota. O toca una en la pantalla para oírla</string>
+  <string name="mic_match_selected">Afinando %1$s, cuerda\u00A0%2$d</string>
+  <string name="mic_match_selected_hint">Tócala otra vez para usar cualquier cuerda</string>
+  <string name="mic_match_heard">Se oye %1$s, cuerda\u00A0%2$d</string>
+  <string name="mic_match_closest">Cerca de %1$s, cuerda\u00A0%2$d</string>
+  <string name="mic_match_closest_hint">¿Es otra cuerda? Tócala en la pantalla</string>
   <string name="mic_tip_headphones">Mejor con audífonos de cable</string>
-  <string name="mic_status_noisy">Demasiado ruido para oír</string>
   <string name="mic_status_unavailable">No se oye el micrófono. ¿Lo usa otra app?</string>
   <string name="mic_status_blocked">El micrófono está bloqueado</string>
   <string name="mic_fix">Cómo arreglarlo</string>
@@ -47,7 +50,7 @@
   <string name="mic_said_in_tune">%1$s está afinada</string>
   <string name="mic_said_all_in_tune">Todas las cuerdas están afinadas</string>
   <string name="mic_intro_title">Mira tu cuerda junto a la de Banjen</string>
-  <string name="mic_intro_body">La línea continua es Banjen. La línea punteada es tu cuerda, escuchada por el micrófono. Gira la clavija hasta que sean una sola.</string>
+  <string name="mic_intro_body">Toca cualquier cuerda y Banjen reconoce la nota. La línea continua es Banjen. La línea punteada es tu cuerda, escuchada por el micrófono. Gira la clavija hasta que sean una sola.</string>
   <string name="mic_intro_headphones">Con audífonos funciona mejor.</string>
   <string name="mic_intro_headphones_why">Sin audífonos de cable, el tono y el micrófono se turnan.</string>
   <string name="mic_intro_permission">Después, tu teléfono preguntará si Banjen puede usar el micrófono. No se graba ni se envía nada. Puedes apagar la verificación cuando quieras, abajo en la pantalla.</string>

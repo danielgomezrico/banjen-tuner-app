@@ -190,6 +190,7 @@ internal fun DrawScope.drawDoneString(
     drawCheckMark(Offset(column.centerX + 13.dp.toPx(), column.gapTop + 36.dp.toPx()), 12.dp.toPx(), ink, 1f)
 }
 
+/** The note being matched, large enough that it is never in doubt. */
 internal fun DrawScope.drawMatchLabel(
     measurer: TextMeasurer,
     check: MicCheck,
@@ -202,7 +203,7 @@ internal fun DrawScope.drawMatchLabel(
     val primary = measurer.measure(note, TextStyle(color = color, fontSize = 24.sp, fontWeight = FontWeight.Medium))
     val secondary = measurer.measure(ordinal, TextStyle(color = color, fontSize = 15.sp))
     val moment = check.moment
-    val grow = if (moment < 0) 0f else ((MatchMoment.wordScale(moment) - 0.55) / 0.45).toFloat()
+    val grow = if (moment < 0) 1f else ((MatchMoment.wordScale(moment) - 0.55) / 0.45).toFloat().coerceAtLeast(1f)
     scale(1 + 0.7f * grow, Offset(centerX, y)) {
         drawText(primary, topLeft = Offset(centerX - primary.size.width / 2f, y))
     }
