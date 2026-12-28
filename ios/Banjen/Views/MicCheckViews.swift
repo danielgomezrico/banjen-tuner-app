@@ -5,8 +5,6 @@ private let paper = AppColors.settingsBackground
 private let stripPaper = Color(red: 0xED / 255, green: 0xE4 / 255, blue: 0xC8 / 255)
 private let ruleColor = Color(red: 0xD6 / 255, green: 0xC9 / 255, blue: 0xA8 / 255)
 private let softInk = Color(red: 0x5C / 255, green: 0x4A / 255, blue: 0x3E / 255)
-private let stringEdge = Color(red: 0x9C / 255, green: 0x5C / 255, blue: 0x2A / 255)
-private let stringFill = Color(red: 0xE8 / 255, green: 0x9C / 255, blue: 0x5A / 255)
 
 func micWords(_ state: MicCheckState) -> MicWords? {
     let aLittle = String(localized: "mic_word_a_little")
@@ -32,25 +30,32 @@ func micWords(_ state: MicCheckState) -> MicWords? {
     }
 }
 
-/// The quiet way in, shown while the check is off.
-struct MicCheckLink: View {
+/// The way in, shown while the check is off.
+struct MicCheckButton: View {
     let justTurnedOff: Bool
     let action: () -> Void
 
     var body: some View {
         Button(action: action) {
-            Text(justTurnedOff ? String(localized: "mic_is_off") : String(localized: "mic_check"))
-                .font(.system(size: 16))
-                .underline(!justTurnedOff)
-                .foregroundColor(softInk)
-                .padding(.horizontal, 12)
-                .background(Capsule().fill(paper.opacity(0.85)))
-                .frame(minHeight: 48)
-                .contentShape(Rectangle())
+            HStack(spacing: 8) {
+                Image(systemName: justTurnedOff ? "mic.slash.fill" : "mic.fill")
+                    .font(.system(size: 18, weight: .semibold))
+                    .contentTransition(.symbolEffect(.replace))
+                Text(justTurnedOff ? String(localized: "mic_is_off") : String(localized: "mic_check"))
+                    .font(.system(size: 17, weight: .semibold))
+            }
+            .foregroundColor(justTurnedOff ? softInk : paper)
+            .padding(.leading, 16)
+            .padding(.trailing, 20)
+            .frame(minHeight: 52)
+            .background(Capsule().fill(justTurnedOff ? paper : AppColors.pillBg))
+            .overlay(Capsule().stroke(AppColors.pillBorder, lineWidth: 1))
+            .contentShape(Capsule())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(PressScaleButtonStyle())
+        .animation(.easeInOut(duration: 0.25), value: justTurnedOff)
         .allowsHitTesting(!justTurnedOff)
-        .accessibilityIdentifier("mic_check_link")
+        .accessibilityIdentifier("mic_check_button")
     }
 }
 
@@ -188,23 +193,19 @@ struct MicIntroSheet: View {
     var body: some View {
         MicSheet(
             title: String(localized: "mic_intro_title"),
+            message: String(localized: "mic_intro_body"),
             primary: String(localized: "mic_turn_on"),
+            primarySymbol: "mic.fill",
             secondary: String(localized: "mic_not_now"),
+            plays: true,
             onPrimary: onTurnOn
         ) {
-            HStack(alignment: .top, spacing: 0) {
-                LegendItem(label: String(localized: "mic_word_low").replacingOccurrences(of: "\n", with: " "), yours: -11)
-                LegendItem(label: String(localized: "mic_word_high").replacingOccurrences(of: "\n", with: " "), yours: 11)
-                LegendItem(
-                    label: String(localized: "mic_word_in_tune").replacingOccurrences(of: "\n", with: " "), yours: nil
-                )
+            HStack(alignment: .top, spacing: 16) {
+                IconNote(symbol: "headphones", text: String(localized: "mic_tip_headphones"))
+                IconNote(symbol: "lock.fill", text: String(localized: "mic_intro_permission"))
             }
-            SheetText(Text(String(localized: "mic_intro_body")))
-            SheetText(
-                Text(String(localized: "mic_intro_headphones")).bold()
-                    + Text(" " + String(localized: "mic_intro_headphones_why"))
-            )
-            SheetText(Text(String(localized: "mic_intro_permission")))
+            .padding(.top, 22)
+            .modifier(Rise(order: 2))
         }
     }
 }
@@ -215,101 +216,124 @@ struct MicBlockedSheet: View {
     var body: some View {
         MicSheet(
             title: String(localized: "mic_blocked_title"),
+            message: String(localized: "mic_blocked_body"),
             primary: String(localized: "mic_open_settings"),
             secondary: String(localized: "mic_keep_by_ear"),
+            plays: false,
             onPrimary: {
                 if let url = URL(string: UIApplication.openSettingsURLString) { openURL(url) }
             }
-        ) {
-            SheetText(Text(String(localized: "mic_blocked_body")))
-        }
+        ) { EmptyView() }
     }
 }
 
-private struct MicSheet<Content: View>: View {
+private struct MicSheet<Notes: View>: View {
     let title: String
+    let message: String
     let primary: String
+    var primarySymbol: String?
     let secondary: String
+    let plays: Bool
     let onPrimary: () -> Void
-    @ViewBuilder let content: Content
+    @ViewBuilder let notes: Notes
     @Environment(\.dismiss) private var dismiss
+    @State private var contentHeight: CGFloat = 520
+    @State private var buttonsHeight: CGFloat = 150
 
     var body: some View {
-        VStack(spacing: 8) {
+        VStack(spacing: 0) {
             ScrollView {
-                VStack(alignment: .leading, spacing: 16) {
-                    Text(title)
-                        .font(.system(size: 26, weight: .bold))
-                        .foregroundColor(micInk)
-                        .accessibilityAddTraits(.isHeader)
-                    content
+                VStack(spacing: 0) {
+                    MatchScene(plays: plays, paper: paper)
+                    VStack(spacing: 0) {
+                        Text(title)
+                            .font(.system(size: 23, weight: .semibold))
+                            .foregroundColor(micInk)
+                            .accessibilityAddTraits(.isHeader)
+                            .padding(.top, 12)
+                            .modifier(Rise(order: 0))
+                        Text(message)
+                            .font(.system(size: 17))
+                            .lineSpacing(4)
+                            .foregroundColor(softInk)
+                            .padding(.top, 8)
+                            .modifier(Rise(order: 1))
+                        notes
+                    }
+                    .multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(.horizontal, 24)
                 }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(.top, 28)
+                .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { contentHeight = $0 }
             }
-            Button {
-                dismiss()
-                onPrimary()
-            } label: {
-                Text(primary)
+            .scrollBounceBehavior(.basedOnSize)
+            VStack(spacing: 4) {
+                Button {
+                    dismiss()
+                    onPrimary()
+                } label: {
+                    HStack(spacing: 8) {
+                        if let primarySymbol { Image(systemName: primarySymbol) }
+                        Text(primary)
+                    }
                     .font(.system(size: 18, weight: .semibold))
                     .foregroundColor(paper)
                     .frame(maxWidth: .infinity, minHeight: 60)
                     .background(Capsule().fill(micInk))
-            }
-            .buttonStyle(.plain)
-            Button { dismiss() } label: {
-                Text(secondary)
-                    .font(.system(size: 18, weight: .semibold))
-                    .foregroundColor(micInk)
-                    .frame(maxWidth: .infinity, minHeight: 60)
-                    .overlay(Capsule().stroke(AppColors.pillBorder, lineWidth: 1))
-                    .contentShape(Capsule())
-            }
-            .buttonStyle(.plain)
-        }
-        .padding(.horizontal, 24)
-        .padding(.bottom, 16)
-        .background(paper.ignoresSafeArea())
-        .presentationDetents([.large])
-        .presentationDragIndicator(.visible)
-    }
-}
-
-private struct SheetText: View {
-    let text: Text
-
-    init(_ text: Text) { self.text = text }
-
-    var body: some View {
-        text.font(.system(size: 18)).lineSpacing(4).foregroundColor(micInk)
-            .fixedSize(horizontal: false, vertical: true)
-    }
-}
-
-/// `yours` is the dashed line's side; nil draws the joined string.
-private struct LegendItem: View {
-    let label: String
-    let yours: CGFloat?
-
-    var body: some View {
-        VStack(spacing: 4) {
-            Canvas { ctx, size in
-                func line(_ x: CGFloat, _ color: Color, _ width: CGFloat, dash: [CGFloat] = []) {
-                    var path = Path()
-                    path.move(to: CGPoint(x: x, y: 0))
-                    path.addLine(to: CGPoint(x: x, y: size.height))
-                    ctx.stroke(path, with: .color(color), style: StrokeStyle(lineWidth: width, dash: dash))
                 }
-                let x = size.width / 2 - (yours ?? 0) / 2
-                line(x, stringEdge, yours == nil ? 32 : 8)
-                line(x, stringFill, yours == nil ? 26 : 5)
-                if let yours { line(size.width / 2 + yours, micInk, 3.5, dash: [16, 9]) }
+                .buttonStyle(PressScaleButtonStyle())
+                .modifier(Rise(order: 3))
+                Button { dismiss() } label: {
+                    Text(secondary)
+                        .font(.system(size: 18, weight: .semibold))
+                        .foregroundColor(micInk)
+                        .frame(maxWidth: .infinity, minHeight: 52)
+                        .contentShape(Capsule())
+                }
+                .buttonStyle(.plain)
+                .modifier(Rise(order: 4))
             }
-            .frame(width: 64, height: 56)
-            Text(label).font(.system(size: 16)).foregroundColor(micInk).multilineTextAlignment(.center)
+            .padding(.horizontal, 24)
+            .padding(.top, 22)
+            .padding(.bottom, 12)
+            .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { buttonsHeight = $0 }
+        }
+        .background(paper.ignoresSafeArea())
+        .presentationDetents([.height(contentHeight + buttonsHeight)])
+        .presentationDragIndicator(.hidden)
+    }
+}
+
+/// Fades and floats in, each `order` a beat after the one before.
+private struct Rise: ViewModifier {
+    let order: Int
+    @Environment(\.accessibilityReduceMotion) private var reducedMotion
+    @State private var shown = false
+
+    func body(content: Content) -> some View {
+        content
+            .opacity(shown || reducedMotion ? 1 : 0)
+            .offset(y: shown || reducedMotion ? 0 : 22)
+            .onAppear {
+                withAnimation(.easeOut(duration: 0.42).delay(0.16 + 0.08 * Double(order))) { shown = true }
+            }
+    }
+}
+
+private struct IconNote: View {
+    let symbol: String
+    let text: String
+
+    var body: some View {
+        VStack(spacing: 8) {
+            Image(systemName: symbol)
+                .font(.system(size: 18))
+                .foregroundColor(micInk)
+                .frame(width: 44, height: 44)
+                .background(Circle().fill(stripPaper))
+                .accessibilityHidden(true)
+            Text(text).font(.system(size: 15)).lineSpacing(2).foregroundColor(softInk)
         }
         .frame(maxWidth: .infinity)
-        .accessibilityHidden(true)
     }
 }

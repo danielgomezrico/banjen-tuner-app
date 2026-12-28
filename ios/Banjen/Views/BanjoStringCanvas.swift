@@ -12,14 +12,14 @@ private extension Color {
     }
 }
 
-private let bgGradientStops: [(CGFloat, Color)] = [
+let bgGradientStops: [(CGFloat, Color)] = [
     (0.00, Color(hex: 0xFFFBE9)),
     (0.35, Color(hex: 0xF8F4E0)),
     (0.65, Color(hex: 0xF2EBD5)),
     (1.00, Color(hex: 0xEDE4C8)),
 ]
 
-private struct StringColors {
+struct StringColors {
     let idle: Color
     let active: Color
     let glow: Color
@@ -28,7 +28,7 @@ private struct StringColors {
 
 // 5-entry palette: index 0 = g4 drone (5-string only), indices 1–4 = D3/G3/B3/D4
 // paletteIdx = (i + (5 - numStrings)) % 5
-private let stringPalette: [StringColors] = [
+let stringPalette: [StringColors] = [
     StringColors(idle: Color(hex: 0x4F6B7A), active: Color(hex: 0x9BC8DC), glow: Color(hex: 0x9BC8DC), label: Color(hex: 0x6B8A9A)), // g4
     StringColors(idle: Color(hex: 0x49251E), active: Color(hex: 0x8D5746), glow: Color(hex: 0x8D5746), label: Color(hex: 0x3D2A25)), // D3
     StringColors(idle: Color(hex: 0x5A7C90), active: Color(hex: 0xCBE6F7), glow: Color(hex: 0xCBE6F7), label: Color(hex: 0x2E2420)), // G3
@@ -680,7 +680,7 @@ struct BanjoStringCanvas: View {
 
 // MARK: - Helpers
 
-private func lerpColor(_ a: Color, _ b: Color, _ t: CGFloat) -> Color {
+func lerpColor(_ a: Color, _ b: Color, _ t: CGFloat) -> Color {
     let f = Double(t.clamped(to: 0...1))
     let ua = UIColor(a)
     let ub = UIColor(b)

@@ -247,83 +247,25 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Play any string and Banjen finds its note. The solid line is Banjen. The dashed line is your string, heard through the microphone. Turn the peg until they become one."
+            "value" : "Play any string. The solid line is Banjen, the dashed line is yours. Turn the peg until they become one."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Toca cualquier cuerda y Banjen reconoce la nota. La línea continua es Banjen. La línea punteada es tu cuerda, escuchada por el micrófono. Gira la clavija hasta que sean una sola."
+            "value" : "Toca cualquier cuerda. La línea continua es Banjen, la punteada es la tuya. Gira la clavija hasta que sean una sola."
           }
         },
         "pt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Toque qualquer corda e o Banjen reconhece a nota. A linha contínua é o Banjen. A linha tracejada é a sua corda, ouvida pelo microfone. Gire a tarraxa até virarem uma só."
+            "value" : "Toque qualquer corda. A linha contínua é o Banjen, a tracejada é a sua. Gire a tarraxa até virarem uma só."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Suona una corda qualsiasi e Banjen riconosce la nota. La linea continua è Banjen. La linea tratteggiata è la tua corda, sentita dal microfono. Gira la chiavetta finché diventano una sola."
-          }
-        }
-      }
-    },
-    "mic_intro_headphones" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Headphones work best."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Con audífonos funciona mejor."
-          }
-        },
-        "pt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Com fones funciona melhor."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Con le cuffie funziona meglio."
-          }
-        }
-      }
-    },
-    "mic_intro_headphones_why" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Without wired headphones, the tone and the microphone take turns."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sin audífonos de cable, el tono y el micrófono se turnan."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Senza cuffie con filo, il tono e il microfono si alternano."
-          }
-        },
-        "pt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sem fones com fio, o tom e o microfone se revezam."
+            "value" : "Suona una corda qualsiasi. La linea continua è Banjen, quella tratteggiata è la tua. Gira la chiavetta finché diventano una sola."
           }
         }
       }
@@ -334,25 +276,25 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Next, your phone will ask to let Banjen use the microphone. Nothing is recorded or sent. You can turn the mic check off any time at the bottom of the screen."
+            "value" : "Your phone will ask first. Nothing is recorded or sent."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Después, tu teléfono preguntará si Banjen puede usar el micrófono. No se graba ni se envía nada. Puedes apagar la verificación cuando quieras, abajo en la pantalla."
+            "value" : "El teléfono te preguntará primero. No se graba ni se envía nada."
           }
         },
         "pt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Em seguida, o telefone vai perguntar se o Banjen pode usar o microfone. Nada é gravado nem enviado. Você pode desligar a verificação quando quiser, na parte de baixo da tela."
+            "value" : "O telefone vai perguntar antes. Nada é gravado nem enviado."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Poi il telefono chiederà se Banjen può usare il microfono. Niente viene registrato o inviato. Puoi spegnere la verifica quando vuoi, in fondo allo schermo."
+            "value" : "Prima il telefono ti chiederà il permesso. Niente viene registrato o inviato."
           }
         }
       }

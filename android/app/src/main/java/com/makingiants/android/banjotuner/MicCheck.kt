@@ -28,7 +28,7 @@ enum class MicCheckPhase {
  * Decides what the microphone check shows. All times are milliseconds from one monotonic clock.
  * Not thread-safe: call it from the main thread. Mirrors MicCheck.swift.
  */
-class MicCheck {
+class MicCheck : MatchPose {
     companion object {
         const val HOLD_MS = 500.0
         const val TONE_MS = 2500.0
@@ -117,7 +117,7 @@ class MicCheck {
         private set
 
     /** Smoothed distance from the target; negative is flat. */
-    var cents = 0.0
+    override var cents = 0.0
         private set
 
     /** Last clear pitch, 0 when nothing is heard. */
@@ -131,26 +131,26 @@ class MicCheck {
         private set
 
     /** Whether Banjen's reference tone should be sounding now. */
-    var wantsTone = false
+    override var wantsTone = false
         private set
 
     /** Milliseconds since the confirmation, -1 when not in tune. */
-    var moment = -1.0
+    override var moment = -1.0
         private set
 
     /** 0..1, how visible the player's line is. */
-    var yours = 0.0
+    override var yours = 0.0
         private set
 
     /** 0..1, how far the two lines have gone still and drawn together. */
-    var gather = 0.0
+    override var gather = 0.0
         private set
 
     /** Beats counted so far; its fraction is the pulse's phase. */
-    var beat = 0.0
+    override var beat = 0.0
         private set
 
-    val allDone: Boolean get() = targets.isNotEmpty() && done.size == targets.size
+    override val allDone: Boolean get() = targets.isNotEmpty() && done.size == targets.size
 
     private class Heard(
         val cents: Double,

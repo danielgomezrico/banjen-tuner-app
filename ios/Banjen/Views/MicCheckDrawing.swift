@@ -23,19 +23,19 @@ struct StringColumn {
     let bottom: CGFloat
 }
 
-/// Drawing for the microphone check. Mirrors MicCheckDrawing.kt.
-struct MicCheckPainter {
-    let check: MicCheck
-    let reducedMotion: Bool
+private let dimmed = 0.35
+private let segments = 60
 
-    private static let dimmed = 0.35
-    private static let segments = 60
+/// Drawing for the microphone check. Mirrors MicCheckDrawing.kt.
+struct MicCheckPainter<Pose: MatchPose> {
+    let check: Pose
+    let reducedMotion: Bool
 
     /// Opacity of a string that is not the selected one, while the check is listening.
     func asideAlpha(distance: Int) -> Double {
         let wake = check.moment >= 0
             ? MatchMoment.wake(ms: check.moment, distance: distance, allDone: check.allDone) : 0
-        return Self.dimmed - 0.13 * check.gather + 0.55 * wake
+        return dimmed - 0.13 * check.gather + 0.55 * wake
     }
 
     func sway(distance: Int) -> CGFloat {
@@ -177,14 +177,14 @@ struct MicCheckPainter {
         string(from, to) { p in x + amplitude * sin(.pi * p) * sin(2 * .pi * (3 * p + 4 * seconds)) }
     }
 
-    private func swaying(_ x: CGFloat, _ from: CGFloat, _ to: CGFloat, _ sway: CGFloat) -> Path {
+    func swaying(_ x: CGFloat, _ from: CGFloat, _ to: CGFloat, _ sway: CGFloat) -> Path {
         string(from, to) { p in x + sway * sin(.pi * p) }
     }
 
     private func string(_ from: CGFloat, _ to: CGFloat, x: (Double) -> CGFloat) -> Path {
         var path = Path()
-        path.addLines((0 ... Self.segments).map { k in
-            let p = Double(k) / Double(Self.segments)
+        path.addLines((0 ... segments).map { k in
+            let p = Double(k) / Double(segments)
             return CGPoint(x: x(p), y: from + (to - from) * p)
         })
         return path
@@ -194,12 +194,12 @@ struct MicCheckPainter {
     private func zipped(_ x: CGFloat, _ from: CGFloat, _ to: CGFloat, labelAtEnd: Bool, extra: CGFloat) -> Path {
         let swing = sway(distance: 0)
         func edge(_ k: Int, _ side: CGFloat) -> CGPoint {
-            let p = Double(k) / Double(Self.segments)
+            let p = Double(k) / Double(segments)
             let half = (MatchMoment.width(ms: check.moment, y: labelAtEnd ? 1 - p : p) + extra) / 2
             return CGPoint(x: x + swing * sin(.pi * p) + side * half, y: from + (to - from) * p)
         }
         var path = Path()
-        path.addLines((0 ... Self.segments).map { edge($0, -1) } + (0 ... Self.segments).reversed().map { edge($0, 1) })
+        path.addLines((0 ... segments).map { edge($0, -1) } + (0 ... segments).reversed().map { edge($0, 1) })
         path.closeSubpath()
         return path
     }

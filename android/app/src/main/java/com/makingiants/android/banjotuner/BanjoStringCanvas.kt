@@ -64,7 +64,7 @@ import kotlin.math.sin
 
 // --- Color Palette ---
 
-private val bgGradientStops =
+internal val bgGradientStops =
     listOf(
         0.00f to Color(0xFFFFFBE9),
         0.35f to Color(0xFFF8F4E0),
@@ -72,7 +72,7 @@ private val bgGradientStops =
         1.00f to Color(0xFFEDE4C8),
     )
 
-private data class StringColors(
+internal data class StringColors(
     val idle: Color,
     val active: Color,
     val glow: Color,
@@ -83,7 +83,7 @@ private data class StringColors(
 // Access via paletteIdx = (i + (5 - numStrings)) % 5
 // 4-string: i=0→1(D3), i=1→2(G3), i=2→3(B3), i=3→4(D4)  — unchanged
 // 5-string: i=0→0(g4), i=1→1(D3), i=2→2(G3), i=3→3(B3), i=4→4(D4)
-private val stringPalette =
+internal val stringPalette =
     listOf(
         StringColors(Color(0xFF4F6B7A), Color(0xFF9BC8DC), Color(0xFF9BC8DC), Color(0xFF6B8A9A)), // g4 drone (blue family)
         StringColors(Color(0xFF49251E), Color(0xFF8D5746), Color(0xFF8D5746), Color(0xFF3D2A25)), // D3 dark brown

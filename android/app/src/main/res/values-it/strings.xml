@@ -50,10 +50,8 @@
   <string name="mic_said_in_tune">%1$s è accordata</string>
   <string name="mic_said_all_in_tune">Tutte le corde sono accordate</string>
   <string name="mic_intro_title">Guarda la tua corda accanto a quella di Banjen</string>
-  <string name="mic_intro_body">Suona una corda qualsiasi e Banjen riconosce la nota. La linea continua è Banjen. La linea tratteggiata è la tua corda, sentita dal microfono. Gira la chiavetta finché diventano una sola.</string>
-  <string name="mic_intro_headphones">Con le cuffie funziona meglio.</string>
-  <string name="mic_intro_headphones_why">Senza cuffie con filo, il tono e il microfono si alternano.</string>
-  <string name="mic_intro_permission">Poi il telefono chiederà se Banjen può usare il microfono. Niente viene registrato o inviato. Puoi spegnere la verifica quando vuoi, in fondo allo schermo.</string>
+  <string name="mic_intro_body">Suona una corda qualsiasi. La linea continua è Banjen, quella tratteggiata è la tua. Gira la chiavetta finché diventano una sola.</string>
+  <string name="mic_intro_permission">Prima il telefono ti chiederà il permesso. Niente viene registrato o inviato.</string>
   <string name="mic_turn_on">Attiva</string>
   <string name="mic_not_now">Non ora</string>
   <string name="mic_blocked_title">Banjen non può usare il microfono</string>
