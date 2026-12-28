@@ -1,0 +1,77 @@
+{
+  "bpm": 96,
+  "lead": 0.1,
+  "beats": 16,
+  "loopFrom": 8,
+  "steps": [
+    {
+      "id": "cover",
+      "cut": "dusk",
+      "stay": 8,
+      "feel": "calm",
+      "cues": {"cta": 0.5, "low": 1, "mid": 1.5, "high": 2.5, "top": 3.5, "bird": 6},
+      "shots": [{"x": 66, "y": 70, "zoom": 1.04}]
+    },
+    {
+      "id": "sour",
+      "cut": "punch",
+      "stay": 8,
+      "feel": "tension",
+      "cues": {"strum": 0.75, "again": 1.5, "sour": 3, "hat": 3.5, "flee": 4, "worse": 5.5},
+      "hits": {"strum": 2, "again": 2, "sour": 7, "hat": 2, "worse": 5},
+      "shots": [{"x": 64, "y": 66, "zoom": 1}, {"x": 62, "y": 58, "zoom": 1.07, "on": "sour"}]
+    },
+    {
+      "id": "pile",
+      "cut": "slam",
+      "feel": "overwhelm",
+      "cues": {"phone": 1, "account": 2, "ad": 3, "mic": 3.75, "trial": 4.5, "needle": 5, "update": 5.5, "groan": 6.25},
+      "hits": {"phone": 6, "account": 3, "ad": 4, "mic": 4, "trial": 5, "update": 6, "groan": 8},
+      "shots": [{"x": 66, "y": 66, "zoom": 1}, {"x": 66, "y": 60, "zoom": 1.02, "on": "trial"}]
+    },
+    {
+      "id": "hush",
+      "cut": "hush",
+      "feel": "relief",
+      "cues": {"stop": 0, "tap": 3, "tone": 3.25},
+      "hits": {"tap": 1},
+      "shots": [{"x": 66, "y": 62, "zoom": 1.06}],
+      "quiet": "Slips drift down without a sound, then one finger and one note: the hole the match and the reveal grow from"
+    },
+    {
+      "id": "match",
+      "cut": "whip",
+      "feel": "tingle",
+      "cues": {"pluck": 1, "first": 2.5, "second": 4, "third": 5.25, "one": 6.5},
+      "hits": {"pluck": 3, "first": 2, "second": 2, "third": 2, "one": 5},
+      "shots": [{"x": 70, "y": 66, "zoom": 1.02}, {"x": 74, "y": 66, "zoom": 1.1, "on": "first"}]
+    },
+    {
+      "id": "play",
+      "cut": "iris",
+      "feel": "awe",
+      "cues": {"d": 1, "g": 1.75, "b": 2.5, "high": 3.25, "hold": 4, "leap": 5.5, "burst": 5.75},
+      "hits": {"d": 2, "g": 2, "b": 3, "high": 4, "leap": 10},
+      "shots": [{"x": 66, "y": 70, "zoom": 1.03}, {"x": 66, "y": 56, "zoom": 1, "on": "leap"}]
+    },
+    {
+      "id": "rest",
+      "cut": "dusk",
+      "feel": "warmth",
+      "cues": {"moon": 0, "cta": 1, "off": 1.5, "away": 2.5, "purr": 3.5, "last": 6},
+      "shots": [{"x": 66, "y": 70, "zoom": 1.05}],
+      "hits": {"away": 2}
+    }
+  ],
+  "wobble": {
+    "pluck": 6,
+    "first": 4,
+    "second": 2.56,
+    "third": 0.8,
+    "one": 0
+  },
+  "silent": {
+    "cover.cta": "A button that fades in: not a contact",
+    "rest.moon": "A rise with no contact"
+  }
+}

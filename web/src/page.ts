@@ -1,0 +1,73 @@
+import type en from '../copy/en.json';
+import score from './score.json';
+import { drawScene } from './scene';
+import { STRINGS } from './wire';
+
+type Page = typeof en;
+const STORE = 'https://play.google.com/store/apps/details?id=com.makingiants.android.banjotuner';
+/** Before the first paint: set by main.js alone, the first step would jump from its place in a plain page to the full screen. */
+const LIVE = "<script>document.currentScript.parentElement.dataset.live=''</script>";
+const REPO = 'https://github.com/danielgomezrico/banjen-android-app';
+const DARK = ['hush', 'match', 'rest'];
+const SKIES = ['dawn', 'noon', 'heat', 'dim', 'close', 'bright', 'night'];
+
+/** Thickest string first, as players say them. The same list as TuningModel.kt in the version on Google Play. */
+const TUNINGS = { standard: 'D G B D', plectrum: 'C G B D', chicago: 'D G B E', openG: 'g D G B D', doubleC: 'g C G C D', modal: 'g D G C D', dropC: 'g C G B D', openD: 'f♯ D F♯ A D' };
+const COLORS = [...STRINGS].reverse().map(({ color }) => color);
+const notes = (all: string) => {
+  const names = all.split(' ');
+  return names.map((name, i) => `<span style="--c:${names.length === 5 ? ['#7d8b4a', ...COLORS][i] : COLORS[i]}">${name}</span>`).join('');
+};
+
+export function drawPage(copy: Page, locales: Page[], site: string) {
+  const root = copy.path ? '../' : '';
+  const store = `${STORE}&hl=${copy.store}`;
+  const steps = score.steps.map(({ id }, i) => {
+    const step = copy.steps[id as keyof Page['steps']] as { name: string; title: string; line: string; cta?: string; small?: string };
+    const title = i ? 'h2' : 'h1';
+    return `<article class="step${i ? '' : ' on'}" data-step-id="${id}" data-tone="${DARK.includes(id) ? 'dark' : 'light'}" data-name="${step.name}"><div class="caption">
+<${title} data-words>${step.title}</${title}><p class="line" style="--after:1.5">${step.line}</p>
+${step.cta ? `<a class="cta line" data-cue="cta" href="${store}">${step.cta}</a>` : ''}${step.small ? `<p class="small line" style="--after:1.5">${step.small}</p>` : ''}</div></article>`;
+  });
+  const { after } = copy;
+  return `<!doctype html>
+<html lang="${copy.lang}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>${copy.title}</title>
+<meta name="description" content="${copy.description}">
+<meta name="theme-color" content="#fdf3e3">
+<link rel="icon" href="${root}icon.png">
+<link rel="canonical" href="${site}${copy.path}">
+${locales.map(({ lang, path }) => `<link rel="alternate" hreflang="${lang}" href="${site}${path}">`).join('\n')}
+<link rel="alternate" hreflang="x-default" href="${site}">
+<meta property="og:type" content="website"><meta property="og:title" content="${copy.title}"><meta property="og:description" content="${copy.description}">
+<meta property="og:url" content="${site}${copy.path}"><meta property="og:image" content="${site}share-${copy.lang}.jpg"><meta name="twitter:card" content="summary_large_image">
+<link rel="preload" href="${root}fonts/young-serif.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="${root}style.css">
+</head>
+<body>
+<main class="story" data-tone="light" data-step="cover" aria-label="${copy.aria}">
+${LIVE}
+<span class="brand">BANJEN</span>
+${steps.join('\n')}
+<a class="get" href="${store}">${copy.get}</a>
+<div class="world" aria-hidden="true">
+${score.steps.map(({ id }, i) => `<div class="sky ${SKIES[i]}${i ? '' : ' on'}" data-in="${id}"></div>`).join('')}
+<div class="rig"><div class="camera"><div class="jolt"><svg class="scene" viewBox="0 0 1600 1000">${drawScene(copy as never)}</svg></div></div></div>
+<div class="grain"></div>
+</div>
+</main>
+<section class="after" id="more">
+<div class="tunings"><h2>${after.tunings}</h2><ul>${Object.entries(TUNINGS).map(([id, all]) => `<li><span class="notes">${notes(all)}</span>${after.names[id as keyof typeof TUNINGS]}</li>`).join('')}</ul></div>
+<div class="answers"><h2>${after.answersTitle}</h2><dl>${after.answers.map(([ask, answer]) => `<div><dt>${ask}</dt><dd>${answer}</dd></div>`).join('')}</dl></div>
+<div class="end"><h2>${after.endTitle}</h2><p>${after.end}</p><a class="cta" href="${store}">${copy.steps.cover.cta}</a></div>
+<footer class="foot"><a href="${copy.other.href}" hreflang="${locales.find(({ lang }) => lang !== copy.lang)!.lang}">${copy.other.label}</a><a href="${REPO}/blob/master/docs/PRIVACY_POLICY.md">${after.privacy}</a><a href="${REPO}">${after.code}</a></footer>
+</section>
+<script type="application/json" id="page">${JSON.stringify({ labels: copy.labels, root })}</script>
+<script type="module" src="${root}main.js" onerror="delete document.querySelector('.story').dataset.live"></script>
+</body>
+</html>
+`;
+}

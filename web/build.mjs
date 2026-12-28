@@ -1,0 +1,21 @@
+// Builds the static site into dist/. SITE is the public address, for canonical links and the share picture.
+import { build } from 'esbuild';
+import { cp, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
+
+const site = process.env.SITE ?? 'http://127.0.0.1:4173/';
+const locales = await Promise.all(['en', 'pt-BR'].map(async (lang) => JSON.parse(await readFile(`copy/${lang}.json`, 'utf8'))));
+
+await rm('dist', { recursive: true, force: true });
+await mkdir('dist', { recursive: true });
+const [, page] = await Promise.all([
+  build({ entryPoints: ['src/main.ts'], bundle: true, format: 'esm', target: 'es2022', minify: true, outfile: 'dist/main.js' }),
+  build({ entryPoints: ['src/page.ts'], bundle: true, format: 'esm', write: false }),
+  build({ stdin: { contents: '@import "./src/story/story.css";@import "./src/scene.css";', loader: 'css', resolveDir: '.' }, bundle: true, minify: true, external: ['fonts/*', '*.png'], outfile: 'dist/style.css' }),
+  cp('public', 'dist', { recursive: true, filter: (path) => !path.includes('.traces') }),
+]);
+const { drawPage } = await import(`data:text/javascript;base64,${Buffer.from(page.outputFiles[0].contents).toString('base64')}`);
+for (const copy of locales) {
+  await mkdir(`dist/${copy.path}`, { recursive: true });
+  await writeFile(`dist/${copy.path}index.html`, drawPage(copy, locales, site));
+}
+console.log(`dist/ for ${site}`);

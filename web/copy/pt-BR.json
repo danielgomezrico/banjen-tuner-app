@@ -1,0 +1,123 @@
+{
+  "lang": "pt-BR",
+  "path": "pt/",
+  "store": "pt_BR",
+  "title": "Banjen: afine seu banjo de ouvido",
+  "description": "Toque numa corda, ouça a nota e gire a tarraxa até os dois sons virarem um só. Afinador de banjo grátis para Android. Sem microfone, sem internet, sem cadastro.",
+  "aria": "Como um banjo fica afinado com o Banjen",
+  "other": {
+    "label": "English",
+    "href": "../"
+  },
+  "steps": {
+    "cover": {
+      "name": "Começo",
+      "title": "Afine seu banjo de ouvido.",
+      "line": "Toque numa corda. O Banjen segura a nota até a sua chegar lá.",
+      "cta": "Baixar grátis no Google Play",
+      "small": "Para Android. Não precisa de microfone."
+    },
+    "sour": {
+      "name": "A corda desafinada",
+      "title": "Aí uma corda desafina.",
+      "line": "Ontem estava tudo certo."
+    },
+    "pile": {
+      "name": "O celular",
+      "title": "Você pede ajuda ao celular.",
+      "line": "Mas antes ele tem umas perguntas."
+    },
+    "hush": {
+      "name": "Uma nota",
+      "title": "Só a nota, por favor.",
+      "line": "Um toque, um som contínuo. Ele não para, e as duas mãos ficam livres."
+    },
+    "match": {
+      "name": "O encontro",
+      "title": "Gire até dois virarem um.",
+      "line": "Ouviu a ondulação? Ela fica mais lenta quando você chega perto. Quando some, afinou."
+    },
+    "play": {
+      "name": "Afinado",
+      "title": "Quatro cordas. Todas suas.",
+      "line": "Ré, Sol, Si, Ré. E ninguém precisou olhar pra agulha."
+    },
+    "rest": {
+      "name": "Tocar",
+      "title": "Agora guarde o celular.",
+      "line": "O instrumento está pronto. Você também.",
+      "cta": "Baixar o Banjen, grátis"
+    }
+  },
+  "slips": {
+    "account": "Crie uma conta",
+    "ad": "Pular em 5",
+    "mic": "Usar microfone?",
+    "trial": "Assine já!",
+    "update": "Atualizar",
+    "banjen": "Banjen",
+    "yours": "a sua corda"
+  },
+  "labels": {
+    "steps": "Passos da história",
+    "next": "Próximo passo",
+    "auto": {
+      "playing": "Pausar",
+      "paused": "Continuar",
+      "ended": "Ver de novo"
+    },
+    "sound": {
+      "playing": "Desligar o som",
+      "starting": "Desligar o som",
+      "blocked": "Ligar o som",
+      "off": "Ligar o som"
+    }
+  },
+  "after": {
+    "tunings": "A sua afinação deve estar aqui.",
+    "four": "4 cordas",
+    "five": "5 cordas",
+    "names": {
+      "standard": "Padrão",
+      "plectrum": "Plectrum",
+      "chicago": "Chicago",
+      "openG": "5 cordas, Sol aberto",
+      "doubleC": "5 cordas, double C",
+      "modal": "5 cordas, modal",
+      "dropC": "5 cordas, drop C",
+      "openD": "5 cordas, Ré aberto"
+    },
+    "answersTitle": "Sem rodeios.",
+    "answers": [
+      [
+        "É grátis mesmo?",
+        "É. Sem assinatura e sem cadastro. Um anúncio pequeno fica na tela principal enquanto nada está tocando, e some quando você toca numa corda."
+      ],
+      [
+        "Precisa do microfone?",
+        "Não. O Banjen toca, você escuta. Não há nada para permitir."
+      ],
+      [
+        "Precisa de internet?",
+        "Não. As notas são geradas no próprio celular."
+      ],
+      [
+        "Nunca afinei de ouvido.",
+        "Comece um pouco abaixo e gire devagar. Enquanto os dois sons não combinam, você ouve uma ondulação. Quando ela some, afinou."
+      ],
+      [
+        "Vou arrebentar uma corda?",
+        "Suba devagar e nunca force a tarraxa. Se a corda estiver muito acima da nota, afrouxe primeiro e volte a subir."
+      ],
+      [
+        "Tem para iPhone?",
+        "Ainda não. O Banjen está no Android."
+      ]
+    ],
+    "endTitle": "Toque numa corda.",
+    "end": "Grátis, para Android. Sem cadastro.",
+    "privacy": "Privacidade",
+    "code": "Código-fonte"
+  },
+  "get": "Baixar"
+}

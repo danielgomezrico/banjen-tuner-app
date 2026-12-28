@@ -1,0 +1,123 @@
+{
+  "lang": "en",
+  "path": "",
+  "store": "en",
+  "title": "Banjen: tune your banjo by ear",
+  "description": "Tap a string, hear the note, turn the peg until the two sounds become one. A free banjo tuner for Android. No microphone, no internet, no account.",
+  "aria": "How a banjo gets in tune with Banjen",
+  "other": {
+    "label": "Português",
+    "href": "pt/"
+  },
+  "steps": {
+    "cover": {
+      "name": "Start",
+      "title": "Tune your banjo by ear.",
+      "line": "Tap a string. Banjen holds the note until yours matches.",
+      "cta": "Get it free on Google Play",
+      "small": "For Android. No microphone needed."
+    },
+    "sour": {
+      "name": "One sour string",
+      "title": "Then one string goes sour.",
+      "line": "It was fine last night."
+    },
+    "pile": {
+      "name": "The phone",
+      "title": "So you ask your phone.",
+      "line": "It has a few questions first."
+    },
+    "hush": {
+      "name": "One note",
+      "title": "Just the note, please.",
+      "line": "One tap, one steady tone. It keeps going, so both your hands are free."
+    },
+    "match": {
+      "name": "The match",
+      "title": "Turn until two become one.",
+      "line": "Hear the wobble? It slows down as you get close. When it’s gone, you’re there."
+    },
+    "play": {
+      "name": "In tune",
+      "title": "Four strings. All yours.",
+      "line": "D, G, B, D. And nobody had to read a needle."
+    },
+    "rest": {
+      "name": "Play",
+      "title": "Now put the phone away.",
+      "line": "The banjo is ready. So are you.",
+      "cta": "Get Banjen, free"
+    }
+  },
+  "slips": {
+    "account": "Create an account",
+    "ad": "Skip ad in 5",
+    "mic": "Allow microphone?",
+    "trial": "Free trial!",
+    "update": "Update now",
+    "banjen": "Banjen",
+    "yours": "your string"
+  },
+  "labels": {
+    "steps": "Steps of the story",
+    "next": "Next step",
+    "auto": {
+      "playing": "Pause",
+      "paused": "Go on",
+      "ended": "Watch again"
+    },
+    "sound": {
+      "playing": "Turn the sound off",
+      "starting": "Turn the sound off",
+      "blocked": "Turn the sound on",
+      "off": "Turn the sound on"
+    }
+  },
+  "after": {
+    "tunings": "Your banjo is probably in here.",
+    "four": "4 strings",
+    "five": "5 strings",
+    "names": {
+      "standard": "Standard",
+      "plectrum": "Plectrum",
+      "chicago": "Chicago",
+      "openG": "5-string, open G",
+      "doubleC": "5-string, double C",
+      "modal": "5-string, modal",
+      "dropC": "5-string, drop C",
+      "openD": "5-string, open D"
+    },
+    "answersTitle": "Straight answers.",
+    "answers": [
+      [
+        "Is it really free?",
+        "Yes. No subscription, no account. A small ad sits on the main screen while nothing is playing, and goes away when you tap a string."
+      ],
+      [
+        "Does it need the microphone?",
+        "No. Banjen plays, you listen. There is nothing to allow."
+      ],
+      [
+        "Does it need internet?",
+        "No. The notes are made on your phone."
+      ],
+      [
+        "I’ve never tuned by ear.",
+        "Start a little low and turn slowly. While the two sounds disagree you hear a wobble. When it stops, you are in tune."
+      ],
+      [
+        "Will I break a string?",
+        "Go up slowly and never force the peg. If a string is far above the note, loosen it first and come back up."
+      ],
+      [
+        "Is there an iPhone version?",
+        "Not yet. Banjen is on Android."
+      ]
+    ],
+    "endTitle": "Tap a string.",
+    "end": "Free, for Android. No account.",
+    "privacy": "Privacy",
+    "code": "Source code"
+  },
+  "get": "Get Banjen"
+}
