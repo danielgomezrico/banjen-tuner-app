@@ -56,7 +56,7 @@ class MicCheckFlowTest {
     }
 
     private fun turnOnWithHeadphones() {
-        rule.onNodeWithTag("mic_check_link").performClick()
+        rule.onNodeWithTag("mic_check_button").performClick()
         rule.runOnUiThread {
             tuner.setHeadphones(true)
             tuner.capture.stop()
@@ -101,7 +101,7 @@ class MicCheckFlowTest {
         turnOnWithHeadphones()
         rule.onNodeWithTag("mic_check_strip").assertIsDisplayed()
         rule.onNodeWithTag("mic_check_turn_off").performClick()
-        rule.onNodeWithTag("mic_check_link").assertIsDisplayed()
+        rule.onNodeWithTag("mic_check_button").assertIsDisplayed()
         assertFalse(tuner.state.enabled)
     }
 

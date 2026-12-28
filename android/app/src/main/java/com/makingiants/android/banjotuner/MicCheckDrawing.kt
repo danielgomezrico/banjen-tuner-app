@@ -58,7 +58,7 @@ internal class StringColumn(
 
 /** Opacity of a string that is not the selected one, while the check is listening. */
 internal fun asideAlpha(
-    check: MicCheck,
+    check: MatchPose,
     distance: Int,
 ): Float {
     val wake = if (check.moment >= 0) MatchMoment.wake(check.moment, distance, check.allDone) else 0.0
@@ -66,13 +66,13 @@ internal fun asideAlpha(
 }
 
 internal fun DrawScope.sway(
-    check: MicCheck,
+    check: MatchPose,
     distance: Int,
 ): Float = if (check.moment < 0) 0f else MatchMoment.swing(check.moment, distance, check.allDone).dp.toPx()
 
 /** The matched string's colour washing over the screen. */
 internal fun DrawScope.drawMatchGlow(
-    check: MicCheck,
+    check: MatchPose,
     centerX: Float,
     color: Color,
 ) {
@@ -94,7 +94,7 @@ internal fun DrawScope.drawMatchGlow(
 
 /** Rings leaving the string; [avoid] keeps them off the words. */
 internal fun DrawScope.drawMatchEchoes(
-    check: MicCheck,
+    check: MatchPose,
     column: StringColumn,
     color: Color,
     avoid: Rect,
@@ -122,7 +122,7 @@ internal fun DrawScope.drawMatchEchoes(
 
 /** Banjen's string and the player's, or the one string they became. */
 internal fun DrawScope.drawMicPair(
-    check: MicCheck,
+    check: MatchPose,
     column: StringColumn,
     wordsBottom: Float,
     idle: Color,
@@ -193,7 +193,7 @@ internal fun DrawScope.drawDoneString(
 /** The note being matched, large enough that it is never in doubt. */
 internal fun DrawScope.drawMatchLabel(
     measurer: TextMeasurer,
-    check: MicCheck,
+    check: MatchPose,
     note: String,
     ordinal: String,
     centerX: Float,
@@ -296,7 +296,7 @@ private fun wavyString(
     seconds: Float,
 ) = string(from, to) { p -> x + amplitude * sin(PI * p).toFloat() * sin(2 * PI * (3 * p + 4.0 * seconds)).toFloat() }
 
-private fun swayingString(
+internal fun swayingString(
     x: Float,
     from: Float,
     to: Float,
@@ -317,7 +317,7 @@ private fun string(
 
 /** One filled shape whose width follows the zip from the label to the string's far end. */
 private fun DrawScope.zippedString(
-    check: MicCheck,
+    check: MatchPose,
     x: Float,
     from: Float,
     to: Float,

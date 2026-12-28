@@ -1,13 +1,28 @@
 package com.makingiants.android.banjotuner
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.SizeTransform
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.LinearOutSlowInEasing
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
@@ -20,20 +35,26 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -42,12 +63,11 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.SpanStyle
-import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.LineBreak
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
-import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
@@ -57,6 +77,8 @@ private val Rule = Color(0xFFD6C9A8)
 private val SoftInk = Color(0xFF5C4A3E)
 private val PillBorder = Color(0xFF6B4035)
 private val PillShape = RoundedCornerShape(50)
+private val MicButtonHeight = 52.dp
+private val Balanced = TextStyle(lineBreak = LineBreak.Heading)
 
 @Composable
 fun micWords(state: MicCheckState): MicWords? {
@@ -125,28 +147,52 @@ fun micWords(state: MicCheckState): MicWords? {
     }
 }
 
-/** The quiet way in, shown while the check is off. */
+/** The way in, shown while the check is off. */
 @Composable
-fun MicCheckLink(
+fun MicCheckButton(
     justTurnedOff: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Text(
-        text = stringResource(if (justTurnedOff) R.string.mic_is_off else R.string.mic_check),
-        color = SoftInk,
-        fontSize = 16.sp,
-        textDecoration = if (justTurnedOff) null else TextDecoration.Underline,
+    val interactionSource = remember { MutableInteractionSource() }
+    val pressed by interactionSource.collectIsPressedAsState()
+    val scale by animateFloatAsState(if (pressed) 0.94f else 1f, tween(100), label = "mic-button-scale")
+    val fill by animateColorAsState(if (justTurnedOff) Paper else MicInk, tween(250), label = "mic-button-fill")
+    AnimatedContent(
+        targetState = justTurnedOff,
+        contentAlignment = Alignment.Center,
+        transitionSpec = { fadeIn(tween(200)) togetherWith fadeOut(tween(120)) using SizeTransform(clip = false) },
+        label = "mic-button",
         modifier =
             modifier
-                .testTag("mic_check_link")
+                .testTag("mic_check_button")
+                .graphicsLayer(scaleX = scale, scaleY = scale)
                 .clip(PillShape)
-                .clickable(enabled = !justTurnedOff, role = Role.Button, onClick = onClick)
-                .heightIn(min = 48.dp)
-                .padding(vertical = 12.dp)
-                .background(Paper.copy(alpha = 0.85f), PillShape)
-                .padding(horizontal = 12.dp),
-    )
+                .background(fill)
+                .border(1.dp, PillBorder, PillShape)
+                .clickable(
+                    interactionSource = interactionSource,
+                    indication = LocalIndication.current,
+                    enabled = !justTurnedOff,
+                    role = Role.Button,
+                    onClick = onClick,
+                ),
+    ) { off ->
+        val ink = if (off) SoftInk else Paper
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            modifier = Modifier.heightIn(min = MicButtonHeight).padding(start = 16.dp, end = 20.dp),
+        ) {
+            Icon(if (off) AppIcons.MicOff else AppIcons.Mic, contentDescription = null, tint = ink, modifier = Modifier.size(22.dp))
+            Text(
+                stringResource(if (off) R.string.mic_is_off else R.string.mic_check),
+                color = ink,
+                fontSize = 17.sp,
+                fontWeight = FontWeight.SemiBold,
+            )
+        }
+    }
 }
 
 /** Always visible while the check is on, so turning it off is one tap. */
@@ -354,91 +400,124 @@ fun MicCheckSettingRow(
 /** Shown before Android's own permission question, so that question is no surprise. */
 @Composable
 fun MicIntroSheet(
+    reducedMotion: Boolean,
     onTurnOn: () -> Unit,
     onDismiss: () -> Unit,
 ) {
     MicSheet(
         title = stringResource(R.string.mic_intro_title),
+        body = stringResource(R.string.mic_intro_body),
         primary = stringResource(R.string.mic_turn_on),
+        primaryIcon = AppIcons.Mic,
         secondary = stringResource(R.string.mic_not_now),
+        plays = true,
+        reducedMotion = reducedMotion,
         onPrimary = onTurnOn,
         onDismiss = onDismiss,
     ) {
-        Row(modifier = Modifier.fillMaxWidth()) {
-            LegendItem(stringResource(R.string.mic_word_low).replace('\n', ' '), yours = -11)
-            LegendItem(stringResource(R.string.mic_word_high).replace('\n', ' '), yours = 11)
-            LegendItem(stringResource(R.string.mic_word_in_tune).replace('\n', ' '), yours = null)
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(16.dp),
+            modifier = Modifier.rise(2).padding(top = 22.dp).fillMaxWidth(),
+        ) {
+            IconNote(AppIcons.Headphones, stringResource(R.string.mic_tip_headphones))
+            IconNote(AppIcons.Lock, stringResource(R.string.mic_intro_permission))
         }
-        SheetText(buildAnnotatedString { append(stringResource(R.string.mic_intro_body)) })
-        SheetText(
-            buildAnnotatedString {
-                withStyle(SpanStyle(fontWeight = FontWeight.Bold)) { append(stringResource(R.string.mic_intro_headphones)) }
-                append(" ")
-                append(stringResource(R.string.mic_intro_headphones_why))
-            },
-        )
-        SheetText(buildAnnotatedString { append(stringResource(R.string.mic_intro_permission)) })
     }
 }
 
 @Composable
 fun MicBlockedSheet(
+    reducedMotion: Boolean,
     onOpenSettings: () -> Unit,
     onDismiss: () -> Unit,
 ) {
     MicSheet(
         title = stringResource(R.string.mic_blocked_title),
+        body = stringResource(R.string.mic_blocked_body),
         primary = stringResource(R.string.mic_open_settings),
         secondary = stringResource(R.string.mic_keep_by_ear),
+        plays = false,
+        reducedMotion = reducedMotion,
         onPrimary = onOpenSettings,
         onDismiss = onDismiss,
-    ) {
-        SheetText(buildAnnotatedString { append(stringResource(R.string.mic_blocked_body)) })
-    }
+    )
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun MicSheet(
     title: String,
+    body: String,
     primary: String,
     secondary: String,
+    plays: Boolean,
+    reducedMotion: Boolean,
     onPrimary: () -> Unit,
     onDismiss: () -> Unit,
-    content: @Composable () -> Unit,
+    primaryIcon: ImageVector? = null,
+    notes: @Composable () -> Unit = {},
 ) {
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
         containerColor = Paper,
+        dragHandle = null,
     ) {
-        Column(modifier = Modifier.navigationBarsPadding().padding(start = 24.dp, end = 24.dp, bottom = 16.dp)) {
+        Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.navigationBarsPadding().padding(bottom = 12.dp)) {
             Column(
-                verticalArrangement = Arrangement.spacedBy(16.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
                 modifier = Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()),
             ) {
+                MatchScene(plays, reducedMotion, Paper)
                 Text(
                     title,
                     color = MicInk,
-                    fontSize = 26.sp,
-                    lineHeight = 31.sp,
-                    fontWeight = FontWeight.Bold,
-                    modifier = Modifier.semantics { heading() },
+                    fontSize = 23.sp,
+                    lineHeight = 29.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    textAlign = TextAlign.Center,
+                    style = Balanced,
+                    modifier =
+                        Modifier
+                            .rise(0)
+                            .padding(start = 28.dp, end = 28.dp, top = 12.dp)
+                            .semantics { heading() },
                 )
-                content()
+                Text(
+                    body,
+                    color = SoftInk,
+                    fontSize = 17.sp,
+                    lineHeight = 25.sp,
+                    textAlign = TextAlign.Center,
+                    style = Balanced,
+                    modifier = Modifier.rise(1).padding(start = 28.dp, end = 28.dp, top = 8.dp),
+                )
+                Box(Modifier.padding(horizontal = 24.dp)) { notes() }
             }
             Button(
                 onClick = onPrimary,
                 colors = ButtonDefaults.buttonColors(containerColor = MicInk, contentColor = Paper),
-                modifier = Modifier.padding(top = 20.dp).fillMaxWidth().heightIn(min = 60.dp),
+                modifier =
+                    Modifier
+                        .rise(3)
+                        .padding(start = 24.dp, end = 24.dp, top = 22.dp)
+                        .fillMaxWidth()
+                        .heightIn(min = 60.dp),
             ) {
+                if (primaryIcon != null) {
+                    Icon(primaryIcon, contentDescription = null, modifier = Modifier.padding(end = 8.dp).size(22.dp))
+                }
                 Text(primary, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
             }
-            OutlinedButton(
+            TextButton(
                 onClick = onDismiss,
-                border = BorderStroke(1.dp, PillBorder),
-                colors = ButtonDefaults.outlinedButtonColors(contentColor = MicInk),
-                modifier = Modifier.padding(top = 8.dp).fillMaxWidth().heightIn(min = 60.dp),
+                colors = ButtonDefaults.textButtonColors(contentColor = MicInk),
+                modifier =
+                    Modifier
+                        .rise(4)
+                        .padding(start = 24.dp, end = 24.dp, top = 4.dp)
+                        .fillMaxWidth()
+                        .heightIn(min = 52.dp),
             ) {
                 Text(secondary, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
             }
@@ -446,34 +525,37 @@ private fun MicSheet(
     }
 }
 
+/** Fades and floats in, each [order] a beat after the one before. */
 @Composable
-private fun SheetText(text: androidx.compose.ui.text.AnnotatedString) {
-    Text(text, color = MicInk, fontSize = 18.sp, lineHeight = 26.sp)
+private fun Modifier.rise(order: Int): Modifier {
+    val shown = remember { Animatable(0f) }
+    LaunchedEffect(Unit) { shown.animateTo(1f, tween(420, delayMillis = 160 + 80 * order, easing = LinearOutSlowInEasing)) }
+    return graphicsLayer {
+        alpha = shown.value
+        translationY = (1 - shown.value) * 22.dp.toPx()
+    }
 }
 
-/** [yours] is the dashed line's side in dp; null draws the joined string. */
 @Composable
-private fun androidx.compose.foundation.layout.RowScope.LegendItem(
-    label: String,
-    yours: Int?,
+private fun RowScope.IconNote(
+    icon: ImageVector,
+    text: String,
 ) {
     Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.weight(1f)) {
-        Canvas(modifier = Modifier.size(64.dp, 56.dp)) {
-            val x = center.x - (yours ?: 0) / 2f * density
-
-            fun line(
-                at: Float,
-                color: Color,
-                width: Float,
-                dashes: PathEffect? = null,
-            ) = drawLine(color, Offset(at, 0f), Offset(at, size.height), width * density, pathEffect = dashes)
-            line(x, Color(0xFF9C5C2A), if (yours == null) 32f else 8f)
-            line(x, Color(0xFFE89C5A), if (yours == null) 26f else 5f)
-            if (yours != null) {
-                val dashes = PathEffect.dashPathEffect(floatArrayOf(16 * density, 9 * density))
-                line(center.x + yours * density, MicInk, 3.5f, dashes)
-            }
-        }
-        Text(label, color = MicInk, fontSize = 16.sp, textAlign = TextAlign.Center)
+        Icon(
+            icon,
+            contentDescription = null,
+            tint = MicInk,
+            modifier = Modifier.background(StripPaper, PillShape).padding(11.dp).size(22.dp),
+        )
+        Text(
+            text,
+            color = SoftInk,
+            fontSize = 15.sp,
+            lineHeight = 20.sp,
+            textAlign = TextAlign.Center,
+            style = Balanced,
+            modifier = Modifier.padding(top = 8.dp),
+        )
     }
 }

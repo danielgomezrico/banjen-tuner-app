@@ -51,10 +51,8 @@
   <string name="mic_said_in_tune">%1$s is in tune</string>
   <string name="mic_said_all_in_tune">All strings are in tune</string>
   <string name="mic_intro_title">See your string beside Banjen’s</string>
-  <string name="mic_intro_body">Play any string and Banjen finds its note. The solid line is Banjen. The dashed line is your string, heard through the microphone. Turn the peg until they become one.</string>
-  <string name="mic_intro_headphones">Headphones work best.</string>
-  <string name="mic_intro_headphones_why">Without wired headphones, the tone and the microphone take turns.</string>
-  <string name="mic_intro_permission">Next, your phone will ask to let Banjen use the microphone. Nothing is recorded or sent. You can turn the mic check off any time at the bottom of the screen.</string>
+  <string name="mic_intro_body">Play any string. The solid line is Banjen, the dashed line is yours. Turn the peg until they become one.</string>
+  <string name="mic_intro_permission">Your phone will ask first. Nothing is recorded or sent.</string>
   <string name="mic_turn_on">Turn on mic check</string>
   <string name="mic_not_now">Not now</string>
   <string name="mic_blocked_title">Banjen can’t use the microphone</string>

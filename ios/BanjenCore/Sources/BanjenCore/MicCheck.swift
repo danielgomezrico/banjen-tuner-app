@@ -14,7 +14,7 @@ public enum MicCheckPhase: Sendable, Equatable {
 
 /// Decides what the microphone check shows. All times are milliseconds from one monotonic clock.
 /// Mirrors MicCheck.kt.
-public struct MicCheck: Sendable {
+public struct MicCheck: MatchPose, Sendable {
     public static let holdMs = 500.0
     public static let toneMs = 2500.0
     public static let listenMs = 5000.0

@@ -65,9 +65,9 @@ struct EarView: View {
                     )
                     .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { stripHeight = $0 }
                 } else {
-                    // Sits above the banner's place whether or not the banner shows, so it never moves.
-                    MicCheckLink(justTurnedOff: viewModel.micJustTurnedOff) { viewModel.askForMicCheck() }
-                        .padding(.bottom, 62)
+                    // Sits clear of the banner's place whether or not the banner shows, so it never moves or invites a stray ad tap.
+                    MicCheckButton(justTurnedOff: viewModel.micJustTurnedOff) { viewModel.askForMicCheck() }
+                        .padding(.bottom, 74)
                 }
             }
 
@@ -226,7 +226,7 @@ private struct PillIconButton: View {
 }
 
 // Press-scale feedback via ButtonStyle (no competing gesture → taps stay reliable).
-private struct PressScaleButtonStyle: ButtonStyle {
+struct PressScaleButtonStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .scaleEffect(configuration.isPressed ? 0.92 : 1.0)

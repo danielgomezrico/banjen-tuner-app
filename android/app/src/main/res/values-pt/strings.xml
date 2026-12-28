@@ -50,10 +50,8 @@
   <string name="mic_said_in_tune">%1$s está afinada</string>
   <string name="mic_said_all_in_tune">Todas as cordas estão afinadas</string>
   <string name="mic_intro_title">Veja sua corda ao lado da do Banjen</string>
-  <string name="mic_intro_body">Toque qualquer corda e o Banjen reconhece a nota. A linha contínua é o Banjen. A linha tracejada é a sua corda, ouvida pelo microfone. Gire a tarraxa até virarem uma só.</string>
-  <string name="mic_intro_headphones">Com fones funciona melhor.</string>
-  <string name="mic_intro_headphones_why">Sem fones com fio, o tom e o microfone se revezam.</string>
-  <string name="mic_intro_permission">Em seguida, o telefone vai perguntar se o Banjen pode usar o microfone. Nada é gravado nem enviado. Você pode desligar a verificação quando quiser, na parte de baixo da tela.</string>
+  <string name="mic_intro_body">Toque qualquer corda. A linha contínua é o Banjen, a tracejada é a sua. Gire a tarraxa até virarem uma só.</string>
+  <string name="mic_intro_permission">O telefone vai perguntar antes. Nada é gravado nem enviado.</string>
   <string name="mic_turn_on">Ligar</string>
   <string name="mic_not_now">Agora não</string>
   <string name="mic_blocked_title">O Banjen não pode usar o microfone</string>

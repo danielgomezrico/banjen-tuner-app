@@ -585,11 +585,11 @@ class EarActivity : ComponentActivity() {
                         modifier = Modifier.align(Alignment.BottomCenter).onSizeChanged { micStripHeight = it.height },
                     )
                 } else {
-                    // Sits above the banner's place whether or not the banner shows, so it never moves.
-                    MicCheckLink(
+                    // Sits clear of the banner's place whether or not the banner shows, so it never moves or invites a stray ad tap.
+                    MicCheckButton(
                         justTurnedOff = micJustTurnedOff,
                         onClick = ::askForMicCheck,
-                        modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 62.dp),
+                        modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 74.dp),
                     )
                 }
 
@@ -776,6 +776,7 @@ class EarActivity : ComponentActivity() {
 
         if (showMicIntro) {
             MicIntroSheet(
+                reducedMotion = reducedMotion,
                 onTurnOn = {
                     showMicIntro = false
                     askingForMic = true
@@ -787,6 +788,7 @@ class EarActivity : ComponentActivity() {
 
         if (showMicBlocked) {
             MicBlockedSheet(
+                reducedMotion = reducedMotion,
                 onOpenSettings = {
                     showMicBlocked = false
                     openAppSettings()
