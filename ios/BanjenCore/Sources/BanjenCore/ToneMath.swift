@@ -3,12 +3,19 @@ import Foundation
 public let TONE_SAMPLE_RATE: Int = 44100
 public let AMPLITUDE_SCALE: Float = 0.7
 
-public func generateSineWaveSamples(frequency: Float, sampleRate: Int, numSamples: Int) -> [Int16] {
+/// A phone speaker hardly plays a pure tone this low; its overtones let the ear hear the pitch anyway.
+private let lowToneHz: Float = 115
+private let pureTone = [1.0]
+private let lowTone = [0.3, 0.3, 0.2, 0.2]
+
+public func generateToneSamples(frequency: Float, sampleRate: Int, numSamples: Int) -> [Int16] {
     var samples = [Int16](repeating: 0, count: numSamples)
     let twoPiF = 2.0 * Double.pi * Double(frequency)
+    let overtones = frequency < lowToneHz ? lowTone : pureTone
     for i in 0 ..< numSamples {
         let t = Double(i) / Double(sampleRate)
-        let value = sin(twoPiF * t)
+        var value = 0.0
+        for (index, strength) in overtones.enumerated() { value += strength * sin(twoPiF * Double(index + 1) * t) }
         samples[i] = Int16(Int(value * Double(Int16.max) * Double(AMPLITUDE_SCALE)))
     }
     return samples

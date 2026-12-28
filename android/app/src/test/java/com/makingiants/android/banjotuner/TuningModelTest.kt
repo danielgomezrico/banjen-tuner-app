@@ -97,4 +97,22 @@ class TuningModelTest {
         assertEquals("4-String Banjo", instruments[0].name)
         assertEquals("5-String Banjo", instruments[1].name)
     }
+
+    @Test
+    fun `tenor banjo and mandolin GDAE are an octave apart`() {
+        val tenor = FOUR_STRING_BANJO.tunings.single { it.name == "Irish tenor GDAE" }
+        val mandolin = FOUR_STRING_BANJO.tunings.single { it.name == "Mandolin GDAE" }
+        assertEquals(listOf("G2", "D3", "A3", "E4"), tenor.notes.map { it.name })
+        assertEquals(listOf("G3", "D4", "A4", "E5"), mandolin.notes.map { it.name })
+        assertEquals(98.0f, tenor.notes.first().frequency, 0.1f)
+        tenor.notes.zip(mandolin.notes).forEach { (low, high) -> assertEquals(high.frequency, low.frequency * 2, 0.01f) }
+    }
+
+    /** The app saves the position of the chosen tuning. */
+    @Test
+    fun `tunings keep their saved positions`() =
+        assertEquals(
+            listOf("Standard DGBD", "Irish tenor GDAE", "Chicago DGBE", "Plectrum CGBD", "Mandolin GDAE"),
+            FOUR_STRING_BANJO.tunings.map { it.name },
+        )
 }

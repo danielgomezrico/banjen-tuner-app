@@ -42,6 +42,8 @@ class StringDetectionTest {
     private fun together(vararg sounds: FloatArray) =
         FloatArray(sounds.minOf { it.size }) { i -> sounds.sumOf { it[i].toDouble() }.toFloat() }
 
+    private var lastPhase = MicCheckPhase.OFF
+
     /** Milliseconds of advice given for each string from [after] ms on; [selected] -1 lets the check find the string. */
     private fun advised(
         tuning: Tuning,
@@ -61,6 +63,7 @@ class StringDetectionTest {
             now = at
             while (now < at + HOP_MS) {
                 check.tick(now)
+                lastPhase = check.phase
                 if (now >= after && check.phase in advice) shown.merge(tuning.notes[check.active].name, 8.0, Double::plus)
                 now += 8
             }
@@ -221,5 +224,19 @@ class StringDetectionTest {
         val plucked = string(openG.hz()[4]).samples(SECOND)
         for (i in plucked.indices) hum[3 * SECOND + i] = hum[3 * SECOND + i] + plucked[i]
         assertTrue((advised(openG, hum, after = 3000.0)["D4"] ?: 0.0) > 300)
+    }
+
+    @Test
+    fun `each string of a real tenor banjo is named and confirmed, tapped or not`() {
+        val tuning = FOUR_STRING_BANJO.tunings[1]
+        listOf(98.0, 146.83, 220.0, 329.63).forEachIndexed { index, hz ->
+            listOf(0.6, 0.1).forEach { fundamental ->
+                listOf(-1, index).forEach { selected ->
+                    val samples = string(hz, fundamental = fundamental).samples(3 * SECOND / 2)
+                    assertEquals(setOf(tuning.notes[index].name), advised(tuning, samples, selected).keys, "$hz Hz, tapped $selected")
+                    assertEquals(MicCheckPhase.IN_TUNE, lastPhase, "$hz Hz, tapped $selected")
+                }
+            }
+        }
     }
 }

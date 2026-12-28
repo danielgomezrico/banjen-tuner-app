@@ -42,16 +42,23 @@ internal const val AMPLITUDE_SCALE = 0.7f
 // excessive CPU wake-ups.
 private const val WARM_BUFFER_FRAMES = 4096
 
-fun generateSineWaveSamples(
+// A phone speaker hardly plays a pure tone this low; its overtones let the ear hear the pitch anyway.
+private const val LOW_TONE_HZ = 115f
+private val PURE_TONE = listOf(1.0)
+private val LOW_TONE = listOf(0.3, 0.3, 0.2, 0.2)
+
+fun generateToneSamples(
     frequency: Float,
     sampleRate: Int,
     numSamples: Int,
 ): ShortArray {
     val samples = ShortArray(numSamples)
     val twoPiF = 2.0 * PI * frequency
+    val overtones = if (frequency < LOW_TONE_HZ) LOW_TONE else PURE_TONE
     for (i in 0 until numSamples) {
         val t = i.toDouble() / sampleRate
-        val value = sin(twoPiF * t)
+        var value = 0.0
+        overtones.forEachIndexed { index, strength -> value += strength * sin(twoPiF * (index + 1) * t) }
         samples[i] = (value * Short.MAX_VALUE * AMPLITUDE_SCALE).toInt().toShort()
     }
     return samples
@@ -127,7 +134,7 @@ class ToneGenerator(
                 if (!isActive) return@launch
 
                 val loopSamples = calculateLoopSampleCount(frequency, TONE_SAMPLE_RATE)
-                val samples = generateSineWaveSamples(frequency, TONE_SAMPLE_RATE, loopSamples)
+                val samples = generateToneSamples(frequency, TONE_SAMPLE_RATE, loopSamples)
                 val bufferSize = loopSamples * 2
                 val minBuf =
                     AudioTrack.getMinBufferSize(

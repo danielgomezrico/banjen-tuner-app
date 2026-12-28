@@ -5,31 +5,31 @@ import Darwin
 @Suite("ToneMath")
 struct ToneMathTests {
 
-    // MARK: generateSineWaveSamples
+    // MARK: generateToneSamples
 
-    @Test func generateSineWaveSamples_correctLength() {
-        let samples = generateSineWaveSamples(frequency: 440, sampleRate: 44100, numSamples: 1024)
+    @Test func generateToneSamples_correctLength() {
+        let samples = generateToneSamples(frequency: 440, sampleRate: 44100, numSamples: 1024)
         #expect(samples.count == 1024)
     }
 
-    @Test func generateSineWaveSamples_amplitudeBound() {
-        let samples = generateSineWaveSamples(frequency: 440, sampleRate: 44100, numSamples: 4096)
+    @Test func generateToneSamples_amplitudeBound() {
+        let samples = generateToneSamples(frequency: 440, sampleRate: 44100, numSamples: 4096)
         let maxVal = Float(Int16.max) * AMPLITUDE_SCALE
         for s in samples {
             #expect(abs(Float(s)) <= maxVal + 1, "Sample \(s) exceeds amplitude bound \(maxVal)")
         }
     }
 
-    @Test func generateSineWaveSamples_zeroFrequency_allZero() {
+    @Test func generateToneSamples_zeroFrequency_allZero() {
         // sin(0) = 0 for all samples
-        let samples = generateSineWaveSamples(frequency: 0, sampleRate: 44100, numSamples: 64)
+        let samples = generateToneSamples(frequency: 0, sampleRate: 44100, numSamples: 64)
         for s in samples {
             #expect(s == 0)
         }
     }
 
-    @Test func generateSineWaveSamples_nonZeroForNonZeroFreq() {
-        let samples = generateSineWaveSamples(frequency: 440, sampleRate: 44100, numSamples: 1024)
+    @Test func generateToneSamples_nonZeroForNonZeroFreq() {
+        let samples = generateToneSamples(frequency: 440, sampleRate: 44100, numSamples: 1024)
         let hasNonZero = samples.contains { $0 != 0 }
         #expect(hasNonZero)
     }
@@ -82,5 +82,23 @@ struct ToneMathTests {
 
     @Test func amplitudeScale_is0_7() {
         #expect(abs(AMPLITUDE_SCALE - 0.7) < 0.0001)
+    }
+
+    private func strength(_ samples: [Int16], _ hz: Double) -> Double {
+        let turn = 2 * Double.pi * hz / 44100
+        var a = 0.0, b = 0.0
+        for (i, sample) in samples.enumerated() {
+            a += Double(sample) * sin(turn * Double(i))
+            b += Double(sample) * cos(turn * Double(i))
+        }
+        return hypot(a, b)
+    }
+
+    @Test func aToneTooLowForAPhoneSpeaker_hasOvertones_anyOtherIsPure() {
+        let low = generateToneSamples(frequency: 98, sampleRate: 44100, numSamples: 44100)
+        for hz in [196.0, 294, 392] { #expect(strength(low, hz) > 0.4 * strength(low, 98), "\(hz) Hz") }
+        #expect(low.allSatisfy { abs(Float($0)) <= Float(Int16.max) * AMPLITUDE_SCALE + 1 })
+        let c3 = generateToneSamples(frequency: 128, sampleRate: 44100, numSamples: 44100)
+        #expect(strength(c3, 256) < 0.001 * strength(c3, 128))
     }
 }

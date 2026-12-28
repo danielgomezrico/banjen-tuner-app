@@ -40,6 +40,7 @@ fun decodeTuning(encoded: String): Tuning? {
     return Tuning(name, notes)
 }
 
+/** The app saves the position of the chosen tuning, so a new one goes last. */
 val FOUR_STRING_BANJO =
     Instrument(
         name = "4-String Banjo",
@@ -55,12 +56,12 @@ val FOUR_STRING_BANJO =
                     ),
                 ),
                 Tuning(
-                    "Irish GDAE",
+                    "Irish tenor GDAE",
                     listOf(
-                        Note("G3", noteFrequency(55)),
-                        Note("D4", noteFrequency(62)),
-                        Note("A4", noteFrequency(69)),
-                        Note("E5", noteFrequency(76)),
+                        Note("G2", noteFrequency(43)),
+                        Note("D3", noteFrequency(50)),
+                        Note("A3", noteFrequency(57)),
+                        Note("E4", noteFrequency(64)),
                     ),
                 ),
                 Tuning(
@@ -79,6 +80,15 @@ val FOUR_STRING_BANJO =
                         Note("G3", noteFrequency(55)),
                         Note("B3", noteFrequency(59)),
                         Note("D4", noteFrequency(62)),
+                    ),
+                ),
+                Tuning(
+                    "Mandolin GDAE",
+                    listOf(
+                        Note("G3", noteFrequency(55)),
+                        Note("D4", noteFrequency(62)),
+                        Note("A4", noteFrequency(69)),
+                        Note("E5", noteFrequency(76)),
                     ),
                 ),
             ),

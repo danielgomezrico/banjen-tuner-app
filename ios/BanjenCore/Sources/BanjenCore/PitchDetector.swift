@@ -37,8 +37,8 @@ public struct Sound: Sendable, Equatable {
 /// YIN pitch detection that remembers the string that was sounding, to hear the next one over it.
 /// Use one instance per recording and thread. Mirrors PitchDetector.kt.
 public final class PitchDetector {
-    /// Half an octave below the lowest string at the lowest reference pitch, C3.
-    private static let minHz = 88.0
+    /// Half an octave below the lowest string at the lowest reference pitch, G2.
+    private static let minHz = 68.0
     private static let maxHz = 1000.0
     private static let windowSeconds = 2048 / 44100.0
     /// Rumble and mains hum below the lowest string would pull the pitch.
