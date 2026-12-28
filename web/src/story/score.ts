@@ -6,7 +6,10 @@ export type StepScore = {
   id: string;
   cut: Cut;
   cues: Record<string, number>;
-  /** Beats before the story moves on by itself, when it is not the whole step. */
+  /** Beats the change into this step takes: a slam is over before nightfall has begun. */
+  turn: number;
+  /** Beats before the story moves on by itself, when it is not the whole step. No two neighbours alike, or it ticks like a clock.
+   *  Whole bars where the music has a groove. Where it is silent or sparse, any beat. */
   stay?: number;
   /** Force, 1 to 10, of the cues the whole world feels. The mixer reads it too: harder shakes are louder. */
   hits?: Record<string, number>;

@@ -7,7 +7,8 @@
     {
       "id": "cover",
       "cut": "dusk",
-      "stay": 8,
+      "turn": 0.6,
+      "stay": 10,
       "feel": "calm",
       "cues": {"cta": 0.5, "low": 1, "mid": 1.5, "high": 2.5, "top": 3.5, "bird": 6},
       "shots": [{"x": 66, "y": 70, "zoom": 1.04}]
@@ -15,7 +16,8 @@
     {
       "id": "sour",
       "cut": "punch",
-      "stay": 8,
+      "turn": 0.35,
+      "stay": 7,
       "feel": "tension",
       "cues": {"strum": 0.75, "again": 1.5, "sour": 3, "hat": 3.5, "flee": 4, "worse": 5.5},
       "hits": {"strum": 2, "again": 2, "sour": 7, "hat": 2, "worse": 5},
@@ -24,6 +26,8 @@
     {
       "id": "pile",
       "cut": "slam",
+      "turn": 0.3,
+      "stay": 8,
       "feel": "overwhelm",
       "cues": {"phone": 1, "account": 2, "ad": 3, "mic": 3.75, "trial": 4.5, "needle": 5, "update": 5.5, "groan": 6.25},
       "hits": {"phone": 6, "account": 3, "ad": 4, "mic": 4, "trial": 5, "update": 6, "groan": 8},
@@ -32,6 +36,8 @@
     {
       "id": "hush",
       "cut": "hush",
+      "turn": 0.5,
+      "stay": 11,
       "feel": "relief",
       "cues": {"stop": 0, "tap": 3, "tone": 3.25},
       "hits": {"tap": 1},
@@ -41,6 +47,8 @@
     {
       "id": "match",
       "cut": "whip",
+      "turn": 0.4,
+      "stay": 14,
       "feel": "tingle",
       "cues": {"pluck": 1, "first": 2.5, "second": 4, "third": 5.25, "one": 6.5},
       "hits": {"pluck": 3, "first": 2, "second": 2, "third": 2, "one": 5},
@@ -49,6 +57,8 @@
     {
       "id": "play",
       "cut": "iris",
+      "turn": 0.55,
+      "stay": 12,
       "feel": "awe",
       "cues": {"d": 1, "g": 1.75, "b": 2.5, "high": 3.25, "hold": 4, "leap": 5.5, "burst": 5.75},
       "hits": {"d": 2, "g": 2, "b": 3, "high": 4, "leap": 10},
@@ -57,6 +67,7 @@
     {
       "id": "rest",
       "cut": "dusk",
+      "turn": 0.7,
       "feel": "warmth",
       "cues": {"moon": 0, "cta": 1, "off": 1.5, "away": 2.5, "purr": 3.5, "last": 6},
       "shots": [{"x": 66, "y": 70, "zoom": 1.05}],

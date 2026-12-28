@@ -29,3 +29,6 @@ node tool/proof/check_live.mjs        # wheel, swipe, keys, pause, sound, less m
 uv run --with numpy --with scipy python tool/proof/check_wobble.py   # the two notes really beat as written
 tool/proof/share.sh                   # new share pictures
 ```
+
+The skill's `check_score.py` reports "not whole bars" for `cover`, `sour`, `hush` and `match`. On purpose: equal steps felt
+robotic, so each lasts what its own moment needs, and the bar is only broken where the music is silent or sparse.

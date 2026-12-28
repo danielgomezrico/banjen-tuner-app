@@ -26,8 +26,8 @@ export function drawPage(copy: Page, locales: Page[], site: string) {
     const step = copy.steps[id as keyof Page['steps']] as { name: string; title: string; line: string; cta?: string; small?: string };
     const title = i ? 'h2' : 'h1';
     return `<article class="step${i ? '' : ' on'}" data-step-id="${id}" data-tone="${DARK.includes(id) ? 'dark' : 'light'}" data-name="${step.name}"><div class="caption">
-<${title} data-words>${step.title}</${title}><p class="line" style="--after:1.5">${step.line}</p>
-${step.cta ? `<a class="cta line" data-cue="cta" href="${store}">${step.cta}</a>` : ''}${step.small ? `<p class="small line" style="--after:1.5">${step.small}</p>` : ''}</div></article>`;
+<${title} data-words>${step.title}</${title}><p class="line" style="--after:.4">${step.line}</p>
+${step.cta ? `<a class="cta line" data-cue="cta" href="${store}">${step.cta}</a>` : ''}${step.small ? `<p class="small line" style="--after:.6">${step.small}</p>` : ''}</div></article>`;
   });
   const { after } = copy;
   return `<!doctype html>

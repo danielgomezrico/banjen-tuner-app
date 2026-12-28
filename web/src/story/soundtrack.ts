@@ -40,14 +40,14 @@ export function createSoundtrack({ story, button, labels, signal, files, length,
     button.title = labels[state];
   }
 
-  function sync(seamless = false) {
+  function sync(fade: number | null = 0) {
     render();
     if (!unlocked) return;
     if (!wanted || !present) {
       player.stop();
       return;
     }
-    void player.play(tracks[scene.step], scene.startedAt, seamless);
+    void player.play(tracks[scene.step], scene.startedAt, fade);
     const next = tracks[scene.step + 1];
     if (next) player.prepare(next);
   }
@@ -86,9 +86,10 @@ export function createSoundtrack({ story, button, labels, signal, files, length,
   if (wanted) void unlock();
 
   return {
-    enter(step: number, startedAt: number, seamless: boolean) {
+    /** `fade`: seconds the step before takes to go quiet, or null to let it ring out. */
+    enter(step: number, startedAt: number, fade: number | null) {
       scene = { step, startedAt };
-      sync(seamless);
+      sync(fade);
     },
     setPresent(value: boolean) {
       if (value === present) return;
