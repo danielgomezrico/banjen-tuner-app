@@ -58,9 +58,13 @@ class MicCheck {
         /** The first reading takes longer: a microphone can need over a second to start. */
         const val START_MS = 2500.0
 
-        /** At least this flat and right on the pitch of another string, it probably is that other string. */
-        private const val WRONG_STRING_CENTS = 150.0
-        private const val SAME_PITCH_CENTS = 35.0
+        /** At least this far off and near the pitch of another string, it probably is that other string. */
+        private const val WRONG_STRING_CENTS = 120.0
+        private const val SAME_PITCH_CENTS = 75.0
+
+        /** A plucked string fades; a sound that keeps its pitch and level for this long is a hum. */
+        private const val HUM_MS = 1500.0
+        private const val HUM_SWING = 1.25
         private const val NOISY_MS = 1500.0
         private const val NOISE_LEVEL = 0.02
 
@@ -153,6 +157,10 @@ class MicCheck {
         val at: Double,
     )
 
+    /** The current pitch, from 1 Hz, for as long as it sounds at the same level. */
+    private var steady: Heard? = null
+    private var steadyLow = 0.0
+    private var steadyHigh = 0.0
     private var followed = -1
     private var followedAt = 0.0
 
@@ -262,6 +270,14 @@ class MicCheck {
         }
         if (now - at > STALE_MS || isMuted(at) || isMuted(now)) return
         if (confirmed && at - confirmedAt < HAPTIC_MS) return
+        if (isHum(sound, at)) {
+            if (selected < 0 && followed >= 0) {
+                restart(now)
+            } else if (!confirmed) {
+                forgetPitch()
+            }
+            return
+        }
         if (selected < 0 && !follow(sound, at, now)) return
         if (targetHz <= 0) return
         val detectedHz = sound.hz
@@ -284,11 +300,32 @@ class MicCheck {
         val turnedSharp = distance > 0 && hasCents && (cents < -IN_TUNE_CENTS || median() < -IN_TUNE_CENTS)
         if (turnedSharp) recent = recent.filter { it.cents > 0 }
         raw = median()
-        if (!hasCents || turnedSharp) {
+        // Gliding over from another string's pitch would give advice for the pitches between.
+        if (!hasCents || turnedSharp || abs(raw - cents) > WRONG_STRING_CENTS) {
             cents = raw
             hasCents = true
         }
         hz = detectedHz
+    }
+
+    private fun isHum(
+        sound: Sound,
+        at: Double,
+    ): Boolean {
+        if (sound.hz <= 0 || sound.level < QUIET_LEVEL) return false
+        val pitch = 1200 * log2(sound.hz)
+        val since = steady?.takeIf { abs(pitch - it.cents) < STEADY_CENTS }
+        val low = minOf(steadyLow, sound.level)
+        val high = maxOf(steadyHigh, sound.level)
+        if (since == null || high > low * HUM_SWING) {
+            steady = Heard(pitch, at)
+            steadyLow = sound.level
+            steadyHigh = sound.level
+            return false
+        }
+        steadyLow = low
+        steadyHigh = high
+        return at - since.at >= HUM_MS
     }
 
     /** With no string selected, finds the one being plucked. Returns whether this reading belongs to it. */
@@ -441,9 +478,9 @@ class MicCheck {
         if (sounding) beat += MatchMoment.beatHz(targetHz, cents) * dt / 1000
     }
 
-    /** Plucking a lower neighbour must not tell the player to tighten the selected string until it snaps. */
+    /** Plucking a neighbour must not tell the player to turn the selected string's peg, maybe until it snaps. */
     private fun isOtherString() =
-        cents < -WRONG_STRING_CENTS &&
+        abs(cents) > WRONG_STRING_CENTS &&
             targets.withIndex().any { (index, target) ->
                 index != active && abs(1200 * log2(targetHz / target) + cents) < SAME_PITCH_CENTS
             }

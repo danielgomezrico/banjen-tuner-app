@@ -36,9 +36,12 @@ public struct MicCheck: Sendable {
     public static let deafMs = 1000.0
     /// The first reading takes longer: a microphone can need over a second to start.
     public static let startMs = 2500.0
-    /// At least this flat and right on the pitch of another string, it probably is that other string.
-    static let wrongStringCents = 150.0
-    static let samePitchCents = 35.0
+    /// At least this far off and near the pitch of another string, it probably is that other string.
+    static let wrongStringCents = 120.0
+    static let samePitchCents = 75.0
+    /// A plucked string fades; a sound that keeps its pitch and level for this long is a hum.
+    static let humMs = 1500.0
+    static let humSwing = 1.25
     static let noisyMs = 1500.0
     static let noiseLevel = 0.02
     /// Quieter than any plucked string; the detector finds "pitches" in a silent microphone's hum.
@@ -97,6 +100,10 @@ public struct MicCheck: Sendable {
         let at: Double
     }
 
+    /// The current pitch, from 1 Hz, for as long as it sounds at the same level.
+    private var steady: Heard?
+    private var steadyLow = 0.0
+    private var steadyHigh = 0.0
     private var followed = -1
     private var followedAt = 0.0
     /// Readings that don't belong to `followed`; their cents are from 1 Hz.
@@ -188,6 +195,10 @@ public struct MicCheck: Sendable {
         }
         guard now - at <= Self.staleMs, !isMuted(now: at), !isMuted(now: now) else { return }
         if confirmed && at - confirmedAt < Self.hapticMs { return }
+        if isHum(sound, at: at) {
+            if selected < 0 && followed >= 0 { restart(now: now) } else if !confirmed { forgetPitch() }
+            return
+        }
         if selected < 0 && !follow(sound, at: at, now: now) { return }
         guard targetHz > 0 else { return }
         let distance = sound.hz > 0 ? 1200 * log2(sound.hz / targetHz) : .infinity
@@ -208,8 +219,25 @@ public struct MicCheck: Sendable {
         let turnedSharp = distance > 0 && hasCents && (cents < -Self.inTuneCents || median() < -Self.inTuneCents)
         if turnedSharp { recent = recent.filter { $0.cents > 0 } }
         raw = median()
-        if !hasCents || turnedSharp { cents = raw; hasCents = true }
+        // Gliding over from another string's pitch would give advice for the pitches between.
+        if !hasCents || turnedSharp || abs(raw - cents) > Self.wrongStringCents { cents = raw; hasCents = true }
         hz = sound.hz
+    }
+
+    private mutating func isHum(_ sound: Sound, at: Double) -> Bool {
+        if sound.hz <= 0 || sound.level < Self.quietLevel { return false }
+        let pitch = 1200 * log2(sound.hz)
+        let low = min(steadyLow, sound.level)
+        let high = max(steadyHigh, sound.level)
+        guard let since = steady, abs(pitch - since.cents) < Self.steadyCents, high <= low * Self.humSwing else {
+            steady = Heard(cents: pitch, at: at)
+            steadyLow = sound.level
+            steadyHigh = sound.level
+            return false
+        }
+        steadyLow = low
+        steadyHigh = high
+        return at - since.at >= Self.humMs
     }
 
     /// With no string selected, finds the one being plucked. Returns whether this reading belongs to it.
@@ -335,9 +363,9 @@ public struct MicCheck: Sendable {
         if sounding { beat += MatchMoment.beatHz(targetHz: targetHz, cents: cents) * dt / 1000 }
     }
 
-    /// Plucking a lower neighbour must not tell the player to tighten the selected string until it snaps.
+    /// Plucking a neighbour must not tell the player to turn the selected string's peg, maybe until it snaps.
     private var isOtherString: Bool {
-        cents < -Self.wrongStringCents && targets.indices.contains {
+        abs(cents) > Self.wrongStringCents && targets.indices.contains {
             $0 != active && abs(1200 * log2(targetHz / targets[$0]) + cents) < Self.samePitchCents
         }
     }

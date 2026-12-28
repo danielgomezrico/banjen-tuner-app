@@ -15,7 +15,7 @@ final class MicCheckTests: XCTestCase {
 
     private func hz(_ cents: Double) -> Double { target * pow(2, cents / 1200) }
 
-    /// Runs at 60 fps with a reading every 32 ms. `cents` nil = silence. Returns the confirmations seen.
+    /// Runs at 60 fps with a reading every 32 ms, fading as a string does. `cents` nil = silence. Returns the confirmations seen.
     @discardableResult
     private func run(_ ms: Double, cents: Double? = nil, level: Double? = nil, fadeOut: Bool = false) -> Int {
         let level = level ?? (cents == nil ? 0 : 0.1)
@@ -23,7 +23,8 @@ final class MicCheckTests: XCTestCase {
         for step in 1 ... Int(ms / 16) {
             now += 16
             check.setToneSounding(check.wantsTone || fadeOut, now: now)
-            if step % 2 == 0 { check.hear(Sound(hz: cents.map(hz) ?? 0, level: level), at: now, now: now) }
+            let faded = level * exp(-Double(step) * 16 / 2000)
+            if step % 2 == 0 { check.hear(Sound(hz: cents.map(hz) ?? 0, level: faded), at: now, now: now) }
             if check.tick(now: now) { confirmations += 1 }
         }
         return confirmations
@@ -191,8 +192,8 @@ final class MicCheckTests: XCTestCase {
         start(headphones: false)
         run(MicCheck.toneMs + 400)
         for cents in [20.0, -80, 90] {
-            for _ in 0 ..< 80 {
-                run(100, cents: cents)
+            for _ in 0 ..< 4 {
+                run(2000, cents: cents)
                 XCTAssertFalse(check.wantsTone, "\(cents) cents")
             }
         }

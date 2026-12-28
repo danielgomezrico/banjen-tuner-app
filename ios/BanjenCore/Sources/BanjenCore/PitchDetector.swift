@@ -34,7 +34,8 @@ public struct Sound: Sendable, Equatable {
     }
 }
 
-/// YIN pitch detection. Reuses its buffers, so use one instance per thread. Mirrors PitchDetector.kt.
+/// YIN pitch detection that remembers the string that was sounding, to hear the next one over it.
+/// Use one instance per recording and thread. Mirrors PitchDetector.kt.
 public final class PitchDetector {
     /// Half an octave below the lowest string at the lowest reference pitch, C3.
     private static let minHz = 88.0
@@ -47,6 +48,44 @@ public final class PitchDetector {
     private static let maxAperiodicity = 0.15
     private static let silence = 1e-5
 
+    /// Overtones weaker than this share of the note are leftovers of noise.
+    private static let faint = 1e-4
+    /// Overtones as strong as this share of an octave mean that it is not the string itself.
+    private static let missed = 8e-4
+    /// A string that sounds has at least this share.
+    private static let clear = 0.005
+    /// An overtone stands out this much from the sound `besideHz` away.
+    private static let peak = 4.0
+    private static let besideHz = 35.0
+    private static let aboveFloor = 8.0
+
+    /// Pairs of strings a fifth, fourth or third apart repeat together at a pitch that neither has.
+    private static let sharedOvertones = [(2, 3), (3, 4), (4, 5), (5, 6)]
+    private static let overtones = 8
+
+    private static let sameCents = 35.0
+    private static let steadyReadings = 3
+    private static let pluckedAgain = 1.6
+    private static let louderBy = 1.15
+    /// While the attack of a pluck still fills the frame, rising levels say nothing about another pluck.
+    private static let attackReadings = 5
+    private static let maxLagMultiple = 5
+    private static let forgetReadings = 40
+
+    /// The string that sounds now and the one before it, which may still ring; 0 when there is none.
+    private var ringing = 0.0
+    private var before = 0.0
+    /// The quietest `before` and the whole sound have been since; both louder again means that it was plucked again.
+    private var beforeLevel = 0.0
+    private var quietest = 0.0
+    private var louder = false
+    private var attack = 0
+    private var residueLevel = 0.0
+    /// A pitch that may become `ringing`, and how many readings in a row had it.
+    private var next = 0.0
+    private var readings = 0
+    private var unclear = 0
+
     private let sampleRate: Double
     private let minLag: Int
     private let maxLag: Int
@@ -56,6 +95,8 @@ public final class PitchDetector {
     private let compared: Int
     private let highPass: Float
     private var filtered: [Float]
+    private var residue: [Float]
+    private let hann: [Double]
     private var difference: [Float]
     private var normalized: [Float]
 
@@ -73,6 +114,9 @@ public final class PitchDetector {
         frameSize = settle + compared + 2
         highPass = Float(exp(-2 * Double.pi * Self.highPassHz / rate))
         filtered = [Float](repeating: 0, count: frameSize)
+        residue = [Float](repeating: 0, count: compared)
+        let length = Double(compared)
+        hann = (0 ..< compared).map { 0.5 - 0.5 * cos(2 * Double.pi * Double($0) / length) }
         difference = [Float](repeating: 0, count: maxLag + 2)
         normalized = [Float](repeating: 0, count: maxLag + 2)
     }
@@ -86,9 +130,143 @@ public final class PitchDetector {
         let level = (energy / Double(compared)).squareRoot()
         guard level.isFinite else { return Sound(hz: 0, level: 0) }
         guard level >= Self.silence else { return Sound(hz: 0, level: level) }
-        compare()
-        guard let lag = findPeriod() else { return Sound(hz: 0, level: level) }
-        return Sound(hz: sampleRate / lag, level: level)
+        if attack > 0 { attack -= 1 }
+        louder = attack == 0 && level > quietest * Self.louderBy
+        quietest = attack > 0 ? level : min(quietest, level)
+        compare(filtered, window: window)
+        return Sound(hz: name(findPeriod().map { sampleRate / lowest($0) } ?? 0), level: level)
+    }
+
+    /// What to answer when the whole frame repeats at `heard`, 0 for not at all.
+    private func name(_ heard: Double) -> Double {
+        if heard > 0 {
+            unclear = 0
+        } else {
+            unclear += 1
+            if unclear >= Self.forgetReadings { forget() }
+        }
+        let old = ringing
+        // A fading neighbour can make both repeat together at a lower pitch, but a new string needs a new pluck.
+        let overtone = louder ? 1 : (1 ... Self.maxLagMultiple).first { isSame(heard * Double($0), old) } ?? 1
+        if isSame(heard * Double(overtone), old) { return stay(heard * Double(overtone)) }
+        let other = old > 0 ? without(old) : 0
+        if isSame(other, before) { return besideBefore(other, withoutBefore: without(before)) }
+        let hidden = other > 0 && !isSame(other, old) && !isSame(other, heard)
+        if !hidden && (heard <= 0 || isShared(heard)) { return 0 }
+        // The string that rang pulls the pitch of the new one, so the one without it is better.
+        let hz = other > 0 ? other : heard
+        readings = isSame(hz, next) ? readings + 1 : 1
+        next = hz
+        if readings >= Self.steadyReadings { follow(hz) }
+        return hz
+    }
+
+    /// The current string goes on, alone or with the one before it.
+    private func stay(_ heard: Double) -> Double {
+        next = 0
+        ringing = heard
+        if before <= 0 { return heard }
+        let pure = without(before)
+        if isSame(pure, heard) { ringing = pure }
+        let other = without(ringing)
+        if isSame(other, before) { return besideBefore(other, withoutBefore: pure) }
+        before = 0
+        return ringing
+    }
+
+    /// Both the current string and the one before it sound, the latter at `other`: tells which was plucked last.
+    private func besideBefore(_ other: Double, withoutBefore: @autoclosure () -> Double) -> Double {
+        let old = ringing
+        if louder && residueLevel > beforeLevel * Self.pluckedAgain {
+            follow(other)
+            return other
+        }
+        beforeLevel = attack > 0 ? residueLevel : min(beforeLevel, residueLevel)
+        let pure = withoutBefore()
+        guard isSame(pure, old) else { return 0 }
+        ringing = pure
+        return pure
+    }
+
+    private func follow(_ hz: Double) {
+        before = ringing
+        attack = Self.attackReadings
+        ringing = hz
+        next = 0
+    }
+
+    private func forget() {
+        ringing = 0
+        before = 0
+        next = 0
+    }
+
+    private func isSame(_ a: Double, _ b: Double) -> Bool {
+        a > 0 && b > 0 && abs(1200 * log2(a / b)) < Self.sameCents
+    }
+
+    /// The pitch of what is left when everything that repeats at `hz` is taken out; 0 when that is no clear note.
+    private func without(_ hz: Double) -> Double {
+        let lag = sampleRate / hz
+        let whole = Int(lag)
+        let part = Float(lag - Double(whole))
+        let count = compared - whole - 1
+        var energy = 0.0
+        for i in 0 ..< count {
+            residue[i] = filtered[i] - (filtered[i + whole] * (1 - part) + filtered[i + whole + 1] * part)
+            energy += Double(residue[i] * residue[i])
+        }
+        residueLevel = (energy / Double(count)).squareRoot()
+        compare(residue, window: count - maxLag - 1)
+        return findPeriod().map { sampleRate / $0 } ?? 0
+    }
+
+    /// The share of the signal's power near `hz`.
+    private func power(_ hz: Double) -> Double {
+        let turn = 2 * cos(2 * Double.pi * hz / sampleRate)
+        var last = 0.0
+        var older = 0.0
+        for i in 0 ..< compared {
+            let now = Double(filtered[i]) * hann[i] + turn * last - older
+            older = last
+            last = now
+        }
+        return last * last + older * older - turn * last * older
+    }
+
+    /// The power of an overtone at `hz`, 0 when it is only the slope of a stronger one beside it.
+    private func overtone(_ hz: Double) -> Double {
+        let at = power(hz)
+        let stands = at > Self.peak * power(hz - Self.besideHz) && at > Self.peak * power(hz + Self.besideHz)
+        return stands ? at : 0
+    }
+
+    /// Whether `hz` is only the pitch at which two higher strings repeat together.
+    private func isShared(_ hz: Double) -> Bool {
+        let powers = (1 ... Self.overtones).map { (index: $0, power: power(hz * Double($0))) }
+        let all = powers.reduce(0) { $0 + $1.power }
+        func share(_ belongs: (Int) -> Bool) -> Double {
+            powers.reduce(0) { belongs($1.index) ? $0 + $1.power : $0 } / all
+        }
+        return Self.sharedOvertones.contains { a, b in
+            share { $0 % a != 0 && $0 % b != 0 } < Self.faint
+                && share { $0 % a == 0 && $0 % b != 0 } > Self.clear
+                && share { $0 % b == 0 && $0 % a != 0 } > Self.clear
+        }
+    }
+
+    /// A faint fundamental hides behind a loud octave: looks for the overtones that only the lower note has.
+    private func lowest(_ lag: Double) -> Double {
+        guard lag * 2 <= Double(maxLag) else { return lag }
+        let low = sampleRate / lag / 2
+        let third = overtone(low * 3)
+        // The third overtone alone could be a string a fifth higher.
+        let own = power(low) + power(low * 5)
+        let octave = power(low * 2) + power(low * 4) + power(low * 6)
+        let floor = power(low * 1.5) + power(low * 2.5) + power(low * 3.5)
+        let present = own > Self.faint * octave && third > Self.faint * octave
+        guard present, own + third > max(Self.missed * octave, Self.aboveFloor * floor) else { return lag }
+        return refine(Int((lag * 2).rounded()))
     }
 
     private func filter(_ samples: [Float]) {
@@ -110,13 +288,13 @@ public final class PitchDetector {
         }
     }
 
-    private func compare() {
+    private func compare(_ signal: [Float], window: Int) {
         var runningSum: Float = 0
         normalized[0] = 1
-        filtered.withUnsafeBufferPointer { filtered in
+        signal.withUnsafeBufferPointer { signal in
             for lag in 1 ... maxLag + 1 {
                 var sum: Float = 0
-                vDSP_distancesq(filtered.baseAddress!, 1, filtered.baseAddress! + lag, 1, &sum, vDSP_Length(window))
+                vDSP_distancesq(signal.baseAddress!, 1, signal.baseAddress! + lag, 1, &sum, vDSP_Length(window))
                 difference[lag] = sum
                 runningSum += sum
                 normalized[lag] = runningSum > 0 ? sum * Float(lag) / runningSum : 1
