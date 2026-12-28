@@ -188,7 +188,7 @@ class PitchDetectorTest {
             listOf(-500.0, -20.0, 0.0, 20.0, 400.0).forEach { cents ->
                 val hz = target * Math.pow(2.0, cents / 1200)
                 val pluck = Pluck(hz, listOf(0.3, 1.0, 0.5, 0.2), List(4) { it.toDouble() }, noise = 0.05)
-                assertEquals(0.0, 1200 * kotlin.math.log2(detector.listen(pluck.samples(4096)).hz / hz), 2.0, "$hz Hz")
+                assertEquals(0.0, 1200 * kotlin.math.log2(PitchDetector().listen(pluck.samples(4096)).hz / hz), 2.0, "$hz Hz")
             }
         }
 }

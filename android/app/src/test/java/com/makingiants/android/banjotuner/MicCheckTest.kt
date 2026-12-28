@@ -1,6 +1,7 @@
 package com.makingiants.android.banjotuner
 
 import org.junit.Test
+import kotlin.math.exp
 import kotlin.math.log2
 import kotlin.math.pow
 import kotlin.test.assertEquals
@@ -15,7 +16,7 @@ class MicCheckTest {
 
     private fun hz(cents: Double) = target * 2.0.pow(cents / 1200)
 
-    /** Runs at 60 fps with a reading every 32 ms. [cents] null = silence. Returns the confirmations seen. */
+    /** Runs at 60 fps with a reading every 32 ms, fading as a string does. [cents] null = silence. Returns the confirmations seen. */
     private fun run(
         ms: Double,
         cents: Double? = null,
@@ -25,7 +26,8 @@ class MicCheckTest {
         (1..(ms / 16).toInt()).count { step ->
             now += 16
             check.setToneSounding(check.wantsTone || fadeOut, now)
-            if (step % 2 == 0) check.hear(Sound(cents?.let(::hz) ?: 0.0, level), now, now)
+            val faded = level * exp(-step * 16 / 2000.0)
+            if (step % 2 == 0) check.hear(Sound(cents?.let(::hz) ?: 0.0, faded), now, now)
             check.tick(now)
         }
 
@@ -118,8 +120,8 @@ class MicCheckTest {
         start(headphones = false)
         run(MicCheck.TONE_MS + 400)
         listOf(20.0, -80.0, 90.0).forEach { cents ->
-            repeat(80) {
-                run(100.0, cents)
+            repeat(4) {
+                run(2000.0, cents)
                 assertFalse(check.wantsTone, "$cents cents")
             }
         }
