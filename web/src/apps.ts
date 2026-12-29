@@ -6,7 +6,13 @@ const ANDROID = {
   /** Google Play's app signing key, not the upload key: installs from the store carry this one. */
   signedBy: '2E:07:AA:9F:FC:19:F2:86:95:21:5C:12:E8:E7:DC:E7:BE:13:D2:47:D8:2B:0B:3E:CB:AA:84:B5:85:21:FB:0D',
 };
-const IOS = { id: '6788381631', bundle: 'com.banjen.ios', team: 'C4ZVKS5KLX' };
+const IOS = {
+  id: '6788381631',
+  bundle: 'com.banjen.ios',
+  team: 'C4ZVKS5KLX',
+  /** `pt` in the links App Store Connect makes: the account, the same in every campaign. */
+  provider: '129047011',
+};
 const ADMOB_PUBLISHER = 'pub-1572359805006702';
 
 const PLAY = `https://play.google.com/store/apps/details?id=${ANDROID.id}`;
@@ -21,8 +27,9 @@ const query = (values: Record<string, string>) => new URLSearchParams(values).to
 export const playLink = (from: string, hl?: string) =>
   `${PLAY}&${query({ ...(hl && { hl }), ...utm(from), referrer: query(utm(from)) })}`;
 
-/** App Store Connect reads no UTM, only `ct`, and only next to the account's provider token. */
-export const appStoreLink = (from: string) => `${APP_STORE}?${query({ ...utm(from), ct: CAMPAIGN, mt: '8' })}`;
+/** App Store Connect reads no UTM, only these. */
+const APPLE_TAGS = { pt: IOS.provider, ct: CAMPAIGN, mt: '8' };
+export const appStoreLink = (from: string) => `${APP_STORE}?${query({ ...utm(from), ...APPLE_TAGS })}`;
 
 type Page = { lang: string; path: string; title: string; description: string };
 
@@ -43,7 +50,7 @@ export function appTags(copy: Page, site: string, root: string) {
     installUrl: [PLAY, APP_STORE],
     sameAs: [PLAY, APP_STORE],
   };
-  return `<meta name="apple-itunes-app" content="app-id=${IOS.id}">
+  return `<meta name="apple-itunes-app" content="app-id=${IOS.id}, affiliate-data=${query(APPLE_TAGS).replaceAll('&', '&amp;')}">
 <link rel="manifest" href="${root}manifest.webmanifest">
 <script type="application/ld+json">${JSON.stringify(app)}</script>`;
 }

@@ -14,11 +14,12 @@ async function links(expect) {
 /** Every way to a store says where it came from, on an iPhone too, and in the prompt of Chrome on Android. */
 async function tags(expect) {
   const read = `async () => { const tagged = (search) => search.get('utm_source') === 'banjen.app' && search.get('utm_medium') === 'website' && search.get('utm_campaign') === 'landing' && !!search.get('utm_content');
-    const ok = (href) => { const { host, searchParams } = new URL(href); return tagged(searchParams) && (host === 'apps.apple.com' ? searchParams.get('ct') === 'landing' : tagged(new URLSearchParams(searchParams.get('referrer')))); };
+    const ok = (href) => { const { host, searchParams } = new URL(href); return tagged(searchParams) && (host === 'apps.apple.com' ? searchParams.get('ct') === 'landing' && searchParams.get('pt') === '129047011' : tagged(new URLSearchParams(searchParams.get('referrer')))); };
     const { related_applications: apps } = await (await fetch('manifest.webmanifest')).json(); const all = (selector) => [...document.querySelectorAll(selector)].map(({ href }) => href), links = all('.cta,.get');
-    return { links, story: all('.story [data-store]'), bad: [...links, ...apps.map(({ url }) => url)].filter((href) => !ok(href)) }; }`;
+    return { links, banner: document.querySelector('[name=apple-itunes-app]').content, story: all('.story [data-store]'), bad: [...links, ...apps.map(({ url }) => url)].filter((href) => !ok(href)) }; }`;
   const [other, iphone] = [await visit('tags', read), await visit('tags-iphone', read, '--user-agent=iPhone')];
   expect('every way to a store is tagged', other.links.length === 5 && !other.bad.length, other);
+  expect('the banner of Safari is tagged', iphone.banner === 'app-id=6788381631, affiliate-data=pt=129047011&ct=landing&mt=8', iphone.banner);
   expect('an iPhone gets tagged App Store links', !iphone.bad.length && iphone.story.length === 3 && iphone.story.every((href) => href.startsWith(STORES[1])), iphone);
 }
 
