@@ -25,7 +25,7 @@
     "pile": {
       "name": "The phone",
       "title": "So you ask your phone.",
-      "line": "It has a few questions first."
+      "line": "Not so fast."
     },
     "hush": {
       "name": "One note",
@@ -35,7 +35,7 @@
     "match": {
       "name": "The match",
       "title": "Turn until two become one.",
-      "line": "Hear the wobble? It slows down as you get close. When it’s gone, you’re there."
+      "line": "The wobble slows down as you get close. When it’s gone, you’re there."
     },
     "play": {
       "name": "In tune",
@@ -45,18 +45,17 @@
     "rest": {
       "name": "Play",
       "title": "Now put the phone away.",
-      "line": "The banjo is ready. So are you.",
+      "line": "The banjo is ready. Tap its strings.",
       "cta": "Get Banjen, free"
     }
   },
   "slips": {
-    "account": "Create an account",
-    "ad": "Skip ad in 5",
-    "mic": "Allow microphone?",
+    "account": "Sign up",
     "trial": "Free trial!",
-    "update": "Update now",
+    "update": "Update",
     "banjen": "Banjen",
-    "yours": "your string"
+    "yours": "your string",
+    "turn": "Your turn!"
   },
   "labels": {
     "steps": "Steps of the story",

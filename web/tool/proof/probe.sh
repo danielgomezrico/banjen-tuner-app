@@ -1,13 +1,13 @@
 #!/usr/bin/env bash
-# Measures the running site and checks that what is seen is heard: probe.sh OUT [URL] [BEATS]
+# Measures the running site and checks that what is seen is heard: probe.sh OUT [URL]
 # The skill's probe takes minutes on the whole story, so each part of it runs on its own and the results are joined.
 set -euo pipefail
 scripts=${SKILL_DIR:-$HOME/.aip-cli/plugins/software-engineer/skills/build-landing-scrolable}/scripts
-out=$1 url=${2:-http://127.0.0.1:4173/} beats=${3:-3.1,5.7,7.4}
+out=$1 url=${2:-http://127.0.0.1:4173/}
 cd "$(dirname "$0")/../.."
 
 for steps in cover,sour pile,hush match,play rest; do
-  python3 "$scripts/probe.py" "$url" --out "$out/parts/${steps%%,*}" --beats "$beats" --steps "$steps" >/dev/null &
+  python3 "$scripts/probe.py" "$url" --out "$out/parts/${steps%%,*}" --steps "$steps" >/dev/null &
 done
 wait
 for size in 390x844 1440x860; do

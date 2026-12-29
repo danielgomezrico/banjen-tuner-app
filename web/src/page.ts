@@ -55,7 +55,7 @@ ${appTags(copy, site, root)}
 ${LIVE}
 <span class="brand">BANJEN</span>
 ${steps.join('\n')}
-<a class="get" data-store href="${store}">${copy.get}</a>
+<a class="get" data-dock data-store href="${store}">${copy.get}</a>
 <div class="world" aria-hidden="true">
 ${score.steps.map(({ id }, i) => `<div class="sky ${SKIES[i]}${i ? '' : ' on'}" data-in="${id}"></div>`).join('')}
 <div class="rig"><div class="camera"><div class="jolt"><svg class="scene" viewBox="0 0 1600 1000">${drawScene(copy as never)}</svg></div></div></div>

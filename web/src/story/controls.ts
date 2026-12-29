@@ -24,7 +24,8 @@ function button(kind: string, html: string, label?: string) {
   return el;
 }
 
-/** One bar per step after the cover, a pause button, a sound button and the way on. */
+/** One bar per step after the cover, a pause button, a sound button and the way on. The story's own `[data-dock]` link
+ *  joins them, so the action stays in reach in the steps that have none. */
 export function addControls(story: HTMLElement, names: string[], labels: Labels) {
   const nav = document.createElement('nav');
   nav.className = 'bars';
@@ -43,7 +44,15 @@ export function addControls(story: HTMLElement, names: string[], labels: Labels)
   sound.querySelector('b')!.textContent = labels.sound.blocked;
   const auto = button('auto', SVG.auto);
   const next = button('next', SVG.next, labels.next);
-  dock.append(sound, auto, next);
+  const action = story.querySelector<HTMLElement>(':scope > [data-dock]');
+  dock.append(sound, auto, ...(action ? [action] : []), next);
   story.append(nav, dock);
-  return { nav, bars, sound, auto, next };
+  return {
+    nav, bars, sound, auto, next,
+    remove() {
+      if (action) story.append(action);
+      nav.remove();
+      dock.remove();
+    },
+  };
 }

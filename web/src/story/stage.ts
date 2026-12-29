@@ -1,5 +1,5 @@
-import { stepOfPiece } from './cue';
 import { createActors } from './actors';
+import { stepOfCue, stepOfPiece } from './cue';
 import type { Cast } from './marks';
 import type { Score, Shot } from './score';
 
@@ -30,6 +30,17 @@ export function createStage(story: HTMLElement, score: Score, cast: Cast, isCalm
       .join();
   }
 
+  /** A piece of several steps is never taken off between them. What it had yet to do in the step before would happen in
+   *  this one, unheard, and what it does in this one would not happen again for someone who comes back. */
+  function rewind(piece: Element, step: string) {
+    for (const animation of piece.getAnimations({ subtree: true })) {
+      if (!(animation instanceof CSSAnimation) || (stepOfCue(animation) ?? step) === step) continue;
+      const { iterations, delay = 0, localTime } = animation.effect!.getComputedTiming();
+      if (iterations !== Infinity && Number(localTime) < delay) animation.finish();
+    }
+    return [piece, ...piece.querySelectorAll('[data-cue]')].filter((own) => own.matches('[data-cue]') && stepOfPiece(own) === step);
+  }
+
   function clear() {
     timers.forEach(clearTimeout);
     timers = [];
@@ -53,6 +64,8 @@ export function createStage(story: HTMLElement, score: Score, cast: Cast, isCalm
       clear();
       const order = (id: string) => score.steps.findIndex((own) => own.id === id);
       delete story.dataset.cut;
+      const again = pieces.filter((piece) => belongs(piece, step) && piece.classList.contains('on')).flatMap((piece) => rewind(piece, step));
+      again.forEach((piece) => piece.classList.add('rewind'));
       for (const piece of pieces) {
         piece.classList.toggle('bye', !belongs(piece, step) && piece.classList.contains('on'));
         // A piece that stays keeps its entrance. One that belongs to several steps enters only once.
@@ -61,7 +74,8 @@ export function createStage(story: HTMLElement, score: Score, cast: Cast, isCalm
       film(step);
       // Makes the browser take the styles set so far, so the ones that follow animate on their own.
       void world.offsetWidth;
-      story.style.setProperty('--turn', `${(score.stepOf(step).turn * score.beat).toFixed(3)}s`);
+      again.forEach((piece) => piece.classList.remove('rewind'));
+      story.style.setProperty('--turn', `${(score.turnOf(step) * score.beat).toFixed(3)}s`);
       story.dataset.step = step;
       story.style.setProperty('--way', from && order(from) > order(step) ? '-1' : '1');
       if (from) story.dataset.cut = score.stepOf(step).cut;
@@ -75,9 +89,7 @@ export function createStage(story: HTMLElement, score: Score, cast: Cast, isCalm
         const { target } = animation.effect;
         if (target?.closest('.bye,.dock,.bars')) continue;
         const repeats = animation.effect.getTiming().iterations === Infinity;
-        // Going back, a piece may have been on stage all along: its sound comes again, so it has to happen again.
-        const answers = !!target?.closest<HTMLElement>('[data-cue]') && stepOfPiece(target) === story.dataset.step;
-        if (repeats || answers || animation.startTime === null) animation.startTime = startedAt;
+        if (repeats || animation.startTime === null) animation.startTime = startedAt;
       }
     },
   };

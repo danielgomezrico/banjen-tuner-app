@@ -2,10 +2,13 @@ import type { Score } from './score';
 
 const seconds = (value: number) => `${Number(value.toFixed(3))}s`;
 
-/** When a piece enters, `late` beats after its cue, and when it moves again in the part that repeats. */
+/** When a piece enters, `late` beats after its cue, when it moves again in the part that repeats, and how often. */
 export function cueTimes(score: Score, step: string, cue: string, late = 0) {
-  const at = score.secondsAt(score.beatOf(step, cue) + late);
-  return { '--d': seconds(at), '--again': seconds(at + score.loopStart) };
+  return {
+    '--d': seconds(score.secondsAt(score.beatOf(step, cue) + late)),
+    '--again': seconds(score.secondsAt(score.againAt(step, cue) + late)),
+    '--loop': String(score.paceOf(step).span),
+  };
 }
 
 /** The step a piece of the world belongs to: the first one named by the nearest data-in or data-step. */
@@ -14,6 +17,12 @@ export function stepOfPiece(piece: Element) {
   const id = owner?.dataset.in?.split(' ')[0] ?? owner?.dataset.stepId;
   if (!id) throw new Error(`A piece with data-cue="${(piece as HTMLElement).dataset.cue}" is outside every step`);
   return id;
+}
+
+/** The step whose cue sets an animation off, if one does. */
+export function stepOfCue({ effect }: Animation) {
+  const piece = effect instanceof KeyframeEffect && effect.target?.closest('[data-cue]');
+  return piece ? stepOfPiece(piece) : undefined;
 }
 
 /** Turns data-cue="fall" data-late="0.5" into the delays story.css reads. */

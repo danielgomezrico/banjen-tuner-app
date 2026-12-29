@@ -25,7 +25,7 @@
     "pile": {
       "name": "O celular",
       "title": "Você pede ajuda ao celular.",
-      "line": "Mas antes ele tem umas perguntas."
+      "line": "Calma, não é assim."
     },
     "hush": {
       "name": "Uma nota",
@@ -35,28 +35,27 @@
     "match": {
       "name": "O encontro",
       "title": "Gire até dois virarem um.",
-      "line": "Ouviu a ondulação? Ela fica mais lenta quando você chega perto. Quando some, afinou."
+      "line": "A ondulação fica mais lenta quando você chega perto. Quando some, afinou."
     },
     "play": {
       "name": "Afinado",
       "title": "Quatro cordas. Todas suas.",
-      "line": "Ré, Sol, Si, Ré. E ninguém precisou olhar pra agulha."
+      "line": "Ré (D), Sol (G), Si (B), Ré (D). E ninguém precisou olhar pra agulha."
     },
     "rest": {
       "name": "Tocar",
       "title": "Agora guarde o celular.",
-      "line": "O instrumento está pronto. Você também.",
+      "line": "O instrumento está pronto. Toque nas cordas.",
       "cta": "Baixar o Banjen, grátis"
     }
   },
   "slips": {
-    "account": "Crie uma conta",
-    "ad": "Pular em 5",
-    "mic": "Usar microfone?",
+    "account": "Faça login",
     "trial": "Assine já!",
     "update": "Atualizar",
     "banjen": "Banjen",
-    "yours": "a sua corda"
+    "yours": "a sua corda",
+    "turn": "Sua vez!"
   },
   "labels": {
     "steps": "Passos da história",

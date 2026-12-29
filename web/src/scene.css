@@ -51,6 +51,10 @@ h1,h2,h3,p,ul,dl,dd{margin:0;padding:0}
 .struck{transform-box:view-box;transform-origin:0 0}
 .pose.on .struck{animation:struck calc(var(--beat)*.7) both}
 @keyframes struck{0%{scale:1.1 .84}35%{scale:.95 1.07}68%{scale:1.02 .98}100%{scale:1}}
+.cut-in .pose.on .struck{animation-delay:var(--d)}
+/* samba leans on its second beat, with the open stroke of the surdo */
+.pose .groove{animation-name:samba}
+@keyframes samba{0%,100%{translate:0 1px;scale:1.006 .995;rotate:0deg}25%{translate:0 -4px;scale:.99 1.015;rotate:-2deg}50%{translate:0 6px;scale:1.025 .965;rotate:.5deg}75%{translate:0 -5px;scale:.99 1.02;rotate:2deg}}
 .pose :is(.breathe,.groove){transform-box:view-box;transform-origin:0 0}
 .tail,[class^="nod-"]{transform-box:view-box}
 .tail{animation:tail calc(var(--beat)*4) ease-in-out infinite}
@@ -70,10 +74,6 @@ h1,h2,h3,p,ul,dl,dd{margin:0;padding:0}
 [data-step="hush"] .tilt{rotate:8deg;transition-delay:calc(var(--lead) + var(--beat)*3.4)}
 [data-step="match"] .tilt{rotate:-7deg}
 [data-step="rest"] .tilt{rotate:11deg;transition:rotate calc(var(--beat)*2) calc(var(--lead) + var(--beat)*3.5) ease-in-out}
-/* it is a cat, and there is a phone on the edge */
-.nudge{opacity:0}
-.on .nudge{animation:nudge-off calc(var(--beat)*1.5) var(--d) both}
-@keyframes nudge-off{0%{opacity:0;translate:-70px 0}1%{opacity:1;translate:-70px 0;animation-timing-function:cubic-bezier(.3,.2,.5,1)}20%{translate:-22px -4px;animation-timing-function:ease-in}38%{translate:8px 0;animation-timing-function:ease-out}60%{translate:-6px 0;animation-timing-function:ease-in}99%{opacity:1;translate:-70px 0}100%{opacity:0;translate:-70px 0}}
 .tip-hat{transform-box:fill-box;transform-origin:30% 100%}
 /* The sitting cat outlives `pile`: left early, its hat would still fly in the silence. */
 :is([data-step="sour"],[data-step="pile"]) .on .tip-hat{animation:tip-hat calc(var(--beat)*1.1) var(--d) both}
@@ -89,6 +89,7 @@ h1,h2,h3,p,ul,dl,dd{margin:0;padding:0}
 .swoop{transform-box:view-box;transform-origin:0 0}
 [data-step="cover"] .on .swoop{animation:swoop calc(var(--beat)*2) var(--d) both}
 @keyframes swoop{0%{translate:150px -1100px;rotate:-26deg;animation-timing-function:cubic-bezier(.3,.2,.6,1)}38%{translate:26px -70px;rotate:10deg;animation-timing-function:ease-in}50%{translate:none;scale:1.12 .82;rotate:0deg}64%{translate:0 -9px;scale:.97 1.05}78%,100%{translate:none;scale:1}}
+:is([data-step="cover"],[data-step="play"]) .peck{animation:none!important}
 .peck{transform-box:view-box;transform-origin:0 0;animation:peck calc(var(--beat)*8) -1s infinite}
 @keyframes peck{0%,30%,40%,62%,70%,78%,100%{rotate:0deg;scale:1}34%{rotate:9deg;scale:1.03 .96}66%,74%{rotate:-7deg}}
 
@@ -96,14 +97,15 @@ h1,h2,h3,p,ul,dl,dd{margin:0;padding:0}
 .lurch{transform-box:view-box;transform-origin:0 0}
 .on .lurch{animation:lurch calc(var(--beat)*1.4) var(--d) both}
 @keyframes lurch{0%{rotate:0deg;animation-timing-function:ease-in}22%{rotate:calc(var(--by)*2.4);animation-timing-function:ease-out}48%{rotate:calc(var(--by)*.5)}74%{rotate:calc(var(--by)*1.4)}100%{rotate:var(--by)}}
-.bubble text{fill:#3a1c12;font:800 26px "DM Sans",system-ui,sans-serif;text-anchor:middle}
+:is(.bubble,.drift) text{fill:#3a1c12;font:800 26px "DM Sans",system-ui,sans-serif;text-anchor:middle}
 .drift{transform-box:fill-box;transform-origin:50% 50%}
 .on .drift{animation:drift calc(var(--beat)*(3 + var(--n)*.3)) calc(var(--beat)*var(--n)*.12) cubic-bezier(.4,0,.8,.8) both}
 @keyframes drift{0%{translate:none;rotate:0deg}25%{translate:calc(var(--side)*70px) 170px;rotate:calc(var(--side)*24deg)}50%{translate:calc(var(--side)*-50px) 380px;rotate:calc(var(--side)*-20deg)}75%{translate:calc(var(--side)*60px) 640px;rotate:calc(var(--side)*30deg)}100%{translate:calc(var(--side)*-30px) 980px;rotate:calc(var(--side)*-40deg)}}
 .on .burst{animation:fly calc(var(--beat)*2) var(--d) cubic-bezier(.1,.8,.3,1) both}
 @keyframes fly{from{opacity:0;transform:scale(.2)}12%{opacity:1}to{transform:translate(var(--dx),var(--dy))}}
 .letter{fill:#fff8ea;font:400 30px "Young Serif",Georgia,serif;text-anchor:middle}
-[data-touch="1"] .letter,[data-touch="2"] .letter{fill:#3a1c12}
+.disc{cursor:pointer}
+[data-of="1"] .letter,[data-of="2"] .letter{fill:#3a1c12}
 .mark{font:800 15px "DM Sans",sans-serif;letter-spacing:.28em;text-anchor:middle}
 .string-name{font:700 14px "DM Sans",sans-serif;text-anchor:middle}
 
@@ -123,20 +125,20 @@ h1,h2,h3,p,ul,dl,dd{margin:0;padding:0}
 .on .purr{animation:purr calc(var(--beat)*2) var(--d) ease-out 1 both,purr calc(var(--beat)*var(--loop)) var(--again) ease-out infinite}
 @keyframes purr{0%{opacity:0;translate:-12px 0}15%{opacity:.9}45%,100%{opacity:0;translate:14px 0}}
 .strings [data-string]{cursor:pointer}
+.turn{transition:opacity .3s;pointer-events:none}
 
 /* words */
 .caption{position:absolute;left:max(24px,5vw);top:0;bottom:27vh;width:min(38vw,560px);display:grid;align-content:center;justify-items:start;gap:20px;color:var(--ink)}
 .step[data-tone="dark"] .caption{color:var(--paper)}
 .caption :is(h1,h2){font-family:"Young Serif",Georgia,serif;font-weight:400;font-size:clamp(40px,5.5vw,84px);line-height:1.02;letter-spacing:-.015em;text-wrap:balance}
-.caption p{font-size:clamp(18px,1.65vw,24px);font-weight:500;line-height:1.38;max-width:24em;text-wrap:pretty}
-.caption .small{font-size:16px;opacity:.85}
+.caption p{font-size:clamp(18px,1.65vw,26px);font-weight:600;line-height:1.38;max-width:24em;text-wrap:pretty}
+.caption .small{font-size:18px;line-height:1.25;font-weight:500;opacity:.85;text-wrap:balance}
+@media(min-width:1000px){.caption p{font-size:max(22px,min(1.65vw,26px))}.caption .small{font-size:22px}}
 .cta{display:inline-flex;align-items:center;min-height:60px;padding:4px 28px 6px;background:#c93f07;color:#fff;font-weight:700;font-size:19px;text-decoration:none;clip-path:polygon(1% 6%,99% 0,100% 92%,0 100%);transition:scale .25s var(--spring,ease),rotate .25s}
+@media(max-width:380px){.cta{padding-inline:18px;font-size:18px;white-space:nowrap}}
 .cta:hover{scale:1.04;rotate:-1deg}.cta:active{scale:.95}
 .cta:focus-visible{outline:4px solid currentColor;outline-offset:-8px}
-.get{display:none}
-.dock .get{pointer-events:auto;margin-left:auto;align-items:center;height:52px;padding:0 20px;border:3px solid #fff8ea;border-radius:3px;background:#c93f07;color:#fff;font-weight:700;font-size:17px;white-space:nowrap;text-decoration:none;transition:scale .25s var(--spring)}
-.story:not([data-step="cover"],[data-step="rest"]) .dock .get{display:flex}
-.story:not([data-step="cover"],[data-step="rest"]) .get + .next{margin-left:0}
+.dock .get{padding:0 20px;border:3px solid #fff8ea;border-radius:3px;background:#c93f07;color:#fff;font-weight:700;font-size:17px;white-space:nowrap;text-decoration:none;transition:scale .25s var(--spring)}
 .get:hover{scale:1.04}.get:active{scale:.95}
 .get:focus-visible{outline:3px solid currentColor;outline-offset:-9px}
 .brand{position:absolute;z-index:6;top:26px;left:max(24px,5vw);font:800 17px "DM Sans",sans-serif;letter-spacing:.3em;color:var(--ink);text-decoration:none;transition:color .4s}
@@ -147,14 +149,13 @@ h1,h2,h3,p,ul,dl,dd{margin:0;padding:0}
  .scene{--h:73svh;left:50%;bottom:4.5svh}
  .panel{translate:0 168px}
  .rays{scale:.86}
- .story:not([data-step="cover"]) .sound[data-state=blocked]{grid-template-columns:52px 0fr}
- .story:not([data-step="cover"]) .sound[data-state=blocked] span{opacity:0}
  .sky{--iris-x:50%}
  .caption{right:24px;width:auto;top:60px;bottom:auto;align-content:start;gap:12px}
  .caption :is(h1,h2){font-size:clamp(34px,10.4vw,60px)}
  .brand{top:22px;left:24px;font-size:14px}
 }
 @media(max-aspect-ratio:1/1) and (max-height:739px){.caption .small{display:none}}
+@media(max-aspect-ratio:1/1) and (max-height:600px){.caption{top:46px;gap:8px}.caption :is(h1,h2){font-size:30px}.caption p{line-height:1.3}}
 @media(max-height:560px) and (min-aspect-ratio:1/1){.caption :is(h1,h2){font-size:36px}.caption{gap:10px}.caption .small{display:none}}
 
 /* after the story */

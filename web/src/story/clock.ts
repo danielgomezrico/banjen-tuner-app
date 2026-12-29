@@ -10,11 +10,16 @@ function read(score: Score, step: () => string, total: () => number) {
     /** The same, folded into the part that repeats: what the soundtrack is playing. */
     beat() {
       const now = total();
-      const span = score.beats - score.loopFrom;
-      return now < score.beats ? now : score.loopFrom + ((now - score.beats) % span);
+      const { beats, loopFrom, span } = score.paceOf(step());
+      return now < beats ? now : loopFrom + ((now - beats) % span);
     },
     /** Beats since a cue of this step; negative before it. */
     since,
+    /** The same, counted afresh each time the cue comes back in the part that repeats, with its echo. */
+    sinceLast(cue: string, late = 0) {
+      const again = total() - score.againAt(step(), cue) - late;
+      return again < 0 ? since(cue) - late : again % score.paceOf(step()).span;
+    },
     /** 1 on the cue, fading over `fade` beats: for glows, shakes and squashes. */
     pulse: (cue: string, fade = 1) => (since(cue) < 0 ? 0 : Math.exp((-4 * since(cue)) / fade)),
     /** -1 to 1, once every `beats`. Give each idle motion its own `beats` and `shift`, or the crowd breathes as one. */
