@@ -1,0 +1,43 @@
+Banjen ist ein Banjo Stimmgerät zum Stimmen nach Gehör, für Banjos mit 4 und 5 Saiten. Tippe eine Saite an, höre ihren Referenzton und drehe den Wirbel, bis dein Banjo gleich klingt. Ohne Internet. Ohne Anmeldung.
+
+SO FUNKTIONIERT ES
+
+Banjen spielt für jede Saite einen gleichmäßigen Ton, bis du ihn stoppst. So bleiben beide Hände frei. Du hörst, du vergleichst, du stellst nach. Die App startet in der Standardstimmung D-G-H-D (DGBD). Weitere Stimmungen findest du in den Einstellungen.
+
+STANDARDSTIMMUNG, SAITE FÜR SAITE
+
+• Saite 1, die dünnste: D
+• Saite 2: H
+• Saite 3: G
+• Saite 4, die dickste: D
+
+Geh langsam nach oben. Fang etwas zu tief an und spanne Stück für Stück, bis die beiden Klänge zu einem verschmelzen. Ist eine Saite nah dran, hörst du ein langsames Schweben. Wenn es verschwindet, stimmt der Ton.
+
+STIMMUNGEN
+
+• Banjo mit 4 Saiten: Standard DGBD, irisches Tenorbanjo GDAE, Chicago DGBE, Plektrum CGBD
+• Banjo mit 5 Saiten: Open G (gDGBD), Double C (gCGCD), Modal oder Sawmill (gDGCD), Drop C (gCGBD), Open D (f#DF#AD)
+• Mandoline GDAE
+• Kammerton von A=432 bis A=446
+
+MIKROFON-CHECK, WENN DU WILLST
+
+Unsicher, ob es passt? Schalte den Mikrofon-Check ein und zupfe die Saite: Banjen zeigt, ob sie zu tief, zu hoch oder richtig ist. Zum Stimmen nach Gehör brauchst du ihn nicht.
+
+WAS DU BEKOMMST
+
+• Ein klarer, gleichmäßiger Ton für jede Saite
+• Funktioniert offline: ohne WLAN, ohne Daten, ohne Empfang
+• Einfacher Bildschirm mit einer Taste je Saite
+• Kostenlos, mit Werbung. Kein Abo und kein Konto
+
+AUCH FÜR DAS CAVAQUINHO
+
+Das Cavaquinho hat dieselbe Stimmung wie das Banjo mit 4 Saiten: D-G-H-D. Wer Samba, Pagode oder Choro spielt, muss nichts umstellen.
+
+GUT ZU WISSEN
+
+• Die App selbst ist auf Englisch, Spanisch, Portugiesisch und Italienisch verfügbar
+• Das Standard-Tenorbanjo (C-G-D-A) ist nicht enthalten
+
+Öffnen, Saite antippen, stimmen.

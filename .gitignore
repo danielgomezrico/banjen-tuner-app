@@ -190,3 +190,5 @@ ios/Config/Ads.local.xcconfig
 
 # SwiftPM build output
 .build/
+
+ios/store-images/

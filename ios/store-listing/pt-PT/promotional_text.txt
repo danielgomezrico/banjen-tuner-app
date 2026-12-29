@@ -1,0 +1,1 @@
+Toque numa corda, ouça a nota e rode a cravelha até os dois sons coincidirem. Cavaquinho e banjo de 4 e 5 cordas. Funciona offline, sem precisar de microfone.
