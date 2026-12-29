@@ -72,7 +72,7 @@ h1,h2,h3,p,ul,dl,dd{margin:0;padding:0}
 /* what the sitting cat's head says, by step */
 .tilt{transform-box:view-box;transition:rotate calc(var(--beat)*.8) cubic-bezier(.3,1.5,.5,1)}
 [data-step="hush"] .tilt{rotate:8deg;transition-delay:calc(var(--lead) + var(--beat)*3.4)}
-[data-step="match"] .tilt{rotate:-7deg}
+[data-step="match"] .tilt{rotate:6deg}
 [data-step="rest"] .tilt{rotate:11deg;transition:rotate calc(var(--beat)*2) calc(var(--lead) + var(--beat)*3.5) ease-in-out}
 .tip-hat{transform-box:fill-box;transform-origin:30% 100%}
 /* The sitting cat outlives `pile`: left early, its hat would still fly in the silence. */
@@ -80,7 +80,8 @@ h1,h2,h3,p,ul,dl,dd{margin:0;padding:0}
 @keyframes tip-hat{0%{translate:none;animation-timing-function:cubic-bezier(.2,.7,.5,1)}30%{translate:4px -46px;rotate:-19deg;animation-timing-function:cubic-bezier(.5,0,.9,.6)}62%{translate:0 0;rotate:5deg;scale:1.05 .86}78%{translate:0 -6px;rotate:-2deg;scale:1}100%{translate:none;rotate:0deg}}
 .on .cut-in{animation:cut-in .01s var(--d) both}
 @keyframes cut-in{from{opacity:0}}
-.phone-in.on{transition:none}
+.phone-in{transform-box:view-box;transform-origin:0 0}
+.phone-in.on{transition:scale var(--beat)}
 .glass{fill:#fff8ea}
 /* Inside the phone, which is on stage since `pile`: only its own step may start it. */
 .goes-dark.on{animation:cut-in .01s var(--d) both}
@@ -112,7 +113,7 @@ h1,h2,h3,p,ul,dl,dd{margin:0;padding:0}
 /* your paw */
 .tapping{transform-box:view-box;transform-origin:0 0}
 .on .tapping{animation:tapping calc(var(--beat)*2) var(--d) both}
-@keyframes tapping{0%{translate:760px 470px;animation-timing-function:cubic-bezier(.3,.2,.3,1)}36%{translate:46px 34px;animation-timing-function:ease-in}50%{translate:none;scale:.97;animation-timing-function:ease-out}66%{translate:34px 26px;scale:1}100%{translate:760px 470px}}
+@keyframes tapping{0%{translate:-300px 860px;animation-timing-function:cubic-bezier(.3,.2,.3,1)}36%{translate:-18px 54px;animation-timing-function:ease-in}50%{translate:none;scale:.97;animation-timing-function:ease-out}66%{translate:-14px 40px;scale:1}100%{translate:-300px 860px}}
 
 .feather{transform-box:fill-box;transform-origin:50% 50%}
 .on .feather{animation:feather calc(var(--beat)*7) var(--d) ease-out both}
@@ -137,7 +138,19 @@ h1,h2,h3,p,ul,dl,dd{margin:0;padding:0}
 .after a:focus-visible,.foot a:focus-visible{outline:3px solid #3a1c12;outline-offset:4px}
 @media(forced-colors:active){.bars i{border:1px solid ButtonText}.bars i::before{background:Highlight;forced-color-adjust:none}.cta,.dock .get,.ctl{border:2px solid ButtonText}}
 
-/* words */
+/* words. Those next to the phone arrive as it does: they fall with it, rise with it, and are thrown by the same cuts */
+.caption{transform-origin:0 50%}
+.on .caption[data-cue="phone"]{animation:lands calc(var(--beat)*1.6) var(--d) both}
+@keyframes lands{0%{translate:0 -100vh;animation-timing-function:cubic-bezier(.5,0,.9,.6)}50%{translate:none;scale:1.05 .88;animation-timing-function:ease-out}68%{translate:0 -10px;scale:.985 1.03;animation-timing-function:ease-in}84%{translate:none;scale:1.015 .98}100%{translate:none;scale:1}}
+[data-step-id="hush"].on .caption{animation:rises var(--beat) cubic-bezier(.3,.3,.3,1) both}
+@keyframes rises{from{translate:0 22vh}72%{translate:0 -8px}}
+[data-cut="whip"] [data-step-id="match"].on .caption{animation:whip-along calc(var(--turn)*1.2) both}
+@keyframes whip-along{11%{translate:calc(var(--way)*2.5vw) 0}42%{translate:calc(var(--way)*-6vw) 0;scale:1.04}66%{translate:calc(var(--way)*1.8vw) 0;scale:1.01}84%{translate:calc(var(--way)*-.6vw) 0}}
+[data-cut="iris"] [data-step-id="play"].on .caption{animation:punch calc(var(--turn)*1.2) both}
+/* two notes, two titles, until they are one */
+[data-step-id="match"] [data-words]{text-shadow:calc(var(--apart,0)*-.11em) calc(var(--apart,0)*.07em) 0 #a8431f}
+.note-name{display:inline-block;translate:0 calc(var(--hop,0)*-.4em);scale:calc(1 + var(--hop,0)*.16);background:linear-gradient(var(--c),var(--c)) 0 100%/calc(var(--lit,0)*100%) 3px no-repeat;padding-bottom:2px}
+
 .caption{position:absolute;left:max(24px,5vw);top:0;bottom:27vh;width:min(38vw,560px);display:grid;align-content:center;justify-items:start;gap:20px;color:var(--ink)}
 .step[data-tone="dark"] .caption{color:var(--paper)}
 .caption :is(h1,h2){font-family:"Young Serif",Georgia,serif;font-weight:400;font-size:clamp(40px,5.5vw,84px);line-height:1.02;letter-spacing:-.015em;text-wrap:balance}
@@ -179,6 +192,8 @@ h1,h2,h3,p,ul,dl,dd{margin:0;padding:0}
  .caption :is(h1,h2){font-size:clamp(34px,10.4vw,60px)}
  .brand{top:22px;left:24px;font-size:14px}
 }
+/* room for three lines of French over the phone */
+@media(max-aspect-ratio:1/1) and (max-height:719px){:is([data-step="hush"],[data-step="match"],[data-step="play"]) .phone-in{scale:.8}}
 @media(max-aspect-ratio:1/1) and (max-height:799px){.caption .small{display:none}}
 @media(max-aspect-ratio:1/1) and (max-height:600px){.caption{top:46px;gap:8px}.caption :is(h1,h2){font-size:30px}.caption p{line-height:1.3}}
 @media(max-height:560px) and (min-aspect-ratio:1/1){.caption :is(h1,h2){font-size:36px}.caption{gap:10px}.caption .small{display:none}.brand{top:12px}.languages{grid-template-columns:auto auto}}

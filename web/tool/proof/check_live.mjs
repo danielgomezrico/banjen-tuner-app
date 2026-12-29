@@ -80,4 +80,18 @@ async function taps(expect) {
   expect('a tap leaves no box of the browser', !boxed.length, boxed.slice(0, 5));
 }
 
-await check([links, taps, tags, drawing, strokes, invitation, languages, wayOn, calm]);
+/** The phone is over the cat's left shoulder, what it sounds travels to the cat, and the words do what the phone does. */
+async function phone(expect) {
+  const seen = await visit('phone', `async () => { const box = (selector) => document.querySelector(selector).getBoundingClientRect(); const on = (step) => document.querySelector('[data-step-id=' + step + '] .caption');
+    const numbers = (text) => (text.match(/-?[\\d.]+/g) ?? []).map(Number); const said = {};
+    for (const [step, beat] of [['hush', 5], ['match', 3], ['play', 3.3]]) { await window.lab.freeze(step, beat);
+      const [phone, cat, wave] = [box('[data-actor=phone] .glass'), box('[data-actor=cat] .pose.on .tilt'), box('.waves path:nth-child(2)')];
+      const [, lift, grown] = numbers(on(step).style.transform.replace('translateY', 'translate(0,')), [, up, swollen] = numbers(document.querySelector('.speaks').getAttribute('transform'));
+      said[step] = { left: phone.right < cat.left, above: phone.top < cat.top, between: wave.left > phone.left && wave.right < cat.right, together: Math.abs(lift - (up + 130)) < 0.2 && Math.abs((grown - 1) * 2 - (swollen - 1)) < 0.003 }; }
+    const apart = []; for (const beat of [2, 5, 8, 10, 12]) { await window.lab.freeze('match', beat); apart.push(Number(document.querySelector('[data-step-id=match] [data-words]').style.getPropertyValue('--apart'))); }
+    return { said, apart }; }`);
+  expect('the phone sounds from the top left to the cat, and its words move with it', Object.values(seen.said).every((all) => Object.values(all).every(Boolean)), seen.said);
+  expect('the two titles become one', seen.apart[0] > 0.3 && seen.apart[3] < 0.2 && Math.abs(seen.apart[4]) < 0.01, seen.apart);
+}
+
+await check([links, taps, phone, tags, drawing, strokes, invitation, languages, wayOn, calm]);

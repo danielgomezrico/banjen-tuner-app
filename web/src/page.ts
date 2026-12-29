@@ -21,6 +21,12 @@ const notes = (all: string) => {
   return names.map((name, i) => `<span style="--c:${names.length === 5 ? ['#7d8b4a', ...COLORS][i] : COLORS[i]}">${name}</span>`).join('');
 };
 
+/** The names of the notes, lowest first, each on its own: banjo.ts lifts the one the phone sounds. */
+const nameNotes = (line: string) => {
+  const [names, ...rest] = line.split('.');
+  return [names.split(', ').map((name, i) => `<span class="note-name" style="--c:${COLORS[i]}">${name}</span>`).join(', '), ...rest].join('.');
+};
+
 export { appFiles } from './apps';
 
 export function drawPage(copy: Page, locales: Page[], site: string) {
@@ -36,8 +42,8 @@ export function drawPage(copy: Page, locales: Page[], site: string) {
   const steps = score.steps.map(({ id }, i) => {
     const step = copy.steps[id as keyof Page['steps']] as { name: string; title: string; line: string; scene: string; cta?: string; small?: string };
     const title = i ? 'h2' : 'h1';
-    return `<article class="step${i ? '' : ' on'}" data-step-id="${id}" data-tone="${DARK.includes(id) ? 'dark' : 'light'}" data-name="${step.name}" data-scene="${step.scene}" aria-labelledby="title-${id}"><div class="caption">
-<${title} id="title-${id}" data-words>${step.title}</${title}><p class="line" style="--after:.4">${step.line}</p>
+    return `<article class="step${i ? '' : ' on'}" data-step-id="${id}" data-tone="${DARK.includes(id) ? 'dark' : 'light'}" data-name="${step.name}" data-scene="${step.scene}" aria-labelledby="title-${id}"><div class="caption"${i === 2 ? ' data-cue="phone" data-late="-0.8"' : ''}>
+<${title} id="title-${id}" data-words>${step.title}</${title}><p class="line" style="--after:.4">${id === 'play' ? nameNotes(step.line) : step.line}</p>
 ${step.cta ? `<a class="cta line" data-cue="cta" ${store(id)}>${step.cta}</a>` : ''}${step.small ? `<p class="small line" style="--after:.6">${step.small}</p>` : ''}</div>${id === 'rest' ? strings : ''}</article>`;
   });
   const links = locales.map(({ lang, path, name }) => `<a href="${root || './'}${path}" lang="${lang}" hreflang="${lang}"${lang === copy.lang ? ' aria-current="page"' : ''}>${name}</a>`).join('');
