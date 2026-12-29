@@ -45,5 +45,5 @@ $(WEB_DIR)/node_modules: $(WEB_DIR)/package-lock.json
 
 deploy-web: $(WEB_DIR)/node_modules ## Build the landing, publish it to banjen.app and check the live site
 	cd $(WEB_DIR) && npm run deploy
-	@# For some seconds after a deploy, parts of Cloudflare still serve the version before.
-	cd $(WEB_DIR) && { npm run check || { sleep 15; npm run check; }; }
+	@# For up to a minute after a deploy, parts of Cloudflare still serve the version before.
+	cd $(WEB_DIR) && { npm run check || { sleep 60; npm run check; }; }
