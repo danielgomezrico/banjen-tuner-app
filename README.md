@@ -4,6 +4,16 @@
 
 Android app to help to tune a 4 string banjo
 
+**[banjen.app](https://banjen.app)**: see how it works and get the app.
+
+## Status
+
+- **Stage:** Prod
+- **Deployed:**
+  - Android: [Google Play](https://play.google.com/store/apps/details?id=com.makingiants.android.banjotuner)
+  - iOS: [App Store](https://apps.apple.com/app/id6788381631)
+  - Web: [banjen.app](https://banjen.app)
+
 ## Screenshots
 
 <p float="left">
