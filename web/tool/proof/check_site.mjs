@@ -19,7 +19,7 @@ const page = async ({ path, lang, apple }) => {
   expect(`/${path} links Google Play`, text.includes(`id=${PLAY}`));
   expect(`/${path} speaks of the App Store only where it has the app`, text.includes('class="cta apple"') === !!apple);
   expect(`/${path} links every language`, copies.every((copy) => text.includes(`lang="${copy.lang}" hreflang="${copy.lang}"`)) && text.split('rel="alternate"').length - 1 === copies.length + 1);
-  expect(`/${path} offers the iPhone app in Safari`, text.includes(`<meta name="apple-itunes-app" content="app-id=${APPLE}">`));
+  expect(`/${path} offers the iPhone app in Safari`, text.includes(`<meta name="apple-itunes-app" content="app-id=${APPLE}, affiliate-data=pt=`));
   const data = JSON.parse(text.match(/<script type="application\/ld\+json">(.*?)<\/script>/)?.[1] ?? '{}');
   expect(`/${path} describes the app as data`, data['@type'] === 'MobileApplication' && data.sameAs?.length === 2, data);
   const files = [...text.matchAll(/(?:href|src)="([^":#]+\.(?:css|js|png|woff2|webmanifest))"/g)].map(([, file]) => new URL(file, new URL(path, site)).href);
