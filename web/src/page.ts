@@ -6,10 +6,10 @@ import { drawScene } from './scene';
 import { STRINGS } from './wire';
 
 /** `apple` is missing where the App Store does not have the app: there the page must not promise it. */
-type Page = Omit<typeof en, 'apple'> & { apple?: string };
+export type Page = Omit<typeof en, 'apple'> & { apple?: string };
 /** Before the first paint: set by main.js alone, the first step would jump from its place in a plain page to the full screen. */
 const LIVE = "<script>document.currentScript.parentElement.dataset.live=''</script>";
-const REPO = 'https://github.com/danielgomezrico/banjen-android-app';
+const REPO = 'https://github.com/danielgomezrico/banjen-tuner-app';
 const DARK = ['hush', 'match', 'rest'];
 const SKIES = ['dawn', 'noon', 'heat', 'dim', 'close', 'bright', 'night'];
 
@@ -28,6 +28,7 @@ const nameNotes = (line: string) => {
 };
 
 export { appFiles } from './apps';
+export { drawTerms } from './terms';
 
 export function drawPage(copy: Page, locales: Page[], site: string) {
   const root = copy.path ? '../' : '';
@@ -89,7 +90,7 @@ ${score.steps.map(({ id }, i) => `<div class="sky ${SKIES[i]}${i ? '' : ' on'}" 
 </div>
 <div class="languages" id="languages" popover role="group" aria-label="${copy.languages}">${links}</div>
 </main>
-<footer class="foot"><nav aria-label="${copy.languages}">${links}</nav><a href="${REPO}/blob/master/docs/PRIVACY_POLICY.md">${after.privacy}</a><a href="${REPO}">${after.code}</a></footer>
+<footer class="foot"><nav aria-label="${copy.languages}">${links}</nav><a href="${REPO}/blob/master/docs/PRIVACY_POLICY.md">${after.privacy}</a><a href="terms/">${after.terms}</a><a href="${REPO}">${after.code}</a></footer>
 <script type="application/json" id="page">${JSON.stringify({ labels: copy.labels, root, apple: copy.apple, pages: locales.map(({ lang, path, name }) => ({ lang, path, name })) })}</script>
 <script type="module" src="${root}main.js" onerror="delete document.querySelector('.story').dataset.live"></script>
 </body>

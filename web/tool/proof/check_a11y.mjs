@@ -35,6 +35,12 @@ async function notFound(expect) {
   const found = await visit(`${site}404.html`, 'axe404', withAxe(`await audit('404');`));
   expect('404: axe finds nothing', !Object.keys(found).length, found);
 }
+const terms = ({ path }) => async (expect) => {
+  const found = await visit(`${site}${path}terms/`, `axeterms${path.replace('/', '')}`, withAxe(`
+    await audit('terms');
+    if (document.documentElement.scrollWidth > innerWidth) found.wide = [document.documentElement.scrollWidth + ' > ' + innerWidth];`), { size: '320x640' });
+  expect(`/${path}terms/ 320x640: axe finds nothing, nothing is cut off`, !Object.keys(found).length, found);
+};
 
 /** Everything is told in the page's language: no English left over, nothing missing. */
 async function words(expect) {
@@ -137,6 +143,7 @@ const contrast = (size) => async (expect) => {
 
 const parts = {
   words, keyboard, told, menu, zoomed, notFound,
+  ...Object.fromEntries(copies.map((copy) => [`terms-${copy.lang}`, terms(copy)])),
   ...Object.fromEntries(['390x844', '1280x800'].flatMap((size) => [[`contrast-${size}`, contrast(size)], [`axe-${size}`, axe({ path: '', steps: STEPS, size })]])),
   ...Object.fromEntries(copies.filter(({ path }) => path).map(({ lang, path }) => [`axe-${lang}`, axe({ path, steps: ['cover', 'rest'], size: '390x844' })])),
 };

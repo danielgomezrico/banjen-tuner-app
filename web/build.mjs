@@ -16,10 +16,11 @@ const [, page] = await Promise.all([
   build({ stdin: { contents: '@import "./src/story/story.css";@import "./src/scene.css";', loader: 'css', resolveDir: '.' }, bundle: true, minify: true, external: ['fonts/*', '*.png'], outfile: 'dist/style.css' }),
   cp('public', 'dist', { recursive: true, filter: (path) => !path.includes('.traces') }),
 ]);
-const { appFiles, drawPage } = await import(`data:text/javascript;base64,${Buffer.from(page.outputFiles[0].contents).toString('base64')}`);
+const { appFiles, drawPage, drawTerms } = await import(`data:text/javascript;base64,${Buffer.from(page.outputFiles[0].contents).toString('base64')}`);
 for (const copy of locales) {
-  await mkdir(`dist/${copy.path}`, { recursive: true });
+  await mkdir(`dist/${copy.path}terms`, { recursive: true });
   await writeFile(`dist/${copy.path}index.html`, drawPage(copy, locales, site));
+  await writeFile(`dist/${copy.path}terms/index.html`, drawTerms(copy, locales, site, await readFile(`terms/${copy.lang}.md`, 'utf8')));
 }
 for (const [path, text] of Object.entries(appFiles(locales, site))) {
   await mkdir(dirname(`dist/${path}`), { recursive: true });

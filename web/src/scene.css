@@ -212,8 +212,20 @@ h1,h2,h3,p,ul,dl,dd{margin:0;padding:0}
 .end{display:grid;gap:22px;justify-items:start}
 .stores{display:flex;flex-wrap:wrap;gap:14px}
 .apple{background:#3a1c12}
-.foot{display:flex;flex-wrap:wrap;gap:12px 28px;font-size:16px}
+.foot{display:flex;flex-wrap:wrap;gap:12px 28px;padding:0 max(24px,5vw) clamp(32px,6vh,64px);font-size:16px}
 .foot nav{display:flex;flex-wrap:wrap;gap:0 22px;flex-basis:100%}
 .foot [aria-current]{font-weight:800;text-decoration:none}
 .foot a{color:inherit;min-height:44px;display:flex;align-items:center;transition:scale .25s var(--spring,ease)}
 .foot a:active{scale:.95}
+
+/* the terms of service */
+.terms{max-width:44em;margin-inline:auto;padding:clamp(28px,5vh,56px) max(24px,5vw) clamp(56px,9vh,96px);font-size:19px;line-height:1.55}
+.terms ~ .foot{max-width:calc(44em*19/16);margin-inline:auto}
+.terms :is(h1,h2){font-family:"Young Serif",Georgia,serif;font-weight:400;line-height:1.1;text-wrap:balance}
+.terms h1{margin:36px 0 12px;font-size:clamp(24px,7.4vw,64px);overflow-wrap:anywhere}
+.terms h2{margin:44px 0 12px;font-size:clamp(24px,3vw,32px)}
+.terms p + p{margin-top:14px}
+.terms ul{margin:14px 0;padding-left:1.2em;display:grid;gap:10px}
+.terms a{color:#9c2f05;font-weight:600}
+.terms .home{display:inline-flex;align-items:center;min-height:44px;color:inherit;font-weight:800;font-size:17px;letter-spacing:.3em;text-decoration:none}
+.terms a:focus-visible{outline:3px solid #3a1c12;outline-offset:4px}

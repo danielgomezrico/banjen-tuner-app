@@ -5,6 +5,8 @@ const site = process.argv[2] ?? 'https://banjen.app/';
 const PLAY = 'com.makingiants.android.banjotuner';
 const APPLE = '6788381631';
 const copies = readdirSync(new URL('../../copy/', import.meta.url)).map((file) => JSON.parse(readFileSync(new URL(`../../copy/${file}`, import.meta.url), 'utf8')));
+/** Every language has to promise the same. */
+const SECTIONS = readFileSync(new URL('../../terms/en.md', import.meta.url), 'utf8').match(/^## /gm).length;
 let failed = 0;
 const expect = (name, ok, seen) => { if (!ok) failed++; console.log(`${ok ? 'ok  ' : 'FAIL'} ${name}${ok ? '' : `: ${JSON.stringify(seen)}`}`); };
 const get = async (path, options) => {
@@ -41,6 +43,8 @@ await Promise.all([
   get('app-ads.txt').then(({ status, type, text }) => expect('AdMob sees its publisher', status === 200 && type.startsWith('text/plain') && text.trim() === 'google.com, pub-1572359805006702, DIRECT, f08c47fec0942fa0', { status, type, text })),
   get('robots.txt').then(({ status, text }) => expect('robots may read it', status === 200 && text.includes(`Sitemap: ${site}sitemap.xml`) && !/^Disallow: \/\s*$/m.test(text), text)),
   get('sitemap.xml').then(({ status, text }) => expect('the sitemap lists every page', status === 200 && copies.every(({ path }) => text.includes(`<loc>${site}${path}</loc>`)), text)),
+  get('https://github.com/danielgomezrico/banjen-tuner-app/blob/master/docs/PRIVACY_POLICY.md').then(({ status }) => expect('the privacy policy opens', status === 200, status)),
+  ...copies.map(({ path, lang }) => get(`${path}terms/`).then(({ status, text }) => expect(`/${path}terms/ holds all ${SECTIONS} sections in ${lang}`, status === 200 && text.includes(`<html lang="${lang}">`) && text.split('<h2>').length - 1 === SECTIONS, status))),
   get('no-such-page').then(({ status }) => expect('a missing page says so', status === 404, status)),
 ]);
 process.exit(failed ? 1 : 0);
