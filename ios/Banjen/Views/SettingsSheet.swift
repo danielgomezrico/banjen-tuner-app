@@ -20,19 +20,21 @@ struct SettingsSheet: View {
                 // Reference pitch control
                 PitchControlRow(viewModel: viewModel)
 
-                MicCheckSettingRow(state: viewModel.tuner.state) { on in
-                    if on {
-                        dismiss()
-                        // Two sheets can't be on screen at once.
-                        Task {
-                            try? await Task.sleep(for: .milliseconds(600))
-                            viewModel.askForMicCheck()
+                if FeatureFlags.micCheck {
+                    MicCheckSettingRow(state: viewModel.tuner.state) { on in
+                        if on {
+                            dismiss()
+                            // Two sheets can't be on screen at once.
+                            Task {
+                                try? await Task.sleep(for: .milliseconds(600))
+                                viewModel.askForMicCheck()
+                            }
+                        } else {
+                            viewModel.turnOffMicCheck()
                         }
-                    } else {
-                        viewModel.turnOffMicCheck()
                     }
+                    .padding(.top, 8)
                 }
-                .padding(.top, 8)
 
                 Spacer(minLength: 24)
             }
