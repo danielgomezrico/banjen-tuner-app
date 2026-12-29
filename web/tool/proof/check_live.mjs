@@ -74,4 +74,10 @@ async function calm(expect) {
   expect('less motion: the strings rest', moving === false, moving);
 }
 
-await check([links, tags, drawing, strokes, invitation, languages, wayOn, calm]);
+/** A phone paints its own blue box over what is tapped, unless told not to. */
+async function taps(expect) {
+  const boxed = await visit('taps', `() => [...document.querySelectorAll('a,button,.scene,.scene *')].filter((el) => getComputedStyle(el).webkitTapHighlightColor !== 'rgba(0, 0, 0, 0)').map((el) => el.tagName + '.' + el.getAttribute('class'))`);
+  expect('a tap leaves no box of the browser', !boxed.length, boxed.slice(0, 5));
+}
+
+await check([links, taps, tags, drawing, strokes, invitation, languages, wayOn, calm]);

@@ -1,7 +1,7 @@
 @font-face{font-family:"Young Serif";src:url(fonts/young-serif.woff2) format("woff2");font-display:swap}
 @font-face{font-family:"DM Sans";src:url(fonts/dm-sans.woff2) format("woff2");font-weight:100 1000;font-display:swap}
 *{box-sizing:border-box}
-html{background:#241310}
+html{background:#241310;-webkit-tap-highlight-color:transparent}
 body{margin:0;font-family:"DM Sans",system-ui,sans-serif;background:#fdf3e3;color:#3a1c12;-webkit-font-smoothing:antialiased}
 h1,h2,h3,p,ul,dl,dd{margin:0;padding:0}
 
@@ -165,7 +165,7 @@ h1,h2,h3,p,ul,dl,dd{margin:0;padding:0}
 .languages:popover-open{display:grid;animation:unfold .32s var(--spring,ease)}
 @keyframes unfold{from{scale:.9 .6;rotate:-2deg;opacity:0}}
 .languages a{display:flex;align-items:center;min-height:44px;padding:0 16px;color:inherit;font-weight:600;font-size:18px;text-decoration:none}
-.languages a:hover{background:#ffd9a8}
+.languages a:hover{background:#ffd9a8}.languages a:active{background:#ffb647}
 .languages a:focus-visible{outline:3px solid #3a1c12;outline-offset:-3px}
 .languages a[aria-current]{font-weight:800;box-shadow:inset 5px 0 #c93f07}
 @media(prefers-reduced-motion:reduce){.languages:popover-open{animation:none}}
@@ -200,4 +200,5 @@ h1,h2,h3,p,ul,dl,dd{margin:0;padding:0}
 .foot{display:flex;flex-wrap:wrap;gap:12px 28px;font-size:16px}
 .foot nav{display:flex;flex-wrap:wrap;gap:0 22px;flex-basis:100%}
 .foot [aria-current]{font-weight:800;text-decoration:none}
-.foot a{color:inherit;min-height:44px;display:flex;align-items:center}
+.foot a{color:inherit;min-height:44px;display:flex;align-items:center;transition:scale .25s var(--spring,ease)}
+.foot a:active{scale:.95}
