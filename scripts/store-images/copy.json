@@ -1,22 +1,166 @@
 {
   "en-US": {
-    "locales": ["en-US"],
-    "banner": {"title": "Banjo tuner<br>by ear", "line": "4 and 5 string.<br>No microphone."},
+    "locales": [
+      "en-US"
+    ],
+    "banner": {
+      "title": "Banjo tuner<br>by ear",
+      "line": "4 and 5 string.<br>No microphone."
+    },
     "shots": [
-      {"title": "Tune your banjo by ear", "line": "For 4 and 5 string banjo. No microphone."},
-      {"title": "Tap. Listen. Match.", "line": "The note plays until you stop it, so both hands are free."},
-      {"title": "Banjo tunings built in", "line": "Open G, double C, drop C, plectrum, Chicago and more."},
-      {"title": "No mic. No signal.", "line": "Works offline, even in a loud room."}
+      {
+        "title": "Tune your banjo by ear",
+        "line": "For 4 and 5 string banjo. No microphone."
+      },
+      {
+        "title": "Tap. Listen. Match.",
+        "line": "The note plays until you stop it, so both hands are free."
+      },
+      {
+        "title": "Banjo tunings built in",
+        "line": "Open G, double C, drop C, plectrum, Chicago and more."
+      },
+      {
+        "title": "No mic. No signal.",
+        "line": "Works offline, even in a loud room."
+      }
     ]
   },
   "es": {
-    "locales": ["es-ES", "es-419"],
-    "banner": {"title": "Afinador<br>de banjo", "line": "De oído, para 4 y 5<br>cuerdas. Sin micrófono."},
+    "locales": [
+      "es-ES",
+      "es-419"
+    ],
+    "banner": {
+      "title": "Afinador<br>de banjo",
+      "line": "De oído, para 4 y 5<br>cuerdas. Sin micrófono."
+    },
     "shots": [
-      {"title": "Afina tu banjo de oído", "line": "Para banjo de 4 y 5 cuerdas. Sin micrófono."},
-      {"title": "Toca. Escucha. Iguala.", "line": "La nota suena hasta que la paras: te quedan las dos manos libres."},
-      {"title": "Afinaciones de banjo incluidas", "line": "Sol abierto, doble do, drop&nbsp;C, plectrum, Chicago y más."},
-      {"title": "Sin micro. Sin señal.", "line": "Funciona sin conexión, incluso con ruido."}
+      {
+        "title": "Afina tu banjo de oído",
+        "line": "Para banjo de 4 y 5 cuerdas. Sin micrófono."
+      },
+      {
+        "title": "Toca. Escucha. Iguala.",
+        "line": "La nota suena hasta que la paras: te quedan las dos manos libres."
+      },
+      {
+        "title": "Afinaciones de banjo incluidas",
+        "line": "Sol abierto, doble do, drop&nbsp;C, plectrum, Chicago y más."
+      },
+      {
+        "title": "Sin micro. Sin señal.",
+        "line": "Funciona sin conexión, incluso con ruido."
+      }
+    ]
+  },
+  "de": {
+    "locales": [
+      "de-DE"
+    ],
+    "banner": {
+      "title": "Banjo-<br>Stimmgerät",
+      "line": "Nach Gehör, 4 und 5<br>Saiten. Ohne Mikrofon."
+    },
+    "shots": [
+      {
+        "title": "Banjo nach Gehör stimmen",
+        "line": "Für 4- und 5-saitiges Banjo. Ohne Mikrofon."
+      },
+      {
+        "title": "Tippen. Hören. Stimmen.",
+        "line": "Der Ton klingt, bis du ihn stoppst. So bleiben beide Hände frei."
+      },
+      {
+        "title": "Banjo-Stimmungen inklusive",
+        "line": "Open G, Double C, Drop&nbsp;C, Plectrum, Chicago und mehr."
+      },
+      {
+        "title": "Kein Mikro. Kein Netz.",
+        "line": "Funktioniert offline, auch wenn es laut ist."
+      }
+    ]
+  },
+  "fr": {
+    "locales": [
+      "fr-FR"
+    ],
+    "banner": {
+      "title": "Accordeur<br>de banjo",
+      "line": "À l’oreille, 4 et 5<br>cordes. Sans micro."
+    },
+    "shots": [
+      {
+        "title": "Accordez votre banjo à l’oreille",
+        "line": "Pour banjo 4 et 5 cordes. Sans micro."
+      },
+      {
+        "title": "Touchez. Écoutez. Accordez.",
+        "line": "La note dure jusqu’à ce que vous l’arrêtiez : vos deux mains restent libres."
+      },
+      {
+        "title": "Accordages de banjo inclus",
+        "line": "Open G, double do, drop&nbsp;C, plectrum, Chicago et plus encore."
+      },
+      {
+        "title": "Sans micro. Sans réseau.",
+        "line": "Fonctionne hors ligne, même dans le bruit."
+      }
+    ]
+  },
+  "it": {
+    "locales": [
+      "it-IT"
+    ],
+    "banner": {
+      "title": "Accordatore<br>per banjo",
+      "line": "A orecchio, 4 e 5<br>corde. Senza microfono."
+    },
+    "shots": [
+      {
+        "title": "Accorda il banjo a orecchio",
+        "line": "Per banjo a 4 e 5 corde. Senza microfono."
+      },
+      {
+        "title": "Tocca. Ascolta. Accorda.",
+        "line": "La nota suona finché non la fermi: hai entrambe le mani libere."
+      },
+      {
+        "title": "Accordature per banjo incluse",
+        "line": "Sol aperto, doppio do, drop&nbsp;C, plectrum, Chicago e altre."
+      },
+      {
+        "title": "Senza micro. Senza rete.",
+        "line": "Funziona offline, anche in mezzo al rumore."
+      }
+    ]
+  },
+  "pt": {
+    "locales": [
+      "pt-BR",
+      "pt-PT"
+    ],
+    "banner": {
+      "title": "Afinador de<br>cavaquinho",
+      "line": "E de banjo, de ouvido.<br>Sem microfone."
+    },
+    "shots": [
+      {
+        "title": "Afine o cavaquinho de ouvido",
+        "line": "Ré Sol Si Ré. Também para banjo de 4 e 5 cordas."
+      },
+      {
+        "title": "Toque. Ouça. Afine.",
+        "line": "A nota soa até um novo toque: as duas mãos ficam livres."
+      },
+      {
+        "title": "Afinações de banjo incluídas",
+        "line": "Sol aberto, dó duplo, drop&nbsp;C, plectrum, Chicago e mais."
+      },
+      {
+        "title": "Sem microfone. Sem internet.",
+        "line": "Funciona offline, mesmo com barulho."
+      }
     ]
   }
 }
