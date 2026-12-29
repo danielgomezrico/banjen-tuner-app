@@ -33,8 +33,7 @@ in `play` hops when the phone sounds it.
 
 One file each in `copy/`, listed in `build.mjs`: English, Spanish (Latin America, Spain), Portuguese (Brazil, Portugal), Italian,
 French and German. The steps last what the longest of them needs to be read, so a new or longer text goes through
-`tool/proof/languages.sh`. A copy without `apple` belongs to a country whose App Store does not have the app: that page only
-speaks of Android. Give it `apple`, `small`, `end` and the iPhone answer once it does.
+`tool/proof/languages.sh`.
 
 The terms of service are in `terms/`, one file per language, served at `terms/` under each page. The version in a reader's
 language is the one that binds, so a change goes into all of them, with a new date: section 10 keeps old readers on the old text.

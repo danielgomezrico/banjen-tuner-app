@@ -4,7 +4,7 @@
   "store": "it",
   "name": "Italiano",
   "title": "Banjen: accorda il banjo a orecchio",
-  "description": "Tocca una corda, ascolta la nota e gira la chiavetta finché i due suoni diventano uno. Accordatore per banjo gratis per Android. Senza microfono, senza internet, senza account.",
+  "description": "Tocca una corda, ascolta la nota e gira la chiavetta finché i due suoni diventano uno. Accordatore per banjo gratis per Android e iPhone. Senza microfono, senza internet, senza account.",
   "aria": "Come si accorda un banjo con Banjen",
   "skip": "Salta la storia",
   "steps": {
@@ -13,7 +13,7 @@
       "title": "Accorda il banjo a orecchio.",
       "line": "Tocca una corda. Banjen tiene la nota finché la tua combacia.",
       "cta": "Gratis su Google Play",
-      "small": "Per Android. Senza microfono.",
+      "small": "Per Android e iPhone. Senza microfono.",
       "scene": "Un gatto con la bombetta suona il banjo, in piedi su una corda larga quanto lo schermo. Accanto, un uccellino suona un tamburello."
     },
     "sour": {
@@ -123,14 +123,15 @@
       ],
       [
         "C’è per iPhone?",
-        "Sì, ma non è ancora nell’App Store dell’Unione Europea. Per ora, qui solo per Android."
+        "Sì. È sull’App Store, per iPhone e iPad con iOS 17 o successivo."
       ]
     ],
     "endTitle": "Tocca una corda.",
-    "end": "Gratis, per Android. Senza account.",
+    "end": "Gratis, per Android e iPhone. Senza account.",
     "privacy": "Privacy",
     "terms": "Termini di servizio",
     "code": "Codice sorgente"
   },
+  "apple": "Gratis sull’App Store",
   "get": "Scarica"
 }

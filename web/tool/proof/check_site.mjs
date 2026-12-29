@@ -13,13 +13,13 @@ const get = async (path, options) => {
   const response = await fetch(new URL(path, site), { redirect: 'manual', signal: AbortSignal.timeout(15000), ...options });
   return { status: response.status, type: response.headers.get('content-type') ?? '', to: response.headers.get('location'), text: await response.text() };
 };
-const page = async ({ path, lang, apple }) => {
+const page = async ({ path, lang }) => {
   const { status, text } = await get(path);
   expect(`/${path} answers`, status === 200, status);
   expect(`/${path} is in ${lang}`, text.includes(`<html lang="${lang}">`));
   expect(`/${path} names its own address`, text.includes(`<link rel="canonical" href="${site}${path}">`), text.match(/rel="canonical"[^>]*/)?.[0]);
   expect(`/${path} links Google Play`, text.includes(`id=${PLAY}`));
-  expect(`/${path} speaks of the App Store only where it has the app`, text.includes('class="cta apple"') === !!apple);
+  expect(`/${path} links the App Store`, text.includes('class="cta apple"') && text.includes(`https://apps.apple.com/app/id${APPLE}`));
   expect(`/${path} links every language`, copies.every((copy) => text.includes(`lang="${copy.lang}" hreflang="${copy.lang}"`)) && text.split('rel="alternate"').length - 1 === copies.length + 1);
   expect(`/${path} offers the iPhone app in Safari`, text.includes(`<meta name="apple-itunes-app" content="app-id=${APPLE}, affiliate-data=pt=`));
   const data = JSON.parse(text.match(/<script type="application\/ld\+json">(.*?)<\/script>/)?.[1] ?? '{}');

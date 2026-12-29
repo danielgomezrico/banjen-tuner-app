@@ -4,7 +4,7 @@
   "store": "de",
   "name": "Deutsch",
   "title": "Banjen: Stimm dein Banjo nach Gehör",
-  "description": "Saite antippen, Ton hören, am Wirbel drehen, bis aus zwei Klängen einer wird. Kostenloses Banjo-Stimmgerät für Android. Ohne Mikrofon, ohne Internet, ohne Konto.",
+  "description": "Saite antippen, Ton hören, am Wirbel drehen, bis aus zwei Klängen einer wird. Kostenloses Banjo-Stimmgerät für Android und iPhone. Ohne Mikrofon, ohne Internet, ohne Konto.",
   "aria": "Wie ein Banjo mit Banjen gestimmt wird",
   "skip": "Geschichte überspringen",
   "steps": {
@@ -13,7 +13,7 @@
       "title": "Banjo stimmen nach Gehör.",
       "line": "Tipp eine Saite an. Banjen hält den Ton, bis deiner passt.",
       "cta": "Gratis bei Google Play",
-      "small": "Für Android. Ohne Mikrofon.",
+      "small": "Für Android und iPhone. Ohne Mikrofon.",
       "scene": "Eine Katze mit Melone spielt Banjo und steht dabei auf einer Saite, so breit wie der Bildschirm. Daneben klopft ein kleiner Vogel auf eine Trommel."
     },
     "sour": {
@@ -127,14 +127,15 @@
       ],
       [
         "Gibt es sie fürs iPhone?",
-        "Ja, aber noch nicht im App Store der EU. Hier gibt es sie vorerst nur für Android."
+        "Ja. Sie ist im App Store, für iPhone und iPad ab iOS 17."
       ]
     ],
     "endTitle": "Tipp eine Saite an.",
-    "end": "Kostenlos, für Android. Ohne Konto.",
+    "end": "Kostenlos, für Android und iPhone. Ohne Konto.",
     "privacy": "Datenschutz",
     "terms": "Nutzungsbedingungen",
     "code": "Quellcode"
   },
+  "apple": "Gratis im App Store",
   "get": "Holen"
 }

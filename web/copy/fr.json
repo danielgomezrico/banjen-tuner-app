@@ -4,7 +4,7 @@
   "store": "fr",
   "name": "Français",
   "title": "Banjen : accordez votre banjo à l’oreille",
-  "description": "Touchez une corde, écoutez la note et tournez la cheville jusqu’à ce que les deux sons n’en fassent qu’un. Accordeur de banjo gratuit pour Android. Sans micro, sans internet, sans compte.",
+  "description": "Touchez une corde, écoutez la note et tournez la cheville jusqu’à ce que les deux sons n’en fassent qu’un. Accordeur de banjo gratuit pour Android et iPhone. Sans micro, sans internet, sans compte.",
   "aria": "Comment un banjo s’accorde avec Banjen",
   "skip": "Passer l’histoire",
   "steps": {
@@ -13,7 +13,7 @@
       "title": "Accordez votre banjo à l’oreille.",
       "line": "Touchez une corde. Banjen tient la note, la vôtre la rejoint.",
       "cta": "Gratuit sur Google Play",
-      "small": "Pour Android. Sans micro.",
+      "small": "Pour Android et iPhone. Sans micro.",
       "scene": "Un chat en chapeau melon joue du banjo, debout sur une corde large comme l’écran. À côté, un petit oiseau tape sur un tambour."
     },
     "sour": {
@@ -127,14 +127,15 @@
       ],
       [
         "Et sur iPhone ?",
-        "Elle existe, mais pas encore dans l’App Store de l’Union européenne. Pour l’instant, ici, seulement sur Android."
+        "Oui. Elle est sur l’App Store, pour iPhone et iPad avec iOS 17 ou une version ultérieure."
       ]
     ],
     "endTitle": "Touchez une corde.",
-    "end": "Gratuit, pour Android. Sans compte.",
+    "end": "Gratuit, pour Android et iPhone. Sans compte.",
     "privacy": "Confidentialité",
     "terms": "Conditions d’utilisation",
     "code": "Code source"
   },
+  "apple": "Gratuit sur l’App Store",
   "get": "Installer"
 }

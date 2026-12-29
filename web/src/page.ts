@@ -5,8 +5,7 @@ import score from './score.json';
 import { drawScene } from './scene';
 import { STRINGS } from './wire';
 
-/** `apple` is missing where the App Store does not have the app: there the page must not promise it. */
-export type Page = Omit<typeof en, 'apple'> & { apple?: string };
+export type Page = typeof en;
 /** Before the first paint: set by main.js alone, the first step would jump from its place in a plain page to the full screen. */
 const LIVE = "<script>document.currentScript.parentElement.dataset.live=''</script>";
 const REPO = 'https://github.com/danielgomezrico/banjen-tuner-app';
@@ -36,7 +35,7 @@ export function drawPage(copy: Page, locales: Page[], site: string) {
   /** A link to Google Play that install.ts turns into the App Store's on an iPhone. */
   const store = (place: string) => {
     const from = `${copy.lang}-${place}`;
-    return `data-store${copy.apple ? `="${href(appStoreLink(from))}"` : ''} href="${href(playLink(from, copy.store))}"`;
+    return `data-store="${href(appStoreLink(from))}" href="${href(playLink(from, copy.store))}"`;
   };
   // The drawn strings answer a finger. These lie on them for the keyboard and for screen readers; banjo.ts keeps them in place.
   const strings = `<div role="group" aria-label="${copy.strings.label}">${copy.strings.each.map((name, i) => `<button type="button" class="string" data-of="${3 - i}" aria-label="${name}"></button>`).join('')}</div>`;
@@ -86,7 +85,7 @@ ${score.steps.map(({ id }, i) => `<div class="sky ${SKIES[i]}${i ? '' : ' on'}" 
 <div class="after" id="more" tabindex="-1">
 <section class="tunings" aria-labelledby="tunings"><h2 id="tunings">${after.tunings}</h2><ul role="list">${Object.entries(TUNINGS).map(([id, all]) => `<li><span class="notes" role="img" aria-label="${all.split(' ').join(', ')}">${notes(all)}</span> ${after.names[id as keyof typeof TUNINGS]}</li>`).join('')}</ul></section>
 <section class="answers" aria-labelledby="answers"><h2 id="answers">${after.answersTitle}</h2><dl>${after.answers.map(([ask, answer]) => `<div><dt>${ask}</dt><dd>${answer}</dd></div>`).join('')}</dl></section>
-<section class="end" aria-labelledby="end"><h2 id="end">${after.endTitle}</h2><p>${after.end}</p><div class="stores"><a class="cta" ${store('end')}>${copy.steps.cover.cta}</a>${copy.apple ? `<a class="cta apple" href="${href(appStoreLink(`${copy.lang}-end`))}">${copy.apple}</a>` : ''}</div></section>
+<section class="end" aria-labelledby="end"><h2 id="end">${after.endTitle}</h2><p>${after.end}</p><div class="stores"><a class="cta" ${store('end')}>${copy.steps.cover.cta}</a><a class="cta apple" href="${href(appStoreLink(`${copy.lang}-end`))}">${copy.apple}</a></div></section>
 </div>
 <div class="languages" id="languages" popover role="group" aria-label="${copy.languages}">${links}</div>
 </main>
