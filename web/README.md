@@ -19,6 +19,8 @@ npm run sound        # public/music/ from src/score.json and tool/sound/soundtra
 npm run cat          # src/cat.ts, traced from the store art
 ```
 
+From the repo root, `make deploy-web` installs, deploys and checks in one go.
+
 `src/score.json` says on which beat everything happens. The picture and the music both read it: change a beat there, then run `sound` and `build`.
 
 ## The phone and the words
