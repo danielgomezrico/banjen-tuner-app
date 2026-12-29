@@ -1,1 +1,1 @@
-stimmen,tuner,tenorbanjo,cavaquinho,mandoline,bluegrass,irisch,plektrum,offline,referenzton,folk
+kostenlos,stimmen,mandoline,tuner,tenorbanjo,gehör,cavaquinho,bluegrass,plektrum,chicago,folk

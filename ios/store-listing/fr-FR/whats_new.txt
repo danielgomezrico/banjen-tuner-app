@@ -1,1 +1,5 @@
-Désormais en français sur l'App Store. Plus d'accordages pour banjo 4 et 5 cordes, et la mandoline. Si vous le souhaitez, le contrôle au micro indique si la corde est trop basse, trop haute ou juste.
+Désormais en français sur l'App Store, avec des nouveautés.
+
+• Nouveau : contrôle au micro. Votre corde s'affiche en ligne à côté de celle de Banjen ; tournez la cheville jusqu'à ce qu'elles ne fassent qu'une. Facultatif, et rien n'est enregistré.
+• Le banjo ténor irlandais (GDAE) sonne maintenant dans sa vraie octave, plus grave.
+• Nouveau : accordage pour mandoline.

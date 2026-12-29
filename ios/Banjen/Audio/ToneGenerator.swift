@@ -78,6 +78,8 @@ final class ToneGenerator {
         fadeTask = Task { [weak self] in
             guard let self else { return }
             await self.fadeOut()
+            // A play() that cancelled this stop may already sound; stopping now would silence it.
+            guard !Task.isCancelled else { return }
             self.stopPlayer()
         }
     }

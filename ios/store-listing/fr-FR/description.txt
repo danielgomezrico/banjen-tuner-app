@@ -1,43 +1,47 @@
-Banjen est un accordeur de banjo pour accorder à l'oreille, pour banjo à 4 et à 5 cordes. Touchez une corde, écoutez son ton de référence et tournez la cheville jusqu'à ce que votre banjo sonne pareil. Sans internet. Sans inscription.
+Accordez votre banjo et jouez. Touchez une corde, écoutez la bonne note et tournez la cheville jusqu'à ce que les deux sons ne fassent qu'un.
 
-COMMENT ÇA MARCHE
+Pour banjo 5 cordes, 4 cordes et ténor irlandais, ainsi que mandoline et cavaquinho. Gratuit, hors ligne, sans compte.
 
-Banjen joue un ton stable pour chaque corde jusqu'à ce que vous l'arrêtiez : vos deux mains restent libres. Vous écoutez, vous comparez, vous ajustez. L'application s'ouvre en accordage standard Ré-Sol-Si-Ré (DGBD). Les autres accordages sont dans les réglages.
+ACCORDÉ EN TROIS ÉTAPES
 
-ACCORDAGE STANDARD, CORDE PAR CORDE
+1. Touchez une corde à l'écran. La note continue, vos deux mains restent libres.
+2. Pincez la même corde sur votre banjo.
+3. Tournez la cheville jusqu'à n'entendre qu'un seul son au lieu de deux.
 
-• Corde 1, la plus fine : Ré
-• Corde 2 : Si
-• Corde 3 : Sol
-• Corde 4, la plus grosse : Ré
+ENVIE D'ÊTRE SÛR ? REGARDEZ
 
-Montez lentement. Partez un peu en dessous et tendez petit à petit jusqu'à ce que les deux sons n'en fassent qu'un. Quand une corde est proche, on entend un battement lent. Quand il disparaît, vous êtes accordé.
+Activez le contrôle au micro et pincez la corde. La ligne continue, c'est Banjen ; la ligne en pointillés, c'est vous. Réunissez-les et vous êtes accordé. Banjen indique si la corde est trop basse, trop haute ou juste. C'est facultatif, et rien n'est enregistré ni envoyé.
 
-ACCORDAGES
+TOUS LES ACCORDAGES
 
-• Banjo 4 cordes : standard DGBD, ténor irlandais GDAE, Chicago DGBE, plectrum CGBD
-• Banjo 5 cordes : open G (gDGBD), double do (gCGCD), modal ou sawmill (gDGCD), drop C (gCGBD), open D (f#DF#AD)
-• Mandoline GDAE
-• Diapason de A=432 à A=446
+Banjo 5 cordes
+• Open G ou sol ouvert (gDGBD), le classique du bluegrass
+• Double do (gCGCD)
+• Modal ou sawmill (gDGCD)
+• Drop C (gCGBD)
+• Ré ouvert (f#DF#AD)
 
-CONTRÔLE AU MICRO, SI VOUS VOULEZ
+Banjo 4 cordes
+• Ténor irlandais (GDAE)
+• Plectrum (CGBD)
+• Chicago (DGBE)
+• Standard Ré-Sol-Si-Ré (DGBD), le même que le cavaquinho
 
-Un doute ? Activez le contrôle au micro et pincez la corde : Banjen indique si elle est trop basse, trop haute ou juste. Pour accorder à l'oreille, vous n'en avez pas besoin.
+Et mandoline (GDAE).
 
-CE QUE VOUS AVEZ
+POURQUOI VOUS ALLEZ L'ADOPTER
 
-• Un ton net et continu pour chaque corde
-• Fonctionne hors ligne : sans WiFi, sans données, sans réseau
-• Un écran simple, un bouton par corde
-• Gratuit, avec publicités. Sans abonnement et sans compte
+• Un écran épuré : vos cordes, rien d'autre
+• Une note stable qui sonne jusqu'à ce que vous l'arrêtiez
+• Fonctionne sans réseau : en répétition, au parc, dans une cave
+• Au diapason du groupe : réglez le La de 432 à 446 Hz
+• Votre oreille progresse à chaque accordage
+• Gratuit, avec publicités. Sans abonnement, sans inscription
 
-AUSSI POUR LE CAVAQUINHO
+VOUS DÉBUTEZ ?
 
-Le cavaquinho a le même accordage que le banjo à 4 cordes : Ré-Sol-Si-Ré. Pour la samba, le pagode ou le choro, il n'y a rien à changer.
+Partez avec la corde un peu détendue et tendez doucement. Quand vous approchez, on entend un battement lent entre les deux notes. Il ralentit et, quand il disparaît, vous êtes accordé. Tout le secret est là.
 
-BON À SAVOIR
+Bon à savoir : l'application elle-même est en anglais, espagnol, portugais et italien. L'accordage ténor standard (CGDA) n'est pas inclus.
 
-• L'application elle-même est en anglais, espagnol, portugais et italien
-• Le banjo ténor standard (Do-Sol-Ré-La) n'est pas inclus
-
-Ouvrez, touchez une corde, accordez.
+Touchez. Accordez. Jouez.
