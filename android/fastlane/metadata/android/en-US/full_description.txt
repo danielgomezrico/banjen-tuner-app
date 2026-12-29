@@ -1,0 +1,66 @@
+Banjen is a banjo tuner for tuning by ear, for 4 string and 5 string banjo. Tap a string on the screen, hear its reference tone, and turn the peg until your banjo matches. No microphone. No internet. No sign-up.
+
+HOW IT WORKS
+
+Banjen plays a steady tone for each string and loops it until you stop it, so both hands stay free. You listen, you compare, you adjust. It opens in standard D-G-B-D, with other banjo tunings in Settings.
+
+Most tuners listen to your instrument through the phone microphone and show you a needle. Banjen works the other way around. It gives you the note and lets you decide when the two sounds match. That means it does not care how loud the room is, whether the phone has signal, or whether anyone else is playing at the same time.
+
+STANDARD TUNING, STRING BY STRING
+
+• String 1, the thinnest — D
+• String 2 — B
+• String 3 — G
+• String 4, the thickest — D
+
+Strings are counted from the thinnest to the thickest, which is the usual convention. Tap the button for the string you are working on and bring your instrument to that tone.
+
+Come up to pitch slowly. Start a little flat and tighten gradually until the two sounds blend into one. Overshooting the note and yanking it back is how strings get broken, and no tuner of any kind can prevent that. Going slowly can.
+
+WHEN A REFERENCE TONE BEATS A NEEDLE
+
+At rehearsal, in a room full of people playing, a microphone tuner picks up everything except the string you care about. Banjen does not listen at all, so the noise is irrelevant.
+
+On a bus, in a park, in a basement with no bars of signal, Banjen already has the sounds on your phone. Nothing downloads, nothing loads, nothing asks you to log in.
+
+Learning the instrument. If you are new to the banjo, matching two sounds by ear is a skill you will use for the rest of your playing life, and it is easier to build with a clean reference than with a needle that keeps twitching.
+
+A quick check before you play. Four taps, four strings, done.
+
+WHAT YOU GET
+
+• A clean, steady tone for each string, until you stop it
+• D-G-B-D tuning, the same tuning a cavaquinho uses
+• No microphone needed, so background noise is irrelevant
+• Works offline: no WiFi, no data, no signal
+• Big, clear buttons
+• Free, with ads. No subscription and no account
+• Light enough to run well on older phones
+
+TUNING BY EAR
+
+Matching a tone by ear is how players tuned long before clip-on tuners existed, and it is a skill that keeps improving the more you use it. Banjen gives you a steady reference and lets your ear do the rest.
+
+Beginners often find it easier than reading a needle, because there is nothing to interpret. When a string is close but not right, you hear a slow wobble between the two sounds. As you tighten, the wobble slows down. When it disappears, you are in tune. That is the whole method, and after you have heard it a few times you stop having to think about it.
+
+ALSO FOR THE CAVAQUINHO
+
+The Brazilian 4 string banjo and the cavaquinho share the same tuning: D-G-B-D. If you play cavaquinho or cavaco, in samba, pagode or choro, the same four buttons work for your instrument with nothing to change.
+
+BANJO TUNINGS
+
+Switch instrument and tuning in Settings:
+
+• 4 string banjo: standard DGBD, Chicago tuning DGBE, plectrum banjo CGBD
+• 5 string banjo: open G (gDGBD), double C (gCGCD), modal or sawmill (gDGCD), drop C (gCGBD), open D (f#DF#AD)
+• Reference pitch from A=432 to A=446
+
+GOOD TO KNOW
+
+• Banjen does not listen through the microphone, so it does not show how far off you are
+• Standard tenor banjo (C-G-D-A) is not included
+• Do not tune an Irish tenor banjo (G-D-A-E) to the Irish preset: it sounds one octave too high and could break a string
+
+If you want a needle on a screen, another app will serve you better. If you want a clean reference tone and your own ears, this is it.
+
+Open it, tap a string, and tune.

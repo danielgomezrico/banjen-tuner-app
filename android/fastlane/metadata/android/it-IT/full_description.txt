@@ -1,0 +1,64 @@
+Banjen è un accordatore per banjo a 4 e a 5 corde, per accordare a orecchio. Tocca una corda sullo schermo, ascolta il suo tono di riferimento e gira la chiavetta finché il tuo banjo non suona uguale. Senza microfono. Senza internet. Senza registrazione.
+
+COME FUNZIONA
+
+Banjen riproduce un tono stabile per ogni corda e lo ripete finché non lo fermi, così hai entrambe le mani libere. Tu ascolti, confronti e regoli. Si apre nell'accordatura standard Re-Sol-Si-Re (DGBD) e ha altre accordature per banjo nelle Impostazioni.
+
+Quasi tutti gli accordatori ascoltano lo strumento dal microfono del telefono e ti mostrano una lancetta. Banjen fa il contrario: ti dà la nota e lascia a te decidere quando i due suoni combaciano. Per questo non conta quanto è rumorosa la stanza, se il telefono ha campo o se intorno a te stanno suonando altri.
+
+ACCORDATURA STANDARD, CORDA PER CORDA
+
+• Corda 1, la più sottile — Re
+• Corda 2 — Si
+• Corda 3 — Sol
+• Corda 4, la più spessa — Re
+
+Le corde si contano dalla più sottile alla più spessa, come sempre. Tocca il pulsante della corda che stai accordando e portala su quel tono.
+
+Sali di tono piano. Parti con la corda un po' lenta e stringi poco a poco finché i due suoni non si fondono in uno. Superare la nota e correggere di scatto è il modo più comune di rompere una corda. Nessun accordatore può impedirlo; andare piano sì.
+
+QUANDO UN TONO DI RIFERIMENTO BATTE UNA LANCETTA
+
+In sala prove, con la stanza piena di gente che suona, un accordatore a microfono capta tutto tranne la corda che ti interessa. Banjen non ascolta, quindi il rumore è irrilevante.
+
+Sull'autobus, in un parco, in una cantina senza campo: Banjen ha già i suoni sul telefono. Non scarica nulla e non chiede di accedere.
+
+Mentre impari. Se hai appena iniziato, far combaciare due suoni a orecchio è una capacità che userai per tutta la vita da musicista, e si costruisce prima con un riferimento pulito che con una lancetta che trema.
+
+COSA TROVI
+
+• Un tono pulito e continuo per ogni corda, finché non lo fermi
+• Accordatura Re-Sol-Si-Re (DGBD), la stessa che usa il cavaquinho
+• Non serve il microfono, quindi il rumore di fondo è irrilevante
+• Funziona offline: senza WiFi, senza dati, senza campo
+• Pulsanti grandi e chiari
+• Gratis, con pubblicità. Nessun abbonamento e nessun account
+• Leggero: gira bene anche su telefoni vecchi
+
+ACCORDARE A ORECCHIO
+
+Far combaciare due suoni a orecchio è come si accordava molto prima degli accordatori a pinza, ed è una capacità che migliora ogni volta che la usi. Banjen ti dà un riferimento stabile e lascia il resto al tuo orecchio.
+
+Per chi inizia spesso è più semplice che leggere una lancetta, perché non c'è nulla da interpretare. Quando una corda è vicina ma non ancora giusta, si sente un battimento lento fra i due suoni. Man mano che stringi, quel battimento rallenta. Quando sparisce, sei accordato. Il metodo è tutto qui, e dopo qualche volta diventa automatico.
+
+ANCHE PER IL CAVAQUINHO
+
+Il banjo brasiliano a 4 corde e il cavaquinho condividono la stessa accordatura: Re-Sol-Si-Re. Se suoni il cavaquinho o il cavaco, nel samba, nel pagode o nel choro, gli stessi quattro pulsanti vanno bene per il tuo strumento senza cambiare nulla.
+
+ACCORDATURE PER BANJO
+
+Cambia strumento e accordatura nelle Impostazioni:
+
+• Banjo a 4 corde: standard DGBD, Chicago DGBE, plectrum CGBD
+• Banjo a 5 corde: sol aperto (gDGBD), doppio do (gCGCD), modale o sawmill (gDGCD), drop C (gCGBD), re aperto (f#DF#AD)
+• Tono di riferimento da A=432 a A=446
+
+BUONO A SAPERSI
+
+• Non ascolta dal microfono, quindi non ti dice di quanto sei fuori
+• Il banjo tenore standard (Do-Sol-Re-La) non è incluso
+• Non accordare un banjo tenore irlandese (Sol-Re-La-Mi) con l'opzione irlandese: suona un'ottava sopra e puoi rompere una corda
+
+Se vuoi una lancetta sullo schermo, un'altra app fa al caso tuo. Se vuoi un tono pulito e il tuo orecchio, questa è quella giusta.
+
+Aprila, tocca una corda e accorda.

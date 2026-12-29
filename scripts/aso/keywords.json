@@ -1,0 +1,27 @@
+{
+  "package": "com.makingiants.android.banjotuner",
+  "markets": [
+    {"lang": "en", "country": "US", "queries": ["banjen", "banjo tuner", "4 string banjo tuner", "5 string banjo tuner", "banjo tuner by ear", "banjo tuner no microphone", "tenor banjo tuner", "plectrum banjo tuner", "irish banjo tuner", "chicago tuning", "open g tuner", "dgbd tuner", "cavaquinho tuner"]},
+    {"lang": "en", "country": "GB", "queries": ["banjen", "banjo tuner", "tenor banjo tuner"]},
+    {"lang": "en", "country": "IE", "queries": ["banjen", "banjo tuner", "irish banjo tuner"]},
+    {"lang": "es-419", "country": "CO", "queries": ["banjen", "afinador banjo", "afinador de banjo"]},
+    {"lang": "es-419", "country": "MX", "queries": ["banjen", "afinador banjo", "afinador de banjo"]},
+    {"lang": "es-ES", "country": "ES", "queries": ["banjen", "afinador banjo", "afinador de banjo"]},
+    {"lang": "pt-BR", "country": "BR", "queries": ["banjen", "cavaquinho", "afinador cavaquinho", "afinador de cavaquinho", "afinador cavaco", "afinador de banjo"]},
+    {"lang": "pt-PT", "country": "PT", "queries": ["banjen", "afinador cavaquinho", "afinador de banjo"]},
+    {"lang": "it", "country": "IT", "queries": ["banjen", "accordatore banjo"]},
+    {"lang": "de", "country": "DE", "queries": ["banjen", "banjo stimmgerät", "banjo stimmen"]},
+    {"lang": "fr", "country": "FR", "queries": ["banjen", "accordeur banjo", "accordeur de banjo"]}
+  ],
+  "listings": [
+    {"lang": "en-US", "country": "US"},
+    {"lang": "es-419", "country": "CO"},
+    {"lang": "es-ES", "country": "ES"},
+    {"lang": "pt-BR", "country": "BR"},
+    {"lang": "pt-PT", "country": "PT"},
+    {"lang": "it-IT", "country": "IT"},
+    {"lang": "de-DE", "country": "DE"},
+    {"lang": "fr-FR", "country": "FR"}
+  ],
+  "competitors": ["com.sonkins.tbanjo", "com.simpletoolsandtuners.banjo.tuner", "com.bytehavenstudios.banjo", "com.fretmo.banjotuner", "pl.netigen.simplebanjotuner", "hai.lior.banjotunerfree", "com.cavaquinhotuner"]
+}
