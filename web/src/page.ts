@@ -1,10 +1,12 @@
 import type en from '../copy/en.json';
 import { APP_STORE, appTags, PLAY } from './apps';
+import { hreflang } from './languages';
 import score from './score.json';
 import { drawScene } from './scene';
 import { STRINGS } from './wire';
 
-type Page = typeof en;
+/** `apple` is missing where the App Store does not have the app: there the page must not promise it. */
+type Page = Omit<typeof en, 'apple'> & { apple?: string };
 /** Before the first paint: set by main.js alone, the first step would jump from its place in a plain page to the full screen. */
 const LIVE = "<script>document.currentScript.parentElement.dataset.live=''</script>";
 const REPO = 'https://github.com/danielgomezrico/banjen-android-app';
@@ -31,6 +33,7 @@ export function drawPage(copy: Page, locales: Page[], site: string) {
 <${title} data-words>${step.title}</${title}><p class="line" style="--after:.4">${step.line}</p>
 ${step.cta ? `<a class="cta line" data-cue="cta" data-store href="${store}">${step.cta}</a>` : ''}${step.small ? `<p class="small line" style="--after:.6">${step.small}</p>` : ''}</div></article>`;
   });
+  const links = locales.map(({ lang, path, name }) => `<a href="${root || './'}${path}" lang="${lang}" hreflang="${lang}"${lang === copy.lang ? ' aria-current="page"' : ''}>${name}</a>`).join('');
   const { after } = copy;
   return `<!doctype html>
 <html lang="${copy.lang}">
@@ -42,7 +45,7 @@ ${step.cta ? `<a class="cta line" data-cue="cta" data-store href="${store}">${st
 <meta name="theme-color" content="#fdf3e3">
 <link rel="icon" href="${root}icon.png">
 <link rel="canonical" href="${site}${copy.path}">
-${locales.map(({ lang, path }) => `<link rel="alternate" hreflang="${lang}" href="${site}${path}">`).join('\n')}
+${locales.map(({ lang, path }) => `<link rel="alternate" hreflang="${hreflang(lang)}" href="${site}${path}">`).join('\n')}
 <link rel="alternate" hreflang="x-default" href="${site}">
 <meta property="og:type" content="website"><meta property="og:title" content="${copy.title}"><meta property="og:description" content="${copy.description}">
 <meta property="og:url" content="${site}${copy.path}"><meta property="og:image" content="${site}share-${copy.lang}.jpg"><meta name="twitter:card" content="summary_large_image">
@@ -54,6 +57,7 @@ ${appTags(copy, site, root)}
 <main class="story" data-tone="light" data-step="cover" aria-label="${copy.aria}">
 ${LIVE}
 <span class="brand">BANJEN</span>
+<div class="langs"><a class="own" hidden></a><button type="button" popovertarget="languages" aria-label="${copy.languages}: ${copy.name}"><span>${copy.name.replace(/ \(.*/, '')}</span><svg viewBox="0 0 12 8" aria-hidden="true"><path d="M1 1.500L6 6.500L11 1.500" fill="none" stroke="currentColor" stroke-width="2.500"/></svg></button></div>
 ${steps.join('\n')}
 <a class="get" data-dock data-store href="${store}">${copy.get}</a>
 <div class="world" aria-hidden="true">
@@ -65,10 +69,11 @@ ${score.steps.map(({ id }, i) => `<div class="sky ${SKIES[i]}${i ? '' : ' on'}" 
 <section class="after" id="more">
 <div class="tunings"><h2>${after.tunings}</h2><ul>${Object.entries(TUNINGS).map(([id, all]) => `<li><span class="notes">${notes(all)}</span>${after.names[id as keyof typeof TUNINGS]}</li>`).join('')}</ul></div>
 <div class="answers"><h2>${after.answersTitle}</h2><dl>${after.answers.map(([ask, answer]) => `<div><dt>${ask}</dt><dd>${answer}</dd></div>`).join('')}</dl></div>
-<div class="end"><h2>${after.endTitle}</h2><p>${after.end}</p><div class="stores"><a class="cta" data-store href="${store}">${copy.steps.cover.cta}</a><a class="cta apple" href="${APP_STORE}">${copy.apple}</a></div></div>
-<footer class="foot"><a href="${copy.other.href}" hreflang="${locales.find(({ lang }) => lang !== copy.lang)!.lang}">${copy.other.label}</a><a href="${REPO}/blob/master/docs/PRIVACY_POLICY.md">${after.privacy}</a><a href="${REPO}">${after.code}</a></footer>
+<div class="end"><h2>${after.endTitle}</h2><p>${after.end}</p><div class="stores"><a class="cta" data-store href="${store}">${copy.steps.cover.cta}</a>${copy.apple ? `<a class="cta apple" href="${APP_STORE}">${copy.apple}</a>` : ''}</div></div>
+<footer class="foot"><nav aria-label="${copy.languages}">${links}</nav><a href="${REPO}/blob/master/docs/PRIVACY_POLICY.md">${after.privacy}</a><a href="${REPO}">${after.code}</a></footer>
 </section>
-<script type="application/json" id="page">${JSON.stringify({ labels: copy.labels, root, apple: { url: APP_STORE, cover: copy.apple } })}</script>
+<nav class="languages" id="languages" popover aria-label="${copy.languages}">${links}</nav>
+<script type="application/json" id="page">${JSON.stringify({ labels: copy.labels, root, apple: copy.apple && { url: APP_STORE, cover: copy.apple }, pages: locales.map(({ lang, path, name }) => ({ lang, path, name })) })}</script>
 <script type="module" src="${root}main.js" onerror="delete document.querySelector('.story').dataset.live"></script>
 </body>
 </html>

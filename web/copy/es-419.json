@@ -1,0 +1,119 @@
+{
+  "lang": "es-419",
+  "path": "es/",
+  "store": "es_419",
+  "name": "Español (Latinoamérica)",
+  "title": "Banjen: afina tu banjo de oído",
+  "description": "Toca una cuerda, escucha la nota y gira la clavija hasta que los dos sonidos sean uno. Afinador de banjo gratis para Android y iPhone. Sin micrófono, sin internet, sin registro.",
+  "aria": "Cómo se afina un banjo con Banjen",
+  "steps": {
+    "cover": {
+      "name": "Inicio",
+      "title": "Afina tu banjo de oído.",
+      "line": "Toca una cuerda. Banjen mantiene la nota hasta que la tuya coincida.",
+      "cta": "Gratis en Google Play",
+      "small": "Para Android y iPhone. Sin micrófono."
+    },
+    "sour": {
+      "name": "La cuerda desafinada",
+      "title": "Y una cuerda desafina.",
+      "line": "Anoche sonaba bien."
+    },
+    "pile": {
+      "name": "El celular",
+      "title": "Le pides ayuda al celular.",
+      "line": "No tan rápido."
+    },
+    "hush": {
+      "name": "Una nota",
+      "title": "Solo la nota, por favor.",
+      "line": "Un toque, un tono continuo. No se detiene, y tienes las manos libres."
+    },
+    "match": {
+      "name": "El encuentro",
+      "title": "Gira hasta que dos sean uno.",
+      "line": "El vaivén se frena al acercarte. Cuando desaparece, ya está."
+    },
+    "play": {
+      "name": "Afinado",
+      "title": "Cuatro cuerdas. Todas tuyas.",
+      "line": "Re (D), Sol (G), Si (B), Re (D). Y sin mirar ninguna aguja."
+    },
+    "rest": {
+      "name": "A tocar",
+      "title": "Ahora guarda el celular.",
+      "line": "El banjo está listo. Toca sus cuerdas.",
+      "cta": "Descarga Banjen, gratis"
+    }
+  },
+  "slips": {
+    "account": "Regístrate",
+    "trial": "¡Hazte Pro!",
+    "update": "Actualizar",
+    "banjen": "Banjen",
+    "yours": "tu cuerda",
+    "turn": "¡Te toca!"
+  },
+  "labels": {
+    "steps": "Pasos de la historia",
+    "next": "Paso siguiente",
+    "auto": {
+      "playing": "Pausar",
+      "paused": "Continuar",
+      "ended": "Ver otra vez"
+    },
+    "sound": {
+      "playing": "Quitar el sonido",
+      "starting": "Quitar el sonido",
+      "blocked": "Activar el sonido",
+      "off": "Activar el sonido"
+    }
+  },
+  "languages": "Idioma",
+  "after": {
+    "tunings": "Tu afinación debe de estar aquí.",
+    "names": {
+      "standard": "Estándar",
+      "plectrum": "Plectrum",
+      "chicago": "Chicago",
+      "openG": "5 cuerdas, sol abierto",
+      "doubleC": "5 cuerdas, doble do",
+      "modal": "5 cuerdas, modal",
+      "dropC": "5 cuerdas, drop C",
+      "openD": "5 cuerdas, re abierto"
+    },
+    "answersTitle": "Sin rodeos.",
+    "answers": [
+      [
+        "¿De verdad es gratis?",
+        "Sí. Sin suscripción y sin cuenta. Hay un anuncio pequeño en la pantalla principal mientras no suena nada, y desaparece cuando tocas una cuerda."
+      ],
+      [
+        "¿Necesita el micrófono?",
+        "No. Banjen toca, tú escuchas."
+      ],
+      [
+        "¿Necesita internet?",
+        "No. Las notas se generan en tu celular."
+      ],
+      [
+        "Nunca he afinado de oído.",
+        "Empieza un poco por debajo y gira despacio. Mientras los dos sonidos no coinciden, oyes un vaivén. Cuando desaparece, está afinada."
+      ],
+      [
+        "¿Voy a romper una cuerda?",
+        "Sube despacio y nunca fuerces la clavija. Si la cuerda está muy por encima de la nota, aflójala primero y vuelve a subir."
+      ],
+      [
+        "¿Hay versión para iPhone?",
+        "Sí. Está en el App Store, para iPhone y iPad con iOS 17 o más reciente."
+      ]
+    ],
+    "endTitle": "Toca una cuerda.",
+    "end": "Gratis, para Android y iPhone. Sin cuenta.",
+    "privacy": "Privacidad",
+    "code": "Código fuente"
+  },
+  "apple": "Gratis en el App Store",
+  "get": "Descargar"
+}

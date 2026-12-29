@@ -2,9 +2,11 @@
 type InstallEvent = Event & { prompt(): Promise<void> };
 type Apple = { url: string; cover: string };
 
-export function offerApp(story: HTMLElement, apple: Apple) {
+export function offerApp(story: HTMLElement, apple?: Apple) {
   // iPads call themselves Macs; only the touch screen gives them away.
   if (/iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1)) {
+    // Without a listing there, the page only speaks of Android.
+    if (!apple) return;
     for (const link of story.querySelectorAll<HTMLAnchorElement>('[data-store]')) link.href = apple.url;
     story.querySelector('[data-step-id="cover"] [data-store]')!.textContent = apple.cover;
     return;

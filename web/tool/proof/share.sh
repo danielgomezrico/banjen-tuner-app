@@ -4,7 +4,7 @@ set -euo pipefail
 url=${1:-http://127.0.0.1:4173/}
 cd "$(dirname "$0")/../.."
 shots=$(mktemp -d)
-for page in en: pt-BR:pt/; do
+for page in $(jq -r '"\(.lang):\(.path)"' copy/*.json); do
   lang=${page%%:*}
   export BROWSER_SESSION="share-$lang" CHROME_DEVTOOLS_AXI_SESSION="share-$lang"
   browser chrome open about:blank >/dev/null

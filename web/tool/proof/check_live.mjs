@@ -57,11 +57,29 @@ async function invitation() {
   expect('the last step asks for a tap until it gets one', seen.before === 1 && seen.taps.every(Boolean) && seen.after === 0, seen);
 }
 
+/** An English page offers a German reader German, opens the menu with all languages, and starts no music for it. */
+async function languages() {
+  const seen = await visit('languages', `async () => { const own = document.querySelector('.langs .own'), menu = document.querySelector('.languages'), button = document.querySelector('.langs button');
+    button.click(); const open = menu.matches(':popover-open'); const links = [...menu.querySelectorAll('a')]; await Promise.all(menu.getAnimations().map(({ finished }) => finished));
+    const inside = links.every((link) => { const { left, right, top, bottom, height } = link.getBoundingClientRect(); return left >= 0 && right <= innerWidth && top >= 0 && bottom <= innerHeight && height >= 44; });
+    const missing = []; for (const { href, lang } of links) { const text = await (await fetch(href)).text(); if (!text.includes('<html lang="' + lang + '">')) missing.push(lang); }
+    return { offer: own.hidden ? '' : own.lang, to: new URL(own.href, location).pathname, open, inside, count: links.length, missing, sound: document.querySelector('.ctl.sound').dataset.state }; }`, '--lang=de --accept-lang=de-AT,de');
+  expect('a reader is offered their own language', seen.offer === 'de' && seen.to === '/de/', seen);
+  expect('the menu opens, fits, and every language is there', seen.open && seen.inside && seen.count === 8 && !seen.missing.length, seen);
+  expect('the menu starts no music', seen.sound !== 'playing', seen);
+}
+
+/** After the last step the way on leads to the answers. */
+async function wayOn() {
+  const top = await visit('way-on', `async () => { document.querySelector('.bars button:last-child').click(); await new Promise((done) => setTimeout(done, 300)); document.querySelector('.ctl.next').click(); await new Promise((done) => setTimeout(done, 1500)); return Math.round(document.querySelector('.after').getBoundingClientRect().top); }`);
+  expect('after the last step, next goes to the answers', Math.abs(top) < 5, top);
+}
+
 async function calm() {
   const moving = await visit('calm', `async () => { const d = () => [...document.querySelectorAll('.line-of')].map((el) => el.getAttribute('d')).join(); const one = d(); await new Promise((done) => setTimeout(done, 500)); return one !== d(); }`, '--force-prefers-reduced-motion');
   expect('less motion: the strings rest', moving === false, moving);
 }
 
-await Promise.all([links, drawing, strokes, invitation, calm].map((part) => part().catch((error) => expect(`${part.name} runs to the end`, false, String(error).slice(0, 500)))));
+await Promise.all([links, drawing, strokes, invitation, languages, wayOn, calm].map((part) => part().catch((error) => expect(`${part.name} runs to the end`, false, String(error).slice(0, 500)))));
 console.log(results.join('\n'));
 process.exit(results.some((line) => line.startsWith('FAIL')) ? 1 : 0);

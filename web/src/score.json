@@ -75,7 +75,7 @@
       "beats": 16,
       "loopFrom": 8,
       "feel": "warmth",
-      "words": {"caption": 19, "cta": 0, "turn": 2},
+      "words": {"caption": 19, "cta": 0, "turn": 3},
       "cues": {"moon": 0, "cta": 1, "off": 1.5, "away": 2.5, "d": 3.5, "g": 4, "b": 4.5, "high": 5, "turn": 6, "purr": 7},
       "hits": {"away": 2},
       "shots": [{"x": 66, "y": 70, "zoom": 1.05}]

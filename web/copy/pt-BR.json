@@ -2,13 +2,10 @@
   "lang": "pt-BR",
   "path": "pt/",
   "store": "pt_BR",
+  "name": "Português (Brasil)",
   "title": "Banjen: afine seu banjo de ouvido",
   "description": "Toque numa corda, ouça a nota e gire a tarraxa até os dois sons virarem um só. Afinador de banjo grátis para Android e iPhone. Não precisa de microfone, internet nem cadastro.",
   "aria": "Como um banjo fica afinado com o Banjen",
-  "other": {
-    "label": "English",
-    "href": "../"
-  },
   "steps": {
     "cover": {
       "name": "Começo",
@@ -25,7 +22,7 @@
     "pile": {
       "name": "O celular",
       "title": "Você pede ajuda ao celular.",
-      "line": "Calma, não é assim."
+      "line": "Calma lá."
     },
     "hush": {
       "name": "Uma nota",
@@ -72,10 +69,9 @@
       "off": "Ligar o som"
     }
   },
+  "languages": "Idioma",
   "after": {
     "tunings": "A sua afinação deve estar aqui.",
-    "four": "4 cordas",
-    "five": "5 cordas",
     "names": {
       "standard": "Padrão",
       "plectrum": "Plectrum",

@@ -1,6 +1,6 @@
 # Banjen landing
 
-The story of a banjo getting in tune, in seven full-screen steps with sound. English and Portuguese, static.
+The story of a banjo getting in tune, in seven full-screen steps with sound. Static, in every language of the store listings.
 
 ## Status
 
@@ -20,6 +20,13 @@ npm run cat          # src/cat.ts, traced from the store art
 ```
 
 `src/score.json` says on which beat everything happens. The picture and the music both read it: change a beat there, then run `sound` and `build`.
+
+## Languages
+
+One file each in `copy/`, listed in `build.mjs`: English, Spanish (Latin America, Spain), Portuguese (Brazil, Portugal), Italian,
+French and German. The steps last what the longest of them needs to be read, so a new or longer text goes through
+`tool/proof/languages.sh`. A copy without `apple` belongs to a country whose App Store does not have the app: that page only
+speaks of Android. Give it `apple`, `small`, `end` and the iPhone answer once it does.
 
 ## The samba
 
@@ -50,5 +57,6 @@ tool/proof/probe.sh /tmp/probe        # what is seen is heard, on phone and desk
 python3 $SKILL_DIR/scripts/check_live.py http://127.0.0.1:4173/ src/score.json   # wheel, swipe, keys, pause, sound, layout
 node tool/proof/check_live.mjs        # what only this landing has: the roda, the links, strings at rest
 uv run --with numpy --with scipy python tool/proof/check_wobble.py   # the two notes really beat as written
-tool/proof/share.sh                   # new share pictures
+tool/proof/languages.sh /tmp/languages   # every language: words cut, or too many to read
+tool/proof/share.sh                   # new share pictures, one per language
 ```

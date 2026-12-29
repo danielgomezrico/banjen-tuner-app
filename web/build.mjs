@@ -4,7 +4,9 @@ import { cp, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { dirname } from 'node:path';
 
 const site = process.env.SITE ?? 'http://127.0.0.1:4173/';
-const locales = await Promise.all(['en', 'pt-BR'].map(async (lang) => JSON.parse(await readFile(`copy/${lang}.json`, 'utf8'))));
+// The languages of both store listings. The first one of each language also serves its other regions.
+const LANGUAGES = ['en', 'es-419', 'es-ES', 'pt-BR', 'pt-PT', 'it', 'fr', 'de'];
+const locales = await Promise.all(LANGUAGES.map(async (lang) => JSON.parse(await readFile(`copy/${lang}.json`, 'utf8'))));
 
 await rm('dist', { recursive: true, force: true });
 await mkdir('dist', { recursive: true });

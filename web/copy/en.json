@@ -2,13 +2,10 @@
   "lang": "en",
   "path": "",
   "store": "en",
+  "name": "English",
   "title": "Banjen: tune your banjo by ear",
   "description": "Tap a string, hear the note, turn the peg until the two sounds become one. A free banjo tuner for Android and iPhone. No microphone needed, no internet, no account.",
   "aria": "How a banjo gets in tune with Banjen",
-  "other": {
-    "label": "Português",
-    "href": "pt/"
-  },
   "steps": {
     "cover": {
       "name": "Start",
@@ -72,10 +69,9 @@
       "off": "Turn the sound on"
     }
   },
+  "languages": "Language",
   "after": {
     "tunings": "Your banjo is probably in here.",
-    "four": "4 strings",
-    "five": "5 strings",
     "names": {
       "standard": "Standard",
       "plectrum": "Plectrum",
