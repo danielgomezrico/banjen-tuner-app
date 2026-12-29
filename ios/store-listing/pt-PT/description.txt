@@ -1,8 +1,12 @@
-Toca cavaquinho ou banjo? O Banjen é um afinador direto ao assunto: toque numa corda, ouça o tom de referência e rode a cravelha até o seu instrumento soar igual. Sem internet e sem registo.
+Afine e comece a tocar. Toque numa corda no ecrã, ouça a nota certa e rode a cravelha até os dois sons serem um só.
 
-COMO FUNCIONA
+Para cavaquinho e banjo em Ré-Sol-Si-Ré (DGBD), banjo de 5 cordas, tenor irlandês e bandolim. Grátis, sem internet e sem conta.
 
-O Banjen toca um tom estável para cada corda até o parar, por isso fica com as duas mãos livres. Ouve, compara e ajusta. A aplicação abre na afinação Ré-Sol-Si-Ré (DGBD), a do cavaquinho e do banjo de 4 cordas. As outras afinações estão nas definições.
+AFINE EM TRÊS PASSOS
+
+1. Toque numa corda no ecrã. A nota continua a soar e fica com as duas mãos livres.
+2. Toque a mesma corda no seu instrumento.
+3. Rode a cravelha até ouvir um só som em vez de dois.
 
 CORDA A CORDA
 
@@ -11,29 +15,30 @@ CORDA A CORDA
 • 3.ª corda: Sol
 • 4.ª corda, a mais grossa: Ré
 
-Suba devagar: comece com a corda um pouco solta e vá apertando aos poucos até os dois sons se fundirem. Quando a corda está perto, ouve-se um batimento lento. Quando desaparece, está afinada.
+QUER TER A CERTEZA? VEJA
 
-AFINAÇÕES
+Ligue a verificação com microfone e toque a corda. A linha contínua é o Banjen, a tracejada é a sua. Junte as duas e está afinado. O Banjen diz-lhe em palavras simples se a corda está muito baixa, muito alta ou certa. É opcional, e nada é gravado nem enviado.
+
+TODAS AS AFINAÇÕES
 
 • Cavaquinho e banjo de 4 cordas: DGBD
 • Banjo de 4 cordas: tenor irlandês GDAE, Chicago DGBE, plectrum CGBD
-• Banjo de 5 cordas: sol aberto (gDGBD), dó duplo (gCGCD), modal ou sawmill (gDGCD), drop C (gCGBD), open D (f#DF#AD)
+• Banjo de 5 cordas: sol aberto (gDGBD), dó duplo (gCGCD), modal (gDGCD), drop C (gCGBD), ré aberto (f#DF#AD)
 • Bandolim GDAE
-• Diapasão de A=432 a A=446
 
-VERIFICAR COM MICROFONE, SE QUISER
+PORQUE VAI GOSTAR
 
-Ficou com dúvidas? Ligue a verificação com microfone e toque a corda: o Banjen mostra se está baixa, alta ou certa. Para afinar de ouvido, não precisa dela.
+• Um ecrã limpo: as suas cordas e nada pelo meio
+• Uma nota firme que toca até a parar
+• Funciona sem rede: no ensaio, no jardim, numa cave
+• Afine com o grupo: ajuste o Lá de 432 a 446 Hz
+• Treina o ouvido sempre que a usa
+• Grátis, com anúncios. Sem subscrição e sem registo
 
-O QUE O BANJEN TEM
+ESTÁ A COMEÇAR?
 
-• Um tom limpo e contínuo em cada corda
-• Funciona offline: sem WiFi, sem dados, sem rede
-• Um ecrã simples, com um botão por corda
-• Gratuito, com anúncios. Sem subscrição e sem conta
+Comece com a corda um pouco solta e aperte devagar. Quando está perto, ouve-se um batimento lento entre as duas notas. Vai abrandando e, quando desaparece, está afinado. O segredo é só esse.
 
-BOM SABER
+Bom saber: a afinação de cavaquinho incluída é Ré-Sol-Si-Ré. O banjo tenor padrão (CGDA) não está incluído.
 
-• O banjo tenor padrão (Dó-Sol-Ré-Lá) não está incluído
-
-Abra, toque numa corda e afine.
+Toque numa corda. Iguale. Faça música.

@@ -1,1 +1,1 @@
-accorder,tuner,ténor,cavaquinho,mandoline,irlandais,bluegrass,plectrum,hors ligne,diapason,folk
+accorder,gratuit,mandoline,tuner,oreille,cavaquinho,bluegrass,folk,plectrum,diapason,chicago,sol
