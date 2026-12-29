@@ -11,6 +11,7 @@
     "cat": "uv run --with numpy --with pillow --with scipy --with potracer python tool/art/trace_cat.py"
   },
   "devDependencies": {
+    "axe-core": "^4.14.1",
     "esbuild": "^0.25.0",
     "wrangler": "^4.177.0"
   }

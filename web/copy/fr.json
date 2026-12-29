@@ -1,0 +1,139 @@
+{
+  "lang": "fr",
+  "path": "fr/",
+  "store": "fr",
+  "name": "Français",
+  "title": "Banjen : accordez votre banjo à l’oreille",
+  "description": "Touchez une corde, écoutez la note et tournez la cheville jusqu’à ce que les deux sons n’en fassent qu’un. Accordeur de banjo gratuit pour Android. Sans micro, sans internet, sans compte.",
+  "aria": "Comment un banjo s’accorde avec Banjen",
+  "skip": "Passer l’histoire",
+  "steps": {
+    "cover": {
+      "name": "Début",
+      "title": "Accordez votre banjo à l’oreille.",
+      "line": "Touchez une corde. Banjen tient la note, la vôtre la rejoint.",
+      "cta": "Gratuit sur Google Play",
+      "small": "Pour Android. Sans micro.",
+      "scene": "Un chat en chapeau melon joue du banjo, debout sur une corde large comme l’écran. À côté, un petit oiseau tape sur un tambour."
+    },
+    "sour": {
+      "name": "La corde fausse",
+      "title": "Puis une corde sonne faux.",
+      "line": "Hier soir, tout allait bien.",
+      "scene": "Une corde se détend. Le chat grimace, son chapeau saute et l’oiseau s’envole."
+    },
+    "pile": {
+      "name": "Le téléphone",
+      "title": "Vous demandez au téléphone.",
+      "line": "Pas si vite.",
+      "scene": "Le téléphone harcèle le chat : S’inscrire, Abonnez-vous, Actualiser."
+    },
+    "hush": {
+      "name": "Une note",
+      "title": "Juste la note, merci.",
+      "line": "Un appui, un son stable. Il continue, et vos mains restent libres.",
+      "scene": "Les messages tombent. Une patte touche le téléphone une fois et une corde s’illumine."
+    },
+    "match": {
+      "name": "La rencontre",
+      "title": "Tournez jusqu’à n’en entendre qu’un.",
+      "line": "Le battement ralentit quand vous approchez. Quand il disparaît, c’est juste.",
+      "scene": "Une patte tourne la cheville jusqu’à ce que la note du téléphone et celle de la corde n’en fassent qu’une."
+    },
+    "play": {
+      "name": "Accordé",
+      "title": "Quatre cordes. Toutes à vous.",
+      "line": "Ré (D), Sol (G), Si (B), Ré (D). Et pas d’aiguille à lire.",
+      "scene": "Les quatre cordes s’illuminent. Le chat danse avec son banjo, l’oiseau bat le rythme et un tambourin les rejoint."
+    },
+    "rest": {
+      "name": "Jouez",
+      "title": "Rangez le téléphone.",
+      "line": "Le banjo est prêt. Touchez ses cordes.",
+      "cta": "Installer Banjen gratuitement",
+      "scene": "Il fait nuit. Le téléphone tombe hors de l’écran et le chat se repose sur les quatre cordes."
+    }
+  },
+  "slips": {
+    "account": "S’inscrire",
+    "trial": "Abonnez-vous !",
+    "update": "Actualiser",
+    "banjen": "Banjen",
+    "yours": "votre corde",
+    "turn": "À vous !"
+  },
+  "strings": {
+    "label": "Les quatre cordes du banjo",
+    "each": [
+      "Corde 4, Ré",
+      "Corde 3, Sol",
+      "Corde 2, Si",
+      "Corde 1, Ré"
+    ]
+  },
+  "labels": {
+    "steps": "Étapes de l’histoire",
+    "next": "Étape suivante",
+    "auto": {
+      "playing": "Pause",
+      "paused": "Continuer",
+      "ended": "Revoir"
+    },
+    "sound": {
+      "playing": "Couper le son",
+      "starting": "Couper le son",
+      "blocked": "Activer le son",
+      "off": "Activer le son"
+    }
+  },
+  "languages": "Langue",
+  "after": {
+    "tunings": "Votre accordage est sûrement ici.",
+    "names": {
+      "standard": "Standard",
+      "plectrum": "Plectrum",
+      "chicago": "Chicago",
+      "openG": "5 cordes, sol ouvert",
+      "doubleC": "5 cordes, double do",
+      "modal": "5 cordes, modal",
+      "dropC": "5 cordes, drop C",
+      "openD": "5 cordes, ré ouvert"
+    },
+    "answersTitle": "Des réponses franches.",
+    "answers": [
+      [
+        "C’est vraiment gratuit ?",
+        "Oui. Sans abonnement, sans compte. Une petite publicité s’affiche sur l’écran principal tant que rien ne joue, et disparaît quand vous touchez une corde."
+      ],
+      [
+        "Faut-il le micro ?",
+        "Non. Banjen joue, vous écoutez."
+      ],
+      [
+        "Faut-il internet ?",
+        "Non. Les notes sont créées sur votre téléphone."
+      ],
+      [
+        "Je n’ai jamais accordé à l’oreille.",
+        "Partez un peu en dessous et tournez doucement. Tant que les deux sons diffèrent, vous entendez un battement. Quand il disparaît, c’est accordé."
+      ],
+      [
+        "Vais-je casser une corde ?",
+        "Montez doucement et ne forcez jamais la cheville. Si la corde est bien au-dessus de la note, détendez-la d’abord, puis remontez."
+      ],
+      [
+        "L’application est-elle en français ?",
+        "Pas encore : ses quelques textes sont en anglais. Pour accorder, il suffit de toucher les quatre cordes."
+      ],
+      [
+        "Et sur iPhone ?",
+        "Elle existe, mais pas encore dans l’App Store de l’Union européenne. Pour l’instant, ici, seulement sur Android."
+      ]
+    ],
+    "endTitle": "Touchez une corde.",
+    "end": "Gratuit, pour Android. Sans compte.",
+    "privacy": "Confidentialité",
+    "code": "Code source"
+  },
+  "get": "Installer"
+}

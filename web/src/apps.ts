@@ -1,3 +1,5 @@
+import { hreflang } from './languages';
+
 /** The published apps this site speaks for, and the public files that let the stores, Google and the phones confirm it. */
 const ANDROID = {
   id: 'com.makingiants.android.banjotuner',
@@ -37,7 +39,7 @@ export function appTags(copy: Page, site: string, root: string) {
 export function appFiles(pages: Page[], site: string): Record<string, string> {
   const json = (value: unknown) => `${JSON.stringify(value, null, 2)}\n`;
   const alternates = [...pages.map(({ lang, path }) => [lang, path]), ['x-default', '']]
-    .map(([lang, path]) => `<xhtml:link rel="alternate" hreflang="${lang}" href="${site}${path}"/>`).join('');
+    .map(([lang, path]) => `<xhtml:link rel="alternate" hreflang="${hreflang(lang)}" href="${site}${path}"/>`).join('');
   return {
     '.well-known/assetlinks.json': json([{
       relation: ['delegate_permission/common.handle_all_urls'],

@@ -50,6 +50,14 @@ export function answerTouches({ story, signal, calm, notes, strike, drawnAt }: O
     // A finger may be starting a swipe. A mouse button never is.
     if (piece && pointerType === 'mouse') answer(piece);
   }, { signal });
+  // A real button over something drawn: the keyboard and screen readers press it, a finger goes through to the drawing.
+  story.addEventListener('click', ({ target }) => {
+    const button = target instanceof Element && target.closest('button[data-of]');
+    if (!button) return;
+    const { left, top, width, height } = button.getBoundingClientRect();
+    const found = drawnAt?.(left + width / 2, top + height / 2);
+    if (found) answer(found);
+  }, { signal });
   // A pressed mouse strums: every string it crosses sings once.
   let crossed: number | undefined;
   story.addEventListener('pointermove', ({ clientX, clientY, target, pointerType, buttons }) => {

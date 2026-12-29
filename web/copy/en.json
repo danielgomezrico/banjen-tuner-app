@@ -2,51 +2,56 @@
   "lang": "en",
   "path": "",
   "store": "en",
+  "name": "English",
   "title": "Banjen: tune your banjo by ear",
   "description": "Tap a string, hear the note, turn the peg until the two sounds become one. A free banjo tuner for Android and iPhone. No microphone needed, no internet, no account.",
   "aria": "How a banjo gets in tune with Banjen",
-  "other": {
-    "label": "Português",
-    "href": "pt/"
-  },
+  "skip": "Skip the story",
   "steps": {
     "cover": {
       "name": "Start",
       "title": "Tune your banjo by ear.",
       "line": "Tap a string. Banjen holds the note until yours matches.",
       "cta": "Get it free on Google Play",
-      "small": "For Android and iPhone. No microphone needed."
+      "small": "For Android and iPhone. No microphone needed.",
+      "scene": "A cat in a bowler hat plays the banjo, standing on a string as wide as the screen. A small bird taps a drum beside it."
     },
     "sour": {
       "name": "One sour string",
       "title": "Then one string goes sour.",
-      "line": "It was fine last night."
+      "line": "It was fine last night.",
+      "scene": "One string sags. The cat winces, its hat jumps and the bird flies away."
     },
     "pile": {
       "name": "The phone",
       "title": "So you ask your phone.",
-      "line": "Not so fast."
+      "line": "Not so fast.",
+      "scene": "The phone pesters the cat: Sign up, Free trial, Update."
     },
     "hush": {
       "name": "One note",
       "title": "Just the note, please.",
-      "line": "One tap, one steady tone. It keeps going, so both your hands are free."
+      "line": "One tap, one steady tone. It keeps going, so both your hands are free.",
+      "scene": "The notices fall away. A paw taps the phone once and one string starts to glow."
     },
     "match": {
       "name": "The match",
       "title": "Turn until two become one.",
-      "line": "The wobble slows down as you get close. When it’s gone, you’re there."
+      "line": "The wobble slows down as you get close. When it’s gone, you’re there.",
+      "scene": "A paw turns the tuning peg until the note of the phone and the note of the string are one."
     },
     "play": {
       "name": "In tune",
       "title": "Four strings. All yours.",
-      "line": "D, G, B, D. And nobody had to read a needle."
+      "line": "D, G, B, D. And nobody had to read a needle.",
+      "scene": "All four strings glow. The cat dances with its banjo, the bird drums and a tambourine joins in."
     },
     "rest": {
       "name": "Play",
       "title": "Now put the phone away.",
       "line": "The banjo is ready. Tap its strings.",
-      "cta": "Get Banjen, free"
+      "cta": "Get Banjen, free",
+      "scene": "Night. The phone drops out of sight and the cat rests on the four strings."
     }
   },
   "slips": {
@@ -56,6 +61,15 @@
     "banjen": "Banjen",
     "yours": "your string",
     "turn": "Your turn!"
+  },
+  "strings": {
+    "label": "The four strings of the banjo",
+    "each": [
+      "String 4, D",
+      "String 3, G",
+      "String 2, B",
+      "String 1, D"
+    ]
   },
   "labels": {
     "steps": "Steps of the story",
@@ -72,10 +86,9 @@
       "off": "Turn the sound on"
     }
   },
+  "languages": "Language",
   "after": {
     "tunings": "Your banjo is probably in here.",
-    "four": "4 strings",
-    "five": "5 strings",
     "names": {
       "standard": "Standard",
       "plectrum": "Plectrum",

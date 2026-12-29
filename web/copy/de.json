@@ -1,0 +1,139 @@
+{
+  "lang": "de",
+  "path": "de/",
+  "store": "de",
+  "name": "Deutsch",
+  "title": "Banjen: Stimm dein Banjo nach Gehör",
+  "description": "Saite antippen, Ton hören, am Wirbel drehen, bis aus zwei Klängen einer wird. Kostenloses Banjo-Stimmgerät für Android. Ohne Mikrofon, ohne Internet, ohne Konto.",
+  "aria": "Wie ein Banjo mit Banjen gestimmt wird",
+  "skip": "Geschichte überspringen",
+  "steps": {
+    "cover": {
+      "name": "Anfang",
+      "title": "Banjo stimmen nach Gehör.",
+      "line": "Tipp eine Saite an. Banjen hält den Ton, bis deiner passt.",
+      "cta": "Gratis bei Google Play",
+      "small": "Für Android. Ohne Mikrofon.",
+      "scene": "Eine Katze mit Melone spielt Banjo und steht dabei auf einer Saite, so breit wie der Bildschirm. Daneben klopft ein kleiner Vogel auf eine Trommel."
+    },
+    "sour": {
+      "name": "Die schiefe Saite",
+      "title": "Dann klingt eine Saite schief.",
+      "line": "Gestern war alles gut.",
+      "scene": "Eine Saite hängt durch. Die Katze verzieht das Gesicht, ihr Hut springt hoch und der Vogel fliegt davon."
+    },
+    "pile": {
+      "name": "Das Handy",
+      "title": "Also fragst du dein Handy.",
+      "line": "Nicht so schnell.",
+      "scene": "Das Handy bedrängt die Katze: Anmelden, Abo testen, Update."
+    },
+    "hush": {
+      "name": "Ein Ton",
+      "title": "Nur den Ton, bitte.",
+      "line": "Einmal tippen, ein ruhiger Ton. Er klingt weiter, beide Hände sind frei.",
+      "scene": "Die Meldungen fallen herunter. Eine Pfote tippt einmal aufs Handy und eine Saite leuchtet auf."
+    },
+    "match": {
+      "name": "Der Treffer",
+      "title": "Dreh, bis aus zwei eins wird.",
+      "line": "Das Schweben wird langsamer, je näher du kommst. Ist es weg, stimmt’s.",
+      "scene": "Eine Pfote dreht am Wirbel, bis der Ton des Handys und der Ton der Saite einer sind."
+    },
+    "play": {
+      "name": "Gestimmt",
+      "title": "Vier Saiten. Alle stimmen.",
+      "line": "D, G, H (B), D. Und keine Nadel zum Ablesen.",
+      "scene": "Alle vier Saiten leuchten. Die Katze tanzt mit ihrem Banjo, der Vogel trommelt und ein Tamburin kommt dazu."
+    },
+    "rest": {
+      "name": "Spielen",
+      "title": "Jetzt leg das Handy weg.",
+      "line": "Das Banjo ist bereit. Tipp die Saiten an.",
+      "cta": "Banjen gratis holen",
+      "scene": "Nacht. Das Handy fällt aus dem Bild und die Katze ruht sich auf den vier Saiten aus."
+    }
+  },
+  "slips": {
+    "account": "Anmelden",
+    "trial": "Abo testen!",
+    "update": "Update",
+    "banjen": "Banjen",
+    "yours": "deine Saite",
+    "turn": "Du bist dran!"
+  },
+  "strings": {
+    "label": "Die vier Saiten des Banjos",
+    "each": [
+      "Saite 4, D",
+      "Saite 3, G",
+      "Saite 2, H",
+      "Saite 1, D"
+    ]
+  },
+  "labels": {
+    "steps": "Schritte der Geschichte",
+    "next": "Nächster Schritt",
+    "auto": {
+      "playing": "Pause",
+      "paused": "Weiter",
+      "ended": "Noch mal ansehen"
+    },
+    "sound": {
+      "playing": "Ton ausschalten",
+      "starting": "Ton ausschalten",
+      "blocked": "Ton einschalten",
+      "off": "Ton einschalten"
+    }
+  },
+  "languages": "Sprache",
+  "after": {
+    "tunings": "Deine Stimmung ist bestimmt dabei.",
+    "names": {
+      "standard": "Standard",
+      "plectrum": "Plektrum",
+      "chicago": "Chicago",
+      "openG": "5 Saiten, Open G",
+      "doubleC": "5 Saiten, Double C",
+      "modal": "5 Saiten, Modal",
+      "dropC": "5 Saiten, Drop C",
+      "openD": "5 Saiten, Open D"
+    },
+    "answersTitle": "Klare Antworten.",
+    "answers": [
+      [
+        "Ist es wirklich kostenlos?",
+        "Ja. Kein Abo, kein Konto. Eine kleine Werbung steht auf dem Hauptbildschirm, solange nichts klingt, und verschwindet, wenn du eine Saite antippst."
+      ],
+      [
+        "Braucht es das Mikrofon?",
+        "Nein. Banjen spielt, du hörst zu."
+      ],
+      [
+        "Braucht es Internet?",
+        "Nein. Die Töne entstehen auf deinem Handy."
+      ],
+      [
+        "Ich habe noch nie nach Gehör gestimmt.",
+        "Fang etwas zu tief an und dreh langsam. Solange die zwei Klänge nicht zusammenpassen, hörst du ein Schweben. Ist es weg, stimmt die Saite."
+      ],
+      [
+        "Reißt mir dabei eine Saite?",
+        "Geh langsam nach oben und dreh nie mit Gewalt. Ist die Saite viel zu hoch, lass sie erst nach und komm dann wieder hoch."
+      ],
+      [
+        "Ist die App auf Deutsch?",
+        "Noch nicht: Ihre wenigen Texte sind auf Englisch. Zum Stimmen tippst du nur die vier Saiten an."
+      ],
+      [
+        "Gibt es sie fürs iPhone?",
+        "Ja, aber noch nicht im App Store der EU. Hier gibt es sie vorerst nur für Android."
+      ]
+    ],
+    "endTitle": "Tipp eine Saite an.",
+    "end": "Kostenlos, für Android. Ohne Konto.",
+    "privacy": "Datenschutz",
+    "code": "Quellcode"
+  },
+  "get": "Holen"
+}

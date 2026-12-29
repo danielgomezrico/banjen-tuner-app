@@ -66,7 +66,7 @@ export function createSoundtrack({ story, button, labels, signal, pieces, starts
 
   function onFirstGesture({ target }: Event) {
     // Whoever presses pause, or walks the page by keyboard, did not ask for music.
-    const isScene = target instanceof Element && story.contains(target) && !target.closest('button,a');
+    const isScene = target instanceof Element && story.contains(target) && !target.closest('button:not([data-of]),a');
     if (isScene && wanted && present && player.status() === 'blocked') void unlock();
   }
   for (const gesture of ['touchend', 'click']) addEventListener(gesture, onFirstGesture, { signal, passive: true });
