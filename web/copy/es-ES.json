@@ -4,7 +4,7 @@
   "store": "es",
   "name": "Español (España)",
   "title": "Banjen: afina tu banjo de oído",
-  "description": "Pulsa una cuerda, escucha la nota y gira la clavija hasta que los dos sonidos sean uno. Afinador de banjo gratis para Android. Sin micrófono, sin internet, sin registro.",
+  "description": "Pulsa una cuerda, escucha la nota y gira la clavija hasta que los dos sonidos sean uno. Afinador de banjo gratis para Android y iPhone. Sin micrófono, sin internet, sin registro.",
   "aria": "Cómo se afina un banjo con Banjen",
   "skip": "Saltar la historia",
   "steps": {
@@ -13,7 +13,7 @@
       "title": "Afina tu banjo de oído.",
       "line": "Pulsa una cuerda. Banjen mantiene la nota hasta que la tuya coincida.",
       "cta": "Gratis en Google Play",
-      "small": "Para Android. Sin micrófono.",
+      "small": "Para Android y iPhone. Sin micrófono.",
       "scene": "Un gato con bombín toca el banjo, de pie sobre una cuerda tan ancha como la pantalla. A su lado, un pajarito toca un tamborcito."
     },
     "sour": {
@@ -123,14 +123,15 @@
       ],
       [
         "¿Hay versión para iPhone?",
-        "Sí, pero todavía no está en el App Store de la Unión Europea. Por ahora, aquí solo para Android."
+        "Sí. Está en el App Store, para iPhone y iPad con iOS 17 o posterior."
       ]
     ],
     "endTitle": "Pulsa una cuerda.",
-    "end": "Gratis, para Android. Sin cuenta.",
+    "end": "Gratis, para Android y iPhone. Sin cuenta.",
     "privacy": "Privacidad",
     "terms": "Términos del servicio",
     "code": "Código fuente"
   },
+  "apple": "Gratis en el App Store",
   "get": "Descargar"
 }
