@@ -25,7 +25,7 @@ Android app to help to tune a 4 string banjo
 
 ## License
 
-* [Apache Version 2.0](http://www.apache.org/licenses/LICENSE-2.0.html)
+* [MIT](LICENSE)
 
 ## Contributing
 
