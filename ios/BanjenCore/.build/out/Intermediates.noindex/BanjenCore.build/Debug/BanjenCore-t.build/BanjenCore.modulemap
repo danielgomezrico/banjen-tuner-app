@@ -1,4 +1,0 @@
-module BanjenCore {
-header "BanjenCore-Swift.h"
-export *
-}
