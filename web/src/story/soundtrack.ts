@@ -10,10 +10,8 @@ type Options = {
   button: HTMLElement;
   labels: Labels['sound'];
   signal: AbortSignal;
-  /** One file per step, in story order. */
-  files: string[];
-  length: number;
-  loopStart: number;
+  /** One per step, in story order, each as long as its step. */
+  pieces: Omit<Track, 'fileLength'>[];
   /** Someone who asked for less motion gets silence until they ask for sound. */
   startsOn: boolean;
 };
@@ -21,12 +19,14 @@ type Scene = { step: number; startedAt: number };
 
 /** The story's music and effects. Most browsers keep a page quiet until a tap or a click, so it tries right
  *  away and again on the first of those in the scene. The button shows what can be heard, not what is wanted. */
-export function createSoundtrack({ story, button, labels, signal, files, length, loopStart, startsOn }: Options) {
-  const tracks = files.map((url): Track => ({ url, length, loopFrom: loopStart, fileLength: length + RING_OUT }));
+export function createSoundtrack({ story, button, labels, signal, pieces, startsOn }: Options) {
+  const tracks = pieces.map((piece): Track => ({ ...piece, fileLength: piece.length + RING_OUT }));
   const player = createPlayer(render);
   const choice = readChoice();
   let wanted = choice ? choice === 'on' : startsOn;
   let unlocked = false;
+  /** The touch that made the browser let sound through: it is heard as soon as it may. */
+  let waiting: Parameters<typeof player.strike> | undefined;
   let attempt = 0;
   let present = true;
   let scene: Scene = { step: 0, startedAt: 0 };
@@ -60,12 +60,14 @@ export function createSoundtrack({ story, button, labels, signal, files, length,
     if (!(await allowed) || own !== attempt || signal.aborted) return;
     unlocked = true;
     sync();
+    if (waiting) void player.strike(...waiting);
+    waiting = undefined;
   }
 
   function onFirstGesture({ target }: Event) {
-    // Only the scene itself: whoever presses pause, or walks the page by keyboard, did not ask for music.
-    const isElsewhere = !(target instanceof Element) || !story.contains(target) || !!target.closest('button,a');
-    if (wanted && present && player.status() === 'blocked' && !isElsewhere) void unlock();
+    // Whoever presses pause, or walks the page by keyboard, did not ask for music.
+    const isScene = target instanceof Element && story.contains(target) && !target.closest('button,a');
+    if (isScene && wanted && present && player.status() === 'blocked') void unlock();
   }
   for (const gesture of ['touchend', 'click']) addEventListener(gesture, onFirstGesture, { signal, passive: true });
 
@@ -95,11 +97,13 @@ export function createSoundtrack({ story, button, labels, signal, files, length,
       if (value === present) return;
       present = value;
       sync();
-      // Only what was already playing comes back: a press elsewhere on the page now lets sound through, and nobody asked.
+      // Only what was already playing comes back. By now a press elsewhere on the page may let sound through, and nobody asked.
       if (present && wanted && unlocked) void unlock();
     },
     strike(sprite: Sprite, index: number, level: number) {
-      if (wanted && unlocked) void player.strike(sprite, index, level);
+      if (!wanted) return;
+      if (unlocked) void player.strike(sprite, index, level);
+      else waiting = [sprite, index, level];
     },
     prepare: (sprite: Sprite) => player.prepare(sprite),
   };

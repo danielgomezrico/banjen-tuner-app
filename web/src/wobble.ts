@@ -1,7 +1,7 @@
 import score from './score.json';
 
 /** How many times a second the two notes beat against each other from each cue on. The soundtrack reads the same numbers.
- *  They add up to 12 whole beats, so the notes meet in step: half a beat off, they would cancel each other out. */
+ *  They add up to 22 whole beats, so the notes meet in step: half a beat off, they would cancel each other out. */
 const STEPS = Object.entries(score.wobble).map(([cue, speed]) => {
   const cues = score.steps.find(({ id }) => id === 'match')!.cues as unknown as Record<string, number>;
   return { at: cues[cue], speed };

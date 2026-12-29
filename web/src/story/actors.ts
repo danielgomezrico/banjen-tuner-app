@@ -49,12 +49,21 @@ export function createActors(root: Element, cast: Cast, score: Score) {
     return { x: e, y: f, turn: (Math.atan2(b, a) * 180) / Math.PI };
   }
 
+  let shown = -1;
+  const orderOf = (step: string) => score.steps.findIndex(({ id }) => id === step);
+  /** Where the story had it before this step, for whoever skipped that part. */
+  function placeBefore(id: string, step: string): Place | undefined {
+    const mark = score.steps.slice(0, orderOf(step)).map((own) => cast[id][own.id]).filter(Boolean).at(-1);
+    return mark && { x: mark.x, y: mark.y, turn: mark.turn ?? 0 };
+  }
+
   function send(id: string, step: string, jump: boolean) {
     const mark = cast[id][step];
     const el = elements.get(id)!;
     const to = mark ? { x: mark.x, y: mark.y, turn: mark.turn ?? 0 } : places.get(id);
     if (!to) return;
-    const from = places.has(id) ? placeNow(el) : to;
+    const skipped = mark?.leaves && shown !== orderOf(step) - 1;
+    const from = (skipped && placeBefore(id, step)) || (places.has(id) ? placeNow(el) : to);
     el.getAnimations().forEach((animation) => animation.cancel());
     places.set(id, to);
     el.style.transform = at(to);
@@ -64,13 +73,16 @@ export function createActors(root: Element, cast: Cast, score: Score) {
   }
 
   return {
-    send: (step: string, jump: boolean) => elements.forEach((_, id) => send(id, step, jump)),
+    send(step: string, jump: boolean) {
+      elements.forEach((_, id) => send(id, step, jump));
+      shown = orderOf(step);
+    },
     /** Who moves on which cue, for the lab. */
     carriersOf: (step: string) =>
       Object.entries(cast).flatMap(([id, marks]) => {
-        const { on: cue, how = 'glide', late = 0 } = marks[step] ?? {};
+        const { on: cue, how = 'glide', late = 0, leaves = false } = marks[step] ?? {};
         const piece: Element = elements.get(id)!;
-        return cue ? [{ cue, piece, late, contact: how === 'glide' ? 0 : CONTACT }] : [];
+        return cue ? [{ cue, piece, late, leaves, contact: how === 'glide' ? 0 : CONTACT }] : [];
       }),
   };
 }

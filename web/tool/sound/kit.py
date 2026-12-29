@@ -67,24 +67,3 @@ def note(instrument: str, pitch: str) -> np.ndarray:
     if octave > 2:
         return take(f"note/{instrument}", pitch=pitch)
     return resample_poly(take(f"note/{instrument}", pitch=f"{name}{octave + 1}"), 2, 1, axis=0)
-
-
-def hertz(pitch: str) -> float:
-    names = {"C": 0, "C#": 1, "D": 2, "D#": 3, "E": 4, "F": 5, "F#": 6, "G": 7, "G#": 8, "A": 9, "A#": 10, "B": 11}
-    return 440 * 2 ** ((names[pitch[:-1]] + 12 * int(pitch[-1]) - 57) / 12)
-
-
-def slack(instrument: str, pitch: str, cents: float, droop: float = 0.0, shake: float = 0.0) -> np.ndarray:
-    """A note of a string that lost its tension: `cents` off, sliding `droop` further down, trembling by `shake`."""
-    sound = note(instrument, pitch)
-    time = np.arange(round(len(sound) * 1.15)) / RATE
-    bend = cents - droop * (1 - np.exp(-time * 5)) + shake * np.sin(2 * np.pi * 6.5 * time) * np.exp(-time * 1.2)
-    at = np.cumsum(2 ** (bend / 1200))
-    at = at[at < len(sound) - 1]
-    return np.stack([np.interp(at, np.arange(len(sound)), sound[:, side]) for side in (0, 1)], axis=1)
-
-
-def sine(phase: np.ndarray, partials=(1.0,)) -> np.ndarray:
-    """Banjen makes its notes on the phone, as sine waves. So does this, about as loud as every take."""
-    wave = sum(size * np.cos(phase * n) for n, size in enumerate(partials, 1))
-    return np.stack([wave, wave], axis=1) * 0.18

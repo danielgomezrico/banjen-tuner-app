@@ -1,24 +1,25 @@
 {
   "bpm": 96,
   "lead": 0.1,
-  "beats": 16,
-  "loopFrom": 8,
   "steps": [
     {
       "id": "cover",
       "cut": "dusk",
-      "turn": 0.6,
-      "stay": 10,
+      "beats": 22,
+      "loopFrom": 14,
       "feel": "calm",
-      "cues": {"cta": 0.5, "low": 1, "mid": 1.5, "high": 2.5, "top": 3.5, "bird": 6},
+      "words": {"caption": 31, "cta": 0},
+      "cues": {"cta": 0.5, "low": 1, "mid": 1.75, "high": 2.5, "top": 3.25, "bird": 6, "surdo": 9, "more": 11},
+      "hits": {"surdo": 2},
       "shots": [{"x": 66, "y": 70, "zoom": 1.04}]
     },
     {
       "id": "sour",
       "cut": "punch",
-      "turn": 0.35,
-      "stay": 7,
+      "beats": 12,
+      "loopFrom": 8,
       "feel": "tension",
+      "words": {"caption": 10},
       "cues": {"strum": 0.75, "again": 1.5, "sour": 3, "hat": 3.5, "flee": 4, "worse": 5.5},
       "hits": {"strum": 2, "again": 2, "sour": 7, "hat": 2, "worse": 5},
       "shots": [{"x": 64, "y": 66, "zoom": 1}, {"x": 62, "y": 58, "zoom": 1.07, "on": "sour"}]
@@ -26,19 +27,21 @@
     {
       "id": "pile",
       "cut": "slam",
-      "turn": 0.3,
-      "stay": 8,
+      "beats": 10,
+      "loopFrom": 6,
       "feel": "overwhelm",
-      "cues": {"phone": 1, "account": 2, "ad": 3, "mic": 3.75, "trial": 4.5, "needle": 5, "update": 5.5, "groan": 6.25},
-      "hits": {"phone": 6, "account": 3, "ad": 4, "mic": 4, "trial": 5, "update": 6, "groan": 8},
+      "words": {"caption": 8, "account": 2, "trial": 2, "update": 1},
+      "cues": {"phone": 1, "account": 2.25, "trial": 3.25, "update": 4, "groan": 5.25},
+      "hits": {"phone": 6, "account": 3, "trial": 5, "update": 6, "groan": 8},
       "shots": [{"x": 66, "y": 66, "zoom": 1}, {"x": 66, "y": 60, "zoom": 1.02, "on": "trial"}]
     },
     {
       "id": "hush",
       "cut": "hush",
-      "turn": 0.5,
-      "stay": 11,
+      "beats": 14,
+      "loopFrom": 6,
       "feel": "relief",
+      "words": {"caption": 19},
       "cues": {"stop": 0, "tap": 3, "tone": 3.25},
       "hits": {"tap": 1},
       "shots": [{"x": 66, "y": 62, "zoom": 1.06}],
@@ -47,39 +50,43 @@
     {
       "id": "match",
       "cut": "whip",
-      "turn": 0.4,
-      "stay": 14,
+      "beats": 18,
+      "loopFrom": 14,
       "feel": "tingle",
-      "cues": {"pluck": 1, "first": 2.5, "second": 4, "third": 5.25, "one": 6.5},
+      "words": {"caption": 18, "pluck": 4},
+      "cues": {"pluck": 1, "first": 4, "second": 7, "third": 9, "one": 11},
       "hits": {"pluck": 3, "first": 2, "second": 2, "third": 2, "one": 5},
       "shots": [{"x": 70, "y": 66, "zoom": 1.02}, {"x": 74, "y": 66, "zoom": 1.1, "on": "first"}]
     },
     {
       "id": "play",
       "cut": "iris",
-      "turn": 0.55,
-      "stay": 12,
+      "beats": 20,
+      "loopFrom": 12,
       "feel": "awe",
-      "cues": {"d": 1, "g": 1.75, "b": 2.5, "high": 3.25, "hold": 4, "leap": 5.5, "burst": 5.75},
-      "hits": {"d": 2, "g": 2, "b": 3, "high": 4, "leap": 10},
+      "words": {"caption": 18, "d": 1, "g": 1, "b": 1, "high": 1},
+      "cues": {"d": 1, "g": 1.75, "b": 2.5, "high": 3.25, "hold": 4, "leap": 5.5, "burst": 5.75, "surdo": 7, "pandeiro": 8.5, "tamborim": 10},
+      "hits": {"d": 2, "g": 2, "b": 3, "high": 4, "leap": 10, "surdo": 4, "pandeiro": 3, "tamborim": 2},
       "shots": [{"x": 66, "y": 70, "zoom": 1.03}, {"x": 66, "y": 56, "zoom": 1, "on": "leap"}]
     },
     {
       "id": "rest",
       "cut": "dusk",
-      "turn": 0.7,
+      "beats": 16,
+      "loopFrom": 8,
       "feel": "warmth",
-      "cues": {"moon": 0, "cta": 1, "off": 1.5, "away": 2.5, "purr": 3.5, "last": 6},
-      "shots": [{"x": 66, "y": 70, "zoom": 1.05}],
-      "hits": {"away": 2}
+      "words": {"caption": 19, "cta": 0, "turn": 2},
+      "cues": {"moon": 0, "cta": 1, "off": 1.5, "away": 2.5, "d": 3.5, "g": 4, "b": 4.5, "high": 5, "turn": 6, "purr": 7},
+      "hits": {"away": 2},
+      "shots": [{"x": 66, "y": 70, "zoom": 1.05}]
     }
   ],
-  "wobble": {
-    "pluck": 6,
-    "first": 4,
-    "second": 2.56,
-    "third": 0.8,
-    "one": 0
+  "wobble": {"pluck": 6, "first": 3.6, "second": 2.4, "third": 0.8, "one": 0},
+  "samba": {
+    "from": 6,
+    "swing": [0, 0, -0.02, -0.035],
+    "enter": {"cover": {"banjo": "bird", "tamborim": "bird", "surdo": "surdo"}, "play": {"banjo": "burst", "surdo": "surdo", "pandeiro": "pandeiro", "tamborim": "tamborim"}},
+    "strokes": {"banjo": "X.oX.oX.oXoX.oX.", "tamborim": "X.X.XX.X.X.X.XX.", "pandeiro": "tjjjTjjjtjsjTjjj", "surdo": "o...X...o...X..."}
   },
   "silent": {
     "cover.cta": "A button that fades in: not a contact",

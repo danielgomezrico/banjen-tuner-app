@@ -1,5 +1,5 @@
 import type { Clock } from './clock';
-import { stepOfPiece } from './cue';
+import { stepOfCue, stepOfPiece } from './cue';
 import type { Drawing } from './drawing';
 import type { Score } from './score';
 import type { Stage } from './stage';
@@ -35,6 +35,22 @@ function shareCovered(a: DOMRect, b: DOMRect) {
   return (Math.max(0, wide) * Math.max(0, high)) / Math.min(a.width * a.height, b.width * b.height);
 }
 
+/** Not split on spaces: some languages have none. */
+function wordsIn(piece: Element) {
+  const segments = new Intl.Segmenter(document.documentElement.lang || undefined, { granularity: 'word' }).segment(piece.textContent ?? '');
+  return [...segments].filter(({ isWordLike }) => isWordLike).length;
+}
+
+/** What a step gives to read and the second it shows up, so the time to read it counts from there. */
+function readsOf(step: Element, pieces: HTMLElement[], secondOf: (piece: HTMLElement) => number) {
+  const blocks = [...step.querySelectorAll('[data-words],.line')].map((block) => ({
+    key: 'caption', words: wordsIn(block), at: block.matches('.line') ? parseFloat(getComputedStyle(block).animationDelay) : 0,
+  }));
+  const rest = { key: 'caption', words: Math.max(0, wordsIn(step) - blocks.reduce((sum, { words }) => sum + words, 0)), at: 0 };
+  const labels = pieces.filter((piece) => !step.contains(piece) && !piece.parentElement!.closest('[data-cue]')).map((piece) => ({ key: piece.dataset.cue!, words: wordsIn(piece), at: secondOf(piece) }));
+  return [...blocks, rest, ...labels].filter(({ words }) => words);
+}
+
 /** For scripts/probe.py, on pages opened with #lab: measures a step and holds it still on any beat. */
 export function openLab({ story, score, stage, clock, drawing, go, startedAt, stop }: Options) {
   const indexOf = (id: string) => score.steps.findIndex((step) => step.id === id);
@@ -52,7 +68,11 @@ export function openLab({ story, score, stage, clock, drawing, go, startedAt, st
   }
 
   const lab = {
-    steps: score.steps.map(({ id }) => id),
+    /** Each step with three beats worth a picture: the cut, the middle, and just after its last event or later. */
+    steps: score.steps.map(({ id, loopFrom, cues }) => ({
+      id,
+      beats: [0.4, 0.45 * loopFrom, Math.max(0.8 * loopFrom, Math.max(...Object.values(cues)) + 0.2)].map((beat) => Number(beat.toFixed(2))),
+    })),
     async probe(id: string) {
       await enter(id);
       // Not a fixed wait: on a busy machine an animation may still have no start, which would read as the start of the page.
@@ -82,11 +102,19 @@ export function openLab({ story, score, stage, clock, drawing, go, startedAt, st
       }
       const pieces = [...story.querySelectorAll<HTMLElement>('[data-cue]')].filter((piece) => stepOfPiece(piece) === id);
       const carriers = [...pieces.map((piece) => ({ cue: piece.dataset.cue!, piece: piece as Element })), ...stage.carriersOf(id)];
-      await lab.freeze(id, score.loopFrom - 0.1);
+      const leaving = stage.carriersOf(id).filter(({ leaves }) => leaves);
+      const shareOf = ({ cue, piece }: { cue: string; piece: Element }) => ({ cue, share: shareInView(piece.getBoundingClientRect()), text: !!piece.textContent?.trim() });
+      const departures: ReturnType<typeof shareOf>[] = [];
+      for (const { cue, piece } of leaving) {
+        await lab.freeze(id, score.beatOf(id, cue));
+        departures.push(...carriers.filter((own) => piece.contains(own.piece)).map(shareOf));
+      }
+      await lab.freeze(id, score.paceOf(id).loopFrom - 0.1);
       const { late: drawnLate = [], drawn = [], placed = [], idle = [] } = drawing?.measure(id) ?? {};
       idle.forEach((beats) => periods.add(Math.round(beats * score.beat * 1000)));
       const rests = [
-        ...carriers.map(({ cue, piece }) => ({ cue, share: shareInView(piece.getBoundingClientRect()), text: !!piece.textContent?.trim() })),
+        ...departures,
+        ...carriers.filter((own) => !leaving.some(({ piece }) => piece.contains(own.piece))).map(shareOf),
         ...placed.map(({ cue, box }) => ({ cue, share: shareInView(box), text: false })),
       ];
       const cropped = [...new Set(rests.map(({ cue }) => cue))].filter((cue) => {
@@ -97,6 +125,7 @@ export function openLab({ story, score, stage, clock, drawing, go, startedAt, st
       const crowded = bubbles.flatMap((one, i) => bubbles.slice(i + 1).filter((other) => shareCovered(one.box, other.box) > TOUCHING).map((other) => [one.cue, other.cue]));
       return {
         id,
+        reads: readsOf(story.querySelector(`.step[data-step-id="${id}"]`)!, pieces, ({ dataset }) => score.secondsAt(score.beatOf(id, dataset.cue!) + Number(dataset.late ?? 0))),
         late: [...late, ...drawnLate],
         loops: loops + idle.length,
         periods: periods.size,
@@ -115,7 +144,9 @@ export function openLab({ story, score, stage, clock, drawing, go, startedAt, st
       const now = score.secondsAt(beat) * 1000;
       for (const animation of story.getAnimations({ subtree: true })) {
         animation.pause();
-        animation.currentTime = now;
+        const isPast = (stepOfCue(animation) ?? id) !== id && animation.effect!.getTiming().iterations !== Infinity;
+        if (isPast) animation.finish();
+        else animation.currentTime = now;
       }
       await drawing?.settle();
       await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));

@@ -79,7 +79,7 @@ export function createAutoplay({ story, button, labels, signal, startsOn, advanc
   }, { signal });
   // A step that leaves takes the place of a keyboard or a screen reader with it.
   addEventListener('keydown', ({ key }) => {
-    if (key !== 'Tab' || scrollY > 2) return;
+    if (key !== 'Tab' || !present) return;
     on = false;
     sync();
   }, { signal });

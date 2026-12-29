@@ -14,5 +14,3 @@ playStory(story, {
   touch: { url: `${root}music/touch.mp3`, notes: 8, slot: 1.2 },
   labels,
 });
-// The one action stays in reach between the first step and the last, which have their own.
-story.querySelector('.ctl.next')!.before(story.querySelector('.get')!);

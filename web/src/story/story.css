@@ -1,6 +1,6 @@
 /* The story machine: layout, cuts, entrances and idle life. Every length of time is a share of --beat.
    Colours, type and drawings belong to the landing, not here. */
-/* --turn: how long the change into a step takes, `turn` in score.json. Everything that changes with the step ends with it */
+/* --turn: how long the change into a step takes, from its cut in score.ts. What changes with the step ends with it. */
 .story{--turn:calc(var(--beat)*.5);position:relative;overflow:hidden;--ease:cubic-bezier(.3,.7,.2,1);--spring:cubic-bezier(.3,1.7,.5,1)}
 .story[data-live]{height:100vh;height:100svh;min-height:320px;touch-action:pan-x pinch-zoom}
 .world{position:absolute;inset:0;overflow:hidden}
@@ -38,8 +38,11 @@
 @keyframes dusk{from{translate:0 4%;scale:1.03}}
 /* a sheet of water, paper, cloth or paint that falls across the screen */
 .wash{position:absolute;z-index:3;left:0;top:-10%;width:100%;height:120%;visibility:hidden;transform:translateY(-101%)}
-[data-cut="wash"] .wash{animation:wash calc(var(--beat)*.75) var(--lead) cubic-bezier(.45,.1,.6,.9) both}
+[data-cut="wash"] .wash{animation:wash calc(var(--turn)*1.4) cubic-bezier(.45,.1,.6,.9) both}
 @keyframes wash{from{visibility:visible;transform:translateY(-101%)}50%{transform:none}to{visibility:visible;transform:translateY(101%)}}
+
+/* a piece that was on stage already does its part again: see `rewind` in stage.ts */
+.rewind,.rewind *{animation:none!important}
 
 /* hits: score.json says on which cue and how hard */
 @keyframes jolt{0%,100%{translate:none}18%{translate:-2px 7px}45%{translate:3px -4px}72%{translate:-2px 2px}}
@@ -104,7 +107,7 @@
 @keyframes line{from{opacity:0;transform:translateY(12px)}}
 
 /* controls */
-.story{--ink:#101b1e;--paper:#fff}
+.story{--ink:#101b1e;--paper:#fff;--ctl:52px}
 .bars{position:absolute;z-index:6;top:0;left:max(11px,env(safe-area-inset-left));right:11px;display:flex;color:var(--paper);transition:color .4s,opacity .4s}
 .story[data-tone="light"] .bars{color:var(--ink)}
 .bars.off{opacity:0;visibility:hidden}
@@ -113,7 +116,7 @@
 .bars i::before{content:"";display:block;height:100%;border-radius:3px;background:currentColor;transform:scaleX(0);transform-origin:0 50%}
 .bars .full i::before{transform:none}
 .dock{position:absolute;z-index:6;bottom:max(14px,env(safe-area-inset-bottom));left:14px;right:14px;display:flex;gap:10px;pointer-events:none}
-.ctl{pointer-events:auto;appearance:none;border:0;padding:0;width:52px;height:52px;border-radius:26px;background:var(--paper);color:var(--ink);display:grid;place-items:center;font:inherit;cursor:pointer;transition:opacity .4s,scale .2s var(--ease)}
+.ctl{flex:none;pointer-events:auto;appearance:none;border:0;padding:0;width:var(--ctl);height:var(--ctl);border-radius:calc(var(--ctl)/2);background:var(--paper);color:var(--ink);display:grid;place-items:center;font:inherit;cursor:pointer;transition:opacity .4s,scale .2s var(--ease)}
 .story[data-tone="light"] .ctl{background:var(--ink);color:var(--paper)}
 .ctl:hover{scale:1.06}.ctl:active{scale:.9}
 .bars button:focus-visible,.ctl:focus-visible{outline:3px solid currentColor;outline-offset:-6px}
@@ -121,21 +124,31 @@
 .auto path{transform-origin:50% 50%;opacity:0;scale:.5;transition:opacity .2s,scale .3s cubic-bezier(.3,1.5,.5,1)}
 .auto[data-state=playing] .i-playing,.auto[data-state=paused] .i-paused,.auto[data-state=ended] .i-ended{opacity:1;scale:1}
 .dial{transform:rotate(-90deg);transform-origin:50% 50%;transform-box:view-box;stroke-dasharray:1;stroke-dashoffset:1}
-.sound{position:relative;width:auto;grid-template-columns:52px 0fr;transition:opacity .4s,scale .2s var(--ease),grid-template-columns .35s var(--ease)}
-.sound svg{width:52px;height:52px}
-.sound span{min-width:0;overflow:hidden;white-space:nowrap;line-height:52px;opacity:0;transition:opacity .2s}
+.sound{position:relative;width:auto;grid-template-columns:var(--ctl) 0fr;transition:opacity .4s,scale .2s var(--ease),grid-template-columns .35s var(--ease)}
+.sound svg{width:var(--ctl);height:var(--ctl)}
+.sound span{min-width:0;justify-self:stretch;pointer-events:none;overflow:hidden;white-space:nowrap;line-height:var(--ctl);opacity:0;transition:opacity .2s}
 .sound b{padding-right:20px}
 .sound :is(.w1,.w2,.x){opacity:0;transition:opacity .2s}
 .sound[data-state=playing] :is(.w1,.w2),.sound:is([data-state=off],[data-state=blocked]) .x{opacity:1}
 /* the browser keeps the page quiet: the button opens and offers the sound. It waits a little, as sometimes it does not */
-.sound[data-state=blocked]{grid-template-columns:52px 1fr;transition-delay:0s,0s,.6s}
+.sound[data-state=blocked]{grid-template-columns:var(--ctl) 1fr;transition-delay:0s,0s,.6s}
 .sound[data-state=blocked] :is(.x,span){opacity:1;transition-delay:.6s}
 .sound[data-state=blocked]::after{content:"";position:absolute;inset:0;border-radius:inherit;border:3px solid currentColor;opacity:0;animation:call calc(var(--beat)*4) .9s infinite;pointer-events:none}
 @keyframes call{0%{opacity:.6;scale:1}45%,100%{opacity:0;scale:1.12 1.45}}
 .sound[data-state=playing] .w1{animation:wave-on calc(var(--beat)*2) var(--lead) infinite}
 .sound[data-state=playing] .w2{animation:wave-on calc(var(--beat)*2) calc(var(--lead) + var(--beat)*.5) infinite}
 @keyframes wave-on{0%{opacity:1}70%,100%{opacity:.35}}
-.next{margin-left:auto;opacity:.6}
+/* the action, in the steps that have no link of their own. Its look belongs to the landing */
+.auto{margin-right:auto}
+[data-dock]{display:none}
+.dock [data-dock]{display:flex;align-items:center;min-height:var(--ctl);pointer-events:auto;white-space:nowrap}
+.story:has(.step.on a[href]) .dock [data-dock]{display:none}
+@media(max-width:600px){
+ .story:not(:has(.step.on a[href])) .dock:has([data-dock]) .sound[data-state=blocked]{grid-template-columns:var(--ctl) 0fr;transition:none}
+ .story:not(:has(.step.on a[href])) .dock:has([data-dock]) .sound[data-state=blocked] span{opacity:0;transition:none}
+}
+@media(max-width:360px){.story{--ctl:44px}.dock{left:8px;right:8px;gap:6px}}
+.next{opacity:.6}
 .next svg{width:24px;height:24px}
 .next.ready{opacity:1}.next.ready svg{animation:nudge calc(var(--beat)*2) ease-in-out infinite}
 @keyframes nudge{0%,100%{transform:translateY(-3px)}50%{transform:translateY(4px)}}

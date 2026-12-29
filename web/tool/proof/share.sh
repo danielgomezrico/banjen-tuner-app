@@ -10,7 +10,7 @@ for page in en: pt-BR:pt/; do
   browser chrome open about:blank >/dev/null
   browser chrome resize 1200 630 >/dev/null
   browser chrome open "$url${page#*:}#lab" >/dev/null
-  browser chrome eval '() => window.lab.freeze("play", 7.4)' >/dev/null
+  browser chrome eval '() => window.lab.freeze("play", 11.1)' >/dev/null
   browser chrome eval '() => { const style = document.createElement("style"); style.textContent = ".ctl,.bars,.get{display:none!important}.story .brand{visibility:visible!important}"; document.head.append(style); return 1; }' >/dev/null
   browser chrome screenshot "$shots/$lang.png" >/dev/null
   browser chrome stop >/dev/null

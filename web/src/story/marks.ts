@@ -2,7 +2,8 @@ import type { Score } from './score';
 
 /** `drop` falls and lands on the cue, `hop` arcs over and lands on it, `glide` leaves on it. */
 export type Move = 'drop' | 'hop' | 'glide';
-export type Mark = { x: number; y: number; turn?: number; on?: string; late?: number; how?: Move; beats?: number };
+/** `leaves`: goes out of the picture on purpose, so the lab looks for it as it goes and not where it ends. */
+export type Mark = { x: number; y: number; turn?: number; on?: string; late?: number; how?: Move; beats?: number; leaves?: boolean };
 /** Where each actor rests in each step. A step it lacks leaves it where it was, or was going. */
 export type Cast<M extends Mark = Mark> = Record<string, Record<string, M>>;
 

@@ -17,11 +17,8 @@ TRACES = OUT / ".traces"
 STEPS = {step["id"]: step for step in SCORE["steps"]}
 BEAT = 60 / SCORE["bpm"]
 LEAD = SCORE["lead"]
-LENGTH = SCORE["beats"] * BEAT
 """Notes ring on after the step ends, over the start of the next one. RING_OUT in soundtrack.ts."""
 RING_OUT = 2.5
-FILE = LENGTH + RING_OUT
-SAMPLES = round(FILE * RATE)
 
 gain = lambda db: 10 ** (db / 20)
 
@@ -30,20 +27,27 @@ class Step:
     def __init__(self, id: str, loudness: float):
         self.id, self.loudness = id, loudness
         self.cues, self.forces = STEPS[id]["cues"], STEPS[id].get("hits", {})
-        self.music = np.zeros((SAMPLES, 2))
-        self.effects = np.zeros((SAMPLES, 2))
+        self.beats, self.loop_from = STEPS[id]["beats"], STEPS[id]["loopFrom"]
+        self.length = self.beats * BEAT
+        samples = round((self.length + RING_OUT) * RATE)
+        self.music = np.zeros((samples, 2))
+        self.effects = np.zeros((samples, 2))
         self.trace = []
         self.hand = np.random.default_rng(list(STEPS).index(id))
 
     def seconds(self, when: float | str) -> float:
         return LEAD + (self.cues[when] if isinstance(when, str) else when) * BEAT
 
+    def again(self, when: float | str) -> float:
+        """Beat where a cue comes back in the part that repeats. `againAt` in score.ts moves the picture there."""
+        return self.loop_from + (self.cues[when] if isinstance(when, str) else when) % (self.beats - self.loop_from)
+
     def _add(self, bus, sound, at, db, pan):
         sound = sound * gain(db) * np.array([min(1, 1 - pan), min(1, 1 + pan)])
         start = round(at * RATE)
         if start < 0:
             sound, start = sound[-start:], 0
-        end = min(SAMPLES, start + len(sound))
+        end = min(len(bus), start + len(sound))
         if end > start:
             bus[start:end] += sound[: end - start]
 
@@ -85,17 +89,12 @@ class Step:
             }
         )
         if echo is not None:
-            self._add(self.effects, sound, at + SCORE["loopFrom"] * BEAT, db + echo, pan)
-
-    def lay(self, name, sound, when, db=0.0, pan=0.0):
-        """A sound made for this moment, starting on it, over the music and untouched by `silence`."""
-        self._add(self.effects, sound, self.seconds(when), db, pan)
-        self.trace.append({"cue": when, "sound": name, "lag": round(attack(sound) * 1000)})
+            self._add(self.effects, sound, at + self.seconds(self.again(when)) - self.seconds(when), db + echo, pan)
 
     def bed(self, name, db, since=0.0, until=None, rise=0.25, **request):
         """A place's sound. Ends with the step, so the next round can take over without doubling it."""
         start = self.seconds(since) if since else 0.0
-        stop = self.seconds(until) if until is not None else LENGTH
+        stop = self.seconds(until) if until is not None else self.length
         sound = take(name, **request)
         size = round((stop - start + 0.12) * RATE)
         sound = np.resize(sound, (size, 2)).copy()
@@ -114,14 +113,14 @@ class Step:
     def write(self):
         mix = room(self.music) + self.effects
         for _ in range(2):
-            mix = limited(mix * gain(self.loudness - loudness(mix)))
+            mix = limited(mix * gain(self.loudness - loudness(mix[: round(self.length * RATE)])))
         edge = round(0.6 * RATE)
         mix[-edge:] *= np.linspace(1, 0, edge)[:, None]
         file = OUT / f"{self.id}.mp3"
         TRACES.mkdir(parents=True, exist_ok=True)
         (TRACES / f"{self.id}.json").write_text(json.dumps(self.trace, indent=1))
         encode(mix, file)
-        return f"{self.id}: {loudness(mix):.1f} LUFS, peak {20 * np.log10(np.abs(mix).max()):.1f} dB, {file.stat().st_size // 1024} KB"
+        return f"{self.id}: {self.beats} beats, {self.length:.1f} s, {loudness(mix[: round(self.length * RATE)]):.1f} LUFS, peak {20 * np.log10(np.abs(mix).max()):.1f} dB, {file.stat().st_size // 1024} KB"
 
 
 def faded(sound, seconds, fall):
@@ -196,5 +195,5 @@ def ffmpeg(*args, data=None):
 
 
 def loudness(mix) -> float:
-    report = ffmpeg("-f", "f32le", "-ar", str(RATE), "-ac", "2", "-i", "-", "-af", "ebur128", "-f", "null", "-", data=mix[: round(LENGTH * RATE)])
+    report = ffmpeg("-f", "f32le", "-ar", str(RATE), "-ac", "2", "-i", "-", "-af", "ebur128", "-f", "null", "-", data=mix)
     return float(re.findall(r"I:\s+(-?[\d.]+) LUFS", report)[-1])

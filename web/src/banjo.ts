@@ -1,3 +1,4 @@
+import { strokesAround } from './samba';
 import type { Reading } from './story/clock';
 import type { Draw, Measured } from './story/drawing';
 import { LEFT, NUT, STRINGS, sag, straight, type Load } from './wire';
@@ -14,8 +15,15 @@ const FOOT = 58;
 /** How far the cat and the phone each pull the string down before it is tuned. */
 const SLACK = 40;
 const IN_TUNE = ['play', 'rest'];
+/** Degrees the bird bows until its beak is on the skin of its tamborim. */
+const BOW = 40;
+/** How each stroke of the pandeiro turns it, in degrees: thumb closed and open, tips, slap. */
+const TILTS: Record<string, number> = { t: 5, T: 11, j: -4, s: 16 };
+const PANDEIRO = { x: 1272, y: 262 };
 /** The slot of touch.mp3 with the top string before anyone tuned it. */
 const SOUR_NOTE = 7;
+/** The cue that lights each string, thinnest first, in `play` and `rest`. */
+const NOTES = ['high', 'b', 'g', 'd'];
 
 type Pluck = { at: number; x: number; size: number };
 
@@ -38,11 +46,17 @@ export function drawBanjo(): Draw {
     const pegs = all('.peg-ear');
     const [post, needle] = ['.peg-post', '.needle'].map(one);
     const hands = all('.hand-turns');
+    const tags = all('.folds');
+    const discs = all('.disc');
+    const turn = one('.turn');
+    /** Once the visitor has played, nobody has to ask again. */
+    let hasPlayed = false;
     const screenLines = all('.screen-line');
+    const [beaten, pecks, pandeiro] = ['.beaten', '.pecks', '.pandeiro'].map(one);
     const cues = new Set<string>();
     const plucks: (Pluck | undefined)[] = STRINGS.map(() => undefined);
 
-    const held = clock.seenThrough((total) => (isCalm() ? score.loopFrom - 0.5 : total));
+    const held = clock.seenThrough((total) => (isCalm() ? score.paceOf(clock.step()).loopFrom - 0.5 : total));
     const seen: Reading = {
       ...held,
       since: (cue) => (cues.add(cue), held.since(cue)),
@@ -54,7 +68,7 @@ export function drawBanjo(): Draw {
       if (step === 'cover') return [{ x: 1040, weight: 10 + ['low', 'mid', 'high', 'top'].reduce((sum, cue) => sum + 13 * seen.pulse(cue, 1), 0) }];
       if (step === 'sour') return [{ x: 1010, weight: 10 + 34 * spring(seen.since('sour')) + 16 * seen.pulse('worse', 1.6) * Math.cos(seen.since('worse') * 14) }];
       if (step === 'pile') {
-        const slips = ['account', 'ad', 'mic', 'trial', 'update'].reduce((sum, cue) => sum + 7 * spring(seen.since(cue)), 0);
+        const slips = ['account', 'trial', 'update'].reduce((sum, cue) => sum + 11 * spring(seen.since(cue)), 0);
         return [
           { x: 880, weight: 24 },
           { x: 1095, weight: 18 * spring(seen.since('phone')) + slips + 18 * seen.pulse('groan', 3) * Math.cos(seen.since('groan') * 12) },
@@ -66,13 +80,23 @@ export function drawBanjo(): Draw {
         return [{ x: 880, weight: SLACK * slack }, { x: 1095, weight: SLACK * slack }];
       }
       if (step === 'play') return [{ x: 945, weight: 30 * seen.pulse('leap', 3) * Math.cos(Math.max(0, seen.since('leap')) * 9) }];
-      return [{ x: 1000, weight: 4 }];
+      return [{ x: 1080, weight: 4 }];
     }
 
     const ringing = (cue: string, size: number, fade: number) => (seen.since(cue) < 0 ? 0 : size * Math.exp(-seen.since(cue) / fade));
+    /** 1 on a stroke that counts, less on the light ones between, gone before the next. */
+    function strummed(step: string) {
+      const stroke = strokesAround(step, 'banjo', held.beat());
+      return stroke ? (stroke.stroke === 'X' ? 1 : 0.45) * Math.exp(-3.5 * stroke.since) : 0;
+    }
+    /** In the last step the strings play themselves, low to high, each time it repeats: 1 on the note, then fading. */
+    function demonstrated(string: number) {
+      const cue = NOTES[string];
+      return seen.since(cue) < 0 ? 0 : Math.exp(-1.4 * held.sinceLast(cue));
+    }
     /** How far each string swings, by step. */
     function swingOf(step: string, string: number): number {
-      if (step === 'cover') return ringing(['top', 'high', 'mid', 'low'][string], 9, 1.4);
+      if (step === 'cover') return ringing(['top', 'high', 'mid', 'low'][string], 9, 1.4) + 6 * strummed(step);
       if (step === 'sour') {
         const chord = ringing('strum', 6, 0.8) + ringing('again', 6, 0.8);
         return string ? chord : chord + ringing('sour', 26, 1.8) + ringing('worse', 24, 2.2);
@@ -80,23 +104,42 @@ export function drawBanjo(): Draw {
       if (step === 'pile') return ringing('phone', 12, 0.7) + ringing('groan', 16, 1.4);
       if (step === 'match' && !string) return seen.since('pluck') < 0 ? 0 : 30 * wobbleAt(held.total()) * (seen.since('one') < 0 ? 1 : 0.45 * Math.exp(-Math.max(0, seen.since('one') - 1) / 2) + 0.12);
       if (step === 'play') {
-        const beat = held.beat();
-        const roll = beat < score.loopFrom ? 0 : 8 * Math.exp(-3 * ((beat * 2 + string) % 4) / 2);
-        return ringing(['high', 'b', 'g', 'd'][string], 15, 1) * (seen.since('hold') < 0 ? 1 : Math.exp(-5 * seen.since('hold'))) + ringing('leap', 24, 1.4) + roll;
+        return ringing(NOTES[string], 15, 1) * (seen.since('hold') < 0 ? 1 : Math.exp(-5 * seen.since('hold'))) + ringing('leap', 24, 1.4) + 10 * strummed(step);
       }
-      if (step === 'rest' && !string) return ringing('last', 8, 2);
+      if (step === 'rest') return demonstrated(string) * 15 + (string ? 0 : ringing('away', 20, 0.7));
       return 0;
     }
 
     const colourOf = (step: string, string: number) => {
       if (step === 'rest') return 1;
-      if (step === 'play') return smooth(seen.since(['high', 'b', 'g', 'd'][string]) * 5);
+      if (step === 'play') return smooth(seen.since(NOTES[string]) * 5);
       if (step === 'match' && !string) return smooth(seen.since('one') * 6);
       return 0;
     };
 
+    /** The drum in the sky is the surdo, the bird has a tamborim, and a pandeiro drops in and shakes itself. */
+    function drawRoda(step: string) {
+      const beat = held.beat();
+      if (step === 'cover') seen.since('bird');
+      if (step === 'cover' || step === 'play') seen.since('surdo');
+      const surdo = strokesAround(step, 'surdo', beat);
+      const push = surdo ? (surdo.stroke === 'X' ? 0.05 : 0.018) * Math.exp(-5 * surdo.since) * Math.cos(surdo.since * 9) : 0;
+      beaten.setAttribute('transform', `scale(${(1 + push).toFixed(4)})`);
+
+      const tap = strokesAround(step, 'tamborim', beat);
+      const bow = tap ? Math.max(Math.exp(-14 * tap.since), smooth(1 - tap.until / 0.14)) : 0;
+      pecks.setAttribute('transform', `rotate(${(BOW * bow).toFixed(1)})`);
+
+      if (step !== 'play') return;
+      const shake = strokesAround(step, 'pandeiro', beat)!;
+      const here = spring(seen.since('pandeiro') + 0.75);
+      const tilt = shake.stroke === '.' ? 0 : TILTS[shake.stroke] * Math.exp(-7 * shake.since) * Math.cos(shake.since * 12);
+      pandeiro.setAttribute('transform', `translate(${(PANDEIRO.x + (1 - here) * 620).toFixed(1)} ${(PANDEIRO.y - (1 - here) * 300 + Math.abs(tilt) * 0.7).toFixed(1)}) rotate(${(tilt + (1 - here) * 40).toFixed(1)})`);
+    }
+
     function draw() {
       const step = held.step();
+      drawRoda(step);
       const loads = loadsOf(step);
       const now = performance.now() / 1000;
       const seconds = held.total() * score.beat;
@@ -126,10 +169,14 @@ export function drawBanjo(): Draw {
       tones[1].setAttribute('opacity', step === 'match' ? heard.toFixed(2) : '1');
       if (step === 'match' && seen.since('one') > 0) tones[0].setAttribute('opacity', (0.25 + 0.6 * seen.pulse('one', 5)).toFixed(2));
 
+      const isOne = step === 'match' ? seen.since('one') : -1;
+      // Both notes became one: the cat, eyes shut, leaves the string for a moment.
+      const joy = isOne > 0 && isOne < 0.75 ? 46 * Math.sin((isOne / 0.75) * Math.PI) : 0;
+      if (step === 'match') tags.forEach((tag) => tag.setAttribute('opacity', (1 - smooth(isOne * 3)).toFixed(2)));
       for (const { el, actor } of riders) {
         const x = Number(el.dataset.at?.split(' ').find((mark) => mark.startsWith(`${step}:`))?.split(':')[1] ?? 1040);
         const flies = actor.getAttribute('data-actor') === 'bird' && step === 'sour' && seen.since('flee') > 0;
-        el.setAttribute('transform', `translate(0 ${flies ? 0 : sag(x, loads).toFixed(1)})`);
+        el.setAttribute('transform', `translate(0 ${flies ? 0 : (sag(x, loads) - (actor.getAttribute('data-actor') === 'cat' ? joy : 0)).toFixed(1)})`);
       }
 
       const turned = step === 'match' ? TURNS.reduce((sum, cue) => sum + smooth(seen.since(cue) / TURN), 0) : 0;
@@ -144,11 +191,17 @@ export function drawBanjo(): Draw {
           return sum + (since < 0 ? 0 : smooth(since / TURN) - smooth((since - TURN - 0.15) / 0.5));
         }, 0);
         const here = smooth((held.total() - 1.2) / 0.9) - smooth((seen.since('one') - 0.6) / 1.2);
-        const place = `translate(${((1 - here) * 260).toFixed(1)} ${((1 - here) * -420).toFixed(1)}) rotate(${(-24 + wrist * 48).toFixed(1)})`;
+        const place = `translate(${((1 - here) * 460).toFixed(1)} ${((1 - here) * -760).toFixed(1)}) rotate(${(-24 + wrist * 48).toFixed(1)})`;
         hands.forEach((hand) => hand.setAttribute('transform', place));
       }
+      discs.forEach((disc, i) => {
+        const pluck = plucks[i];
+        const pushed = Math.max(step === 'rest' ? demonstrated(i) : 0, pluck ? Math.exp(-5 * (now - pluck.at)) : 0);
+        disc.setAttribute('transform', `scale(${(1 + (isCalm() ? 0 : 0.32 * pushed)).toFixed(3)})`);
+      });
+      turn.style.opacity = hasPlayed ? '0' : '1';
       if (step === 'pile') {
-        const nervous = Math.sin(held.total() * 9) * 26 + Math.sin(held.total() * 23.7) * 22 + seen.pulse('needle', 2) * 55 * Math.sin(held.total() * 31);
+        const nervous = Math.sin(held.total() * 9) * 26 + Math.sin(held.total() * 23.7) * 22 + seen.pulse('update', 2) * 55 * Math.sin(held.total() * 31);
         needle.setAttribute('transform', `rotate(${isCalm() ? 30 : nervous.toFixed(1)})`);
       }
       screenLines.forEach((line, i) => {
@@ -194,7 +247,10 @@ export function drawBanjo(): Draw {
         const found = stringAt(x, y);
         if (!found) return;
         const sour = !found.string && !IN_TUNE.includes(held.step()) && !(held.step() === 'match' && held.since('one') > 0) && held.step() !== 'cover';
-        return { note: sour ? SOUR_NOTE : found.string, squash: () => pluck(found.string, found.x, sour ? 26 : 18) };
+        return { note: sour ? SOUR_NOTE : found.string, squash: () => {
+          hasPlayed ||= held.step() === 'rest';
+          pluck(found.string, found.x, sour ? 26 : 18);
+        } };
       },
       async settle() {
         draw();

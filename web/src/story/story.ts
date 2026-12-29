@@ -44,12 +44,11 @@ export function playStory(story: HTMLElement, options: StoryOptions) {
 
   story.style.setProperty('--beat', `${score.beat}s`);
   story.style.setProperty('--lead', `${score.lead}s`);
-  story.style.setProperty('--loop', String(score.beats - score.loopFrom));
   bindCues(story, score);
   story.querySelectorAll('.step [data-words]').forEach(splitWords);
   story.dataset.live = '';
 
-  const { nav, bars, sound, auto, next } = addControls(story, steps.map((el) => el.dataset.name ?? el.dataset.stepId!), options.labels);
+  const { nav, bars, sound, auto, next, remove } = addControls(story, steps.map((el) => el.dataset.name ?? el.dataset.stepId!), options.labels);
   const stage = createStage(story, score, options.cast ?? {}, isCalm);
   const clock = createClock(score);
   const drawing = options.draw?.({ story, score, clock, isCalm });
@@ -57,14 +56,6 @@ export function playStory(story: HTMLElement, options: StoryOptions) {
   let at = 0;
   let startedAt = performance.now();
   let readyTimer = 0;
-
-  /** How long a step stays and how often it repeats while paused, in ms. */
-  const paceOf = (index: number) => {
-    const { stay } = score.steps[index];
-    return stay
-      ? { time: stay * score.beat * 1000, repeat: stay * score.beat * 1000 }
-      : { time: score.length * 1000, repeat: score.loopLength * 1000 };
-  };
 
   const autoplay = createAutoplay({
     story,
@@ -80,12 +71,11 @@ export function playStory(story: HTMLElement, options: StoryOptions) {
     button: sound,
     labels: options.labels.sound,
     signal,
-    files: score.steps.map(({ id }) => {
+    pieces: score.steps.map(({ id }) => {
       if (!options.music[id]) throw new Error(`No music for step "${id}"`);
-      return options.music[id];
+      const { length, loopStart } = score.paceOf(id);
+      return { url: options.music[id], length, loopFrom: loopStart };
     }),
-    length: score.length,
-    loopStart: score.loopStart,
     startsOn: !isCalm(),
   });
   watchPresence(story, signal, (present) => {
@@ -117,8 +107,7 @@ export function playStory(story: HTMLElement, options: StoryOptions) {
   function startTime(from: number, by: 'auto' | 'visitor') {
     const now = performance.now();
     if (by === 'visitor') return now;
-    const { repeat } = paceOf(from);
-    const seam = startedAt + Math.round((now - startedAt) / repeat) * repeat;
+    const seam = startedAt + score.seamNear(score.steps[from].id, (now - startedAt) / 1000) * 1000;
     return Math.abs(now - seam) < SEAM ? seam : now;
   }
 
@@ -128,12 +117,13 @@ export function playStory(story: HTMLElement, options: StoryOptions) {
     const from = at;
     at = index;
     startedAt = startTime(from, by);
-    enter(from, by === 'auto' && !score.steps[from].stay);
+    enter(from, by === 'auto');
     options.onStep?.(score.steps[index].id, by);
   }
 
   function enter(from?: number, seamless = false) {
     const { id } = score.steps[at];
+    const { length, loopStart, loopLength } = score.paceOf(id);
     steps.forEach((el, i) => {
       el.classList.toggle('on', i === at);
       el.toggleAttribute('inert', i !== at);
@@ -151,10 +141,10 @@ export function playStory(story: HTMLElement, options: StoryOptions) {
     });
     next.classList.remove('ready');
     clearTimeout(readyTimer);
-    readyTimer = window.setTimeout(() => next.classList.add('ready'), at ? score.loopStart * 1000 : 1800);
+    readyTimer = window.setTimeout(() => next.classList.add('ready'), at ? loopStart * 1000 : 1800);
     stage.startTogether(startedAt);
-    autoplay.enter({ bar: bars[at - 1], isLast: at === last, startedAt, ...paceOf(at) });
-    soundtrack.enter(at, startedAt, seamless ? null : score.steps[at].turn * score.beat);
+    autoplay.enter({ bar: bars[at - 1], isLast: at === last, startedAt, time: length * 1000, repeat: loopLength * 1000 });
+    soundtrack.enter(at, startedAt, seamless ? null : score.turnOf(id) * score.beat);
   }
 
   next.addEventListener('click', () => {
@@ -179,8 +169,7 @@ export function playStory(story: HTMLElement, options: StoryOptions) {
     drawing?.clear();
     autoplay.clear();
     clearTimeout(readyTimer);
-    nav.remove();
-    next.parentElement!.remove();
+    remove();
     delete story.dataset.live;
   };
 }
