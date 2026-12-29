@@ -6,44 +6,52 @@
   "title": "Banjen: afina tu banjo de oído",
   "description": "Pulsa una cuerda, escucha la nota y gira la clavija hasta que los dos sonidos sean uno. Afinador de banjo gratis para Android. Sin micrófono, sin internet, sin registro.",
   "aria": "Cómo se afina un banjo con Banjen",
+  "skip": "Saltar la historia",
   "steps": {
     "cover": {
       "name": "Inicio",
       "title": "Afina tu banjo de oído.",
       "line": "Pulsa una cuerda. Banjen mantiene la nota hasta que la tuya coincida.",
       "cta": "Gratis en Google Play",
-      "small": "Para Android. Sin micrófono."
+      "small": "Para Android. Sin micrófono.",
+      "scene": "Un gato con bombín toca el banjo, de pie sobre una cuerda tan ancha como la pantalla. A su lado, un pajarito toca un tamborcito."
     },
     "sour": {
       "name": "La cuerda desafinada",
       "title": "Y una cuerda desafina.",
-      "line": "Anoche sonaba bien."
+      "line": "Anoche sonaba bien.",
+      "scene": "Una cuerda se afloja. El gato hace una mueca, le salta el sombrero y el pajarito se va volando."
     },
     "pile": {
       "name": "El móvil",
       "title": "Le pides ayuda al móvil.",
-      "line": "No tan rápido."
+      "line": "No tan rápido.",
+      "scene": "El móvil acosa al gato: Regístrate, Hazte Pro, Actualizar."
     },
     "hush": {
       "name": "Una nota",
       "title": "Solo la nota, por favor.",
-      "line": "Un toque, un tono continuo. No se detiene, y tienes las manos libres."
+      "line": "Un toque, un tono continuo. No se detiene, y tienes las manos libres.",
+      "scene": "Los avisos se caen. Una pata toca el móvil una vez y una cuerda se ilumina."
     },
     "match": {
       "name": "El encuentro",
       "title": "Gira hasta que dos sean uno.",
-      "line": "El vaivén se frena al acercarte. Cuando desaparece, ya está."
+      "line": "El vaivén se frena al acercarte. Cuando desaparece, ya está.",
+      "scene": "Una pata gira la clavija hasta que la nota del móvil y la de la cuerda son una sola."
     },
     "play": {
       "name": "Afinado",
       "title": "Cuatro cuerdas. Todas tuyas.",
-      "line": "Re (D), Sol (G), Si (B), Re (D). Y sin mirar ninguna aguja."
+      "line": "Re (D), Sol (G), Si (B), Re (D). Y sin mirar ninguna aguja.",
+      "scene": "Las cuatro cuerdas se iluminan. El gato baila con su banjo, el pajarito toca el tambor y se suma una pandereta."
     },
     "rest": {
       "name": "A tocar",
       "title": "Ahora guarda el móvil.",
       "line": "El banjo está listo. Toca sus cuerdas.",
-      "cta": "Descarga Banjen, gratis"
+      "cta": "Descarga Banjen, gratis",
+      "scene": "Es de noche. El móvil cae fuera de la vista y el gato descansa sobre las cuatro cuerdas."
     }
   },
   "slips": {
@@ -53,6 +61,15 @@
     "banjen": "Banjen",
     "yours": "tu cuerda",
     "turn": "¡Te toca!"
+  },
+  "strings": {
+    "label": "Las cuatro cuerdas del banjo",
+    "each": [
+      "Cuerda 4, Re",
+      "Cuerda 3, Sol",
+      "Cuerda 2, Si",
+      "Cuerda 1, Re"
+    ]
   },
   "labels": {
     "steps": "Pasos de la historia",

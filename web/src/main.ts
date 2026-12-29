@@ -3,6 +3,7 @@ import { CAST } from './cast';
 import { offerApp } from './install';
 import { offerLanguage } from './languages';
 import score from './score.json';
+import { describeSteps } from './speak';
 import type { ScoreFile } from './story/score';
 import { playStory } from './story/story';
 
@@ -17,4 +18,5 @@ playStory(story, {
   music: Object.fromEntries(score.steps.map(({ id }) => [id, `${root}music/${id}.mp3`])),
   touch: { url: `${root}music/touch.mp3`, notes: 8, slot: 1.2 },
   labels,
+  onStep: describeSteps(story),
 });

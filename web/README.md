@@ -28,6 +28,19 @@ French and German. The steps last what the longest of them needs to be read, so 
 `tool/proof/languages.sh`. A copy without `apple` belongs to a country whose App Store does not have the app: that page only
 speaks of Android. Give it `apple`, `small`, `end` and the iPhone answer once it does.
 
+## Accessibility
+
+WCAG 2.2 AA. What the drawing adds to the axe rules:
+
+- `steps.*.scene` in each copy describes the picture of a step. It names the drawing, and `src/speak.ts` reads title, line and
+  scene aloud when a step was asked for, never when the story moves on by itself.
+- `strings.each` names the four strings. The buttons lie on the drawn ones in the last step: Tab reaches them, Enter plucks.
+- The first Tab offers to skip the story. Tab pauses it, so nothing moves away from under the focus.
+- Less motion: the same story, settled and quiet.
+
+`tool/proof/check_a11y.mjs` checks all of it, with axe-core and with a real keyboard, and measures the words on the drawing from
+its pixels.
+
 ## The samba
 
 A four-string banjo is at home in a roda de samba, so that is what the story sounds like: banjo, guitar, surdo, pandeiro,
@@ -56,6 +69,7 @@ python3 $SKILL_DIR/scripts/check_score.py src/score.json
 tool/proof/probe.sh /tmp/probe        # what is seen is heard, on phone and desktop
 python3 $SKILL_DIR/scripts/check_live.py http://127.0.0.1:4173/ src/score.json   # wheel, swipe, keys, pause, sound, layout
 node tool/proof/check_live.mjs        # what only this landing has: the roda, the links, strings at rest
+node tool/proof/check_a11y.mjs        # axe, keyboard, screen reader texts, contrast; add part names to run only those
 uv run --with numpy --with scipy python tool/proof/check_wobble.py   # the two notes really beat as written
 tool/proof/languages.sh /tmp/languages   # every language: words cut, or too many to read
 tool/proof/share.sh                   # new share pictures, one per language

@@ -6,44 +6,52 @@
   "title": "Banjen: accorda il banjo a orecchio",
   "description": "Tocca una corda, ascolta la nota e gira la chiavetta finché i due suoni diventano uno. Accordatore per banjo gratis per Android. Senza microfono, senza internet, senza account.",
   "aria": "Come si accorda un banjo con Banjen",
+  "skip": "Salta la storia",
   "steps": {
     "cover": {
       "name": "Inizio",
       "title": "Accorda il banjo a orecchio.",
       "line": "Tocca una corda. Banjen tiene la nota finché la tua combacia.",
       "cta": "Gratis su Google Play",
-      "small": "Per Android. Senza microfono."
+      "small": "Per Android. Senza microfono.",
+      "scene": "Un gatto con la bombetta suona il banjo, in piedi su una corda larga quanto lo schermo. Accanto, un uccellino suona un tamburello."
     },
     "sour": {
       "name": "La corda stonata",
       "title": "Poi una corda stona.",
-      "line": "Ieri sera andava bene."
+      "line": "Ieri sera andava bene.",
+      "scene": "Una corda si allenta. Il gatto fa una smorfia, il cappello salta e l’uccellino vola via."
     },
     "pile": {
       "name": "Il telefono",
       "title": "Chiedi aiuto al telefono.",
-      "line": "Non così in fretta."
+      "line": "Non così in fretta.",
+      "scene": "Il telefono assilla il gatto: Registrati, Abbonati, Aggiorna."
     },
     "hush": {
       "name": "Una nota",
       "title": "Solo la nota, per favore.",
-      "line": "Un tocco, un suono fermo. Non smette, e hai le mani libere."
+      "line": "Un tocco, un suono fermo. Non smette, e hai le mani libere.",
+      "scene": "Gli avvisi cadono. Una zampa tocca il telefono una volta e una corda si illumina."
     },
     "match": {
       "name": "L’incontro",
       "title": "Gira finché due diventano uno.",
-      "line": "Il battimento rallenta mentre ti avvicini. Quando sparisce, ci sei."
+      "line": "Il battimento rallenta mentre ti avvicini. Quando sparisce, ci sei.",
+      "scene": "Una zampa gira la chiavetta finché la nota del telefono e quella della corda diventano una sola."
     },
     "play": {
       "name": "Accordato",
       "title": "Quattro corde. Tutte tue.",
-      "line": "Re (D), Sol (G), Si (B), Re (D). E nessuna lancetta da leggere."
+      "line": "Re (D), Sol (G), Si (B), Re (D). E nessuna lancetta da leggere.",
+      "scene": "Le quattro corde si illuminano. Il gatto balla con il banjo, l’uccellino tiene il ritmo e si aggiunge un cembalo."
     },
     "rest": {
       "name": "Si suona",
       "title": "Ora metti via il telefono.",
       "line": "Il banjo è pronto. Tocca le corde.",
-      "cta": "Scarica Banjen, gratis"
+      "cta": "Scarica Banjen, gratis",
+      "scene": "È notte. Il telefono cade fuori dallo schermo e il gatto riposa sulle quattro corde."
     }
   },
   "slips": {
@@ -53,6 +61,15 @@
     "banjen": "Banjen",
     "yours": "la tua corda",
     "turn": "Tocca a te!"
+  },
+  "strings": {
+    "label": "Le quattro corde del banjo",
+    "each": [
+      "Corda 4, Re",
+      "Corda 3, Sol",
+      "Corda 2, Si",
+      "Corda 1, Re"
+    ]
   },
   "labels": {
     "steps": "Passi della storia",

@@ -6,44 +6,52 @@
   "title": "Banjen: afine seu banjo de ouvido",
   "description": "Toque numa corda, ouça a nota e gire a tarraxa até os dois sons virarem um só. Afinador de banjo grátis para Android e iPhone. Não precisa de microfone, internet nem cadastro.",
   "aria": "Como um banjo fica afinado com o Banjen",
+  "skip": "Pular a história",
   "steps": {
     "cover": {
       "name": "Começo",
       "title": "Afine seu banjo de ouvido.",
       "line": "Toque numa corda. O Banjen segura a nota até a sua chegar lá.",
       "cta": "Baixar grátis no Google Play",
-      "small": "Para Android e iPhone. Não precisa de microfone."
+      "small": "Para Android e iPhone. Não precisa de microfone.",
+      "scene": "Um gato de chapéu-coco toca banjo, de pé numa corda da largura da tela. Ao lado, um passarinho toca tamborim."
     },
     "sour": {
       "name": "A corda desafinada",
       "title": "Aí uma corda desafina.",
-      "line": "Ontem estava tudo certo."
+      "line": "Ontem estava tudo certo.",
+      "scene": "Uma corda afrouxa. O gato faz careta, o chapéu pula e o passarinho voa embora."
     },
     "pile": {
       "name": "O celular",
       "title": "Você pede ajuda ao celular.",
-      "line": "Calma lá."
+      "line": "Calma lá.",
+      "scene": "O celular perturba o gato: Faça login, Assine já, Atualizar."
     },
     "hush": {
       "name": "Uma nota",
       "title": "Só a nota, por favor.",
-      "line": "Um toque, um som contínuo. Ele não para, e as duas mãos ficam livres."
+      "line": "Um toque, um som contínuo. Ele não para, e as duas mãos ficam livres.",
+      "scene": "Os avisos caem. Uma pata toca uma vez no celular e uma corda se acende."
     },
     "match": {
       "name": "O encontro",
       "title": "Gire até dois virarem um.",
-      "line": "A ondulação fica mais lenta quando você chega perto. Quando some, afinou."
+      "line": "A ondulação fica mais lenta quando você chega perto. Quando some, afinou.",
+      "scene": "Uma pata gira a tarraxa até a nota do celular e a da corda virarem uma só."
     },
     "play": {
       "name": "Afinado",
       "title": "Quatro cordas. Todas suas.",
-      "line": "Ré (D), Sol (G), Si (B), Ré (D). E ninguém precisou olhar pra agulha."
+      "line": "Ré (D), Sol (G), Si (B), Ré (D). E ninguém precisou olhar pra agulha.",
+      "scene": "As quatro cordas se acendem. O gato dança com o banjo, o passarinho toca tamborim e um pandeiro entra na roda."
     },
     "rest": {
       "name": "Tocar",
       "title": "Agora guarde o celular.",
       "line": "O instrumento está pronto. Toque nas cordas.",
-      "cta": "Baixar o Banjen, grátis"
+      "cta": "Baixar o Banjen, grátis",
+      "scene": "É noite. O celular cai para fora da tela e o gato descansa sobre as quatro cordas."
     }
   },
   "slips": {
@@ -53,6 +61,15 @@
     "banjen": "Banjen",
     "yours": "a sua corda",
     "turn": "Sua vez!"
+  },
+  "strings": {
+    "label": "As quatro cordas do banjo",
+    "each": [
+      "Corda 4, Ré",
+      "Corda 3, Sol",
+      "Corda 2, Si",
+      "Corda 1, Ré"
+    ]
   },
   "labels": {
     "steps": "Passos da história",

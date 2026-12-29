@@ -126,6 +126,16 @@ h1,h2,h3,p,ul,dl,dd{margin:0;padding:0}
 @keyframes purr{0%{opacity:0;translate:-12px 0}15%{opacity:.9}45%,100%{opacity:0;translate:14px 0}}
 .strings [data-string]{cursor:pointer}
 .turn{transition:opacity .3s;pointer-events:none}
+.step .string{position:absolute;padding:0;border:0;border-radius:50%;background:none;pointer-events:none}
+.string:focus-visible{outline:4px solid #fff8ea;outline-offset:3px;box-shadow:0 0 0 3px #3a1c12}
+.story:not([data-live]) .string{display:none}
+.said{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.skip{position:fixed;z-index:9;left:max(24px,5vw);top:8px;padding:12px 20px;border-radius:3px;background:#3a1c12;color:#fff8ea;font-weight:700;font-size:18px;text-decoration:none}
+.skip:not(:focus){clip-path:inset(50%);pointer-events:none}
+.skip:focus{outline:3px solid #fff8ea;outline-offset:-7px}
+.after:focus{outline:0}
+.after a:focus-visible,.foot a:focus-visible{outline:3px solid #3a1c12;outline-offset:4px}
+@media(forced-colors:active){.bars i{border:1px solid ButtonText}.bars i::before{background:Highlight;forced-color-adjust:none}.cta,.dock .get,.ctl{border:2px solid ButtonText}}
 
 /* words */
 .caption{position:absolute;left:max(24px,5vw);top:0;bottom:27vh;width:min(38vw,560px);display:grid;align-content:center;justify-items:start;gap:20px;color:var(--ink)}
@@ -155,7 +165,8 @@ h1,h2,h3,p,ul,dl,dd{margin:0;padding:0}
 .languages:popover-open{display:grid;animation:unfold .32s var(--spring,ease)}
 @keyframes unfold{from{scale:.9 .6;rotate:-2deg;opacity:0}}
 .languages a{display:flex;align-items:center;min-height:44px;padding:0 16px;color:inherit;font-weight:600;font-size:18px;text-decoration:none}
-.languages a:is(:hover,:focus-visible){background:#ffd9a8;outline:0}
+.languages a:hover{background:#ffd9a8}
+.languages a:focus-visible{outline:3px solid #3a1c12;outline-offset:-3px}
 .languages a[aria-current]{font-weight:800;box-shadow:inset 5px 0 #c93f07}
 @media(prefers-reduced-motion:reduce){.languages:popover-open{animation:none}}
 

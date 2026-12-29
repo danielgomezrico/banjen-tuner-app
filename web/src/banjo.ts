@@ -49,6 +49,19 @@ export function drawBanjo(): Draw {
     const tags = all('.folds');
     const discs = all('.disc');
     const turn = one('.turn');
+    const buttons = [...story.querySelectorAll<HTMLElement>('button[data-of]')];
+    let placedAt = -Infinity;
+    /** The camera moves slowly, and measuring costs a layout: twice a second is enough. */
+    function placeButtons(now: number) {
+      if (now - placedAt < 0.5) return;
+      placedAt = now;
+      const frame = story.getBoundingClientRect();
+      const boxes = buttons.map(({ dataset }) => discs[Number(dataset.of)].getBoundingClientRect());
+      buttons.forEach((button, i) => {
+        const { left, top, width, height } = boxes[i];
+        Object.assign(button.style, { left: `${left - frame.left}px`, top: `${top - frame.top}px`, width: `${width}px`, height: `${height}px` });
+      });
+    }
     /** Once the visitor has played, nobody has to ask again. */
     let hasPlayed = false;
     const screenLines = all('.screen-line');
@@ -200,6 +213,7 @@ export function drawBanjo(): Draw {
         disc.setAttribute('transform', `scale(${(1 + (isCalm() ? 0 : 0.32 * pushed)).toFixed(3)})`);
       });
       turn.style.opacity = hasPlayed ? '0' : '1';
+      if (step === 'rest') placeButtons(now);
       if (step === 'pile') {
         const nervous = Math.sin(held.total() * 9) * 26 + Math.sin(held.total() * 23.7) * 22 + seen.pulse('update', 2) * 55 * Math.sin(held.total() * 31);
         needle.setAttribute('transform', `rotate(${isCalm() ? 30 : nervous.toFixed(1)})`);
