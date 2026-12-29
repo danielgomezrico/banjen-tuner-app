@@ -1,0 +1,22 @@
+{
+  "en-US": {
+    "locales": ["en-US"],
+    "banner": {"title": "Banjo tuner<br>by ear", "line": "4 and 5 string.<br>No microphone."},
+    "shots": [
+      {"title": "Tune your banjo by ear", "line": "For 4 and 5 string banjo. No microphone."},
+      {"title": "Tap. Listen. Match.", "line": "The note plays until you stop it, so both hands are free."},
+      {"title": "Banjo tunings built in", "line": "Open G, double C, drop C, plectrum, Chicago and more."},
+      {"title": "No mic. No signal.", "line": "Works offline, even in a loud room."}
+    ]
+  },
+  "es": {
+    "locales": ["es-ES", "es-419"],
+    "banner": {"title": "Afinador<br>de banjo", "line": "De oído, para 4 y 5<br>cuerdas. Sin micrófono."},
+    "shots": [
+      {"title": "Afina tu banjo de oído", "line": "Para banjo de 4 y 5 cuerdas. Sin micrófono."},
+      {"title": "Toca. Escucha. Iguala.", "line": "La nota suena hasta que la paras: te quedan las dos manos libres."},
+      {"title": "Afinaciones de banjo incluidas", "line": "Sol abierto, doble do, drop&nbsp;C, plectrum, Chicago y más."},
+      {"title": "Sin micro. Sin señal.", "line": "Funciona sin conexión, incluso con ruido."}
+    ]
+  }
+}
