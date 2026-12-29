@@ -9,10 +9,9 @@ export async function browse(url, name, { flags = '', size } = {}, use) {
   const env = { ...process.env, BROWSER_SESSION: session, CHROME_DEVTOOLS_AXI_SESSION: session, CHROME_DEVTOOLS_AXI_CHROME_ARGS: flags };
   const call = async (...args) => (await run('browser', ['chrome', ...args], { env, timeout: 90_000, maxBuffer: 2 ** 26 })).stdout;
   try {
-    if (size) {
-      await call('open', 'about:blank');
-      await call('resize', ...size.split('x'));
-    }
+    // A browser that has just started has no tab yet: a page that loads slower than the tab appears fails to open.
+    await call('open', 'about:blank');
+    if (size) await call('resize', ...size.split('x'));
     await call('open', url);
     return await use({
       async run(js) {
