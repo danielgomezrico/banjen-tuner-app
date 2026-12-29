@@ -1,0 +1,43 @@
+Banjen est un accordeur de banjo pour accorder à l'oreille, pour banjo à 4 et à 5 cordes. Touchez une corde, écoutez son ton de référence et tournez la cheville jusqu'à ce que votre banjo sonne pareil. Sans internet. Sans inscription.
+
+COMMENT ÇA MARCHE
+
+Banjen joue un ton stable pour chaque corde jusqu'à ce que vous l'arrêtiez : vos deux mains restent libres. Vous écoutez, vous comparez, vous ajustez. L'application s'ouvre en accordage standard Ré-Sol-Si-Ré (DGBD). Les autres accordages sont dans les réglages.
+
+ACCORDAGE STANDARD, CORDE PAR CORDE
+
+• Corde 1, la plus fine : Ré
+• Corde 2 : Si
+• Corde 3 : Sol
+• Corde 4, la plus grosse : Ré
+
+Montez lentement. Partez un peu en dessous et tendez petit à petit jusqu'à ce que les deux sons n'en fassent qu'un. Quand une corde est proche, on entend un battement lent. Quand il disparaît, vous êtes accordé.
+
+ACCORDAGES
+
+• Banjo 4 cordes : standard DGBD, ténor irlandais GDAE, Chicago DGBE, plectrum CGBD
+• Banjo 5 cordes : open G (gDGBD), double do (gCGCD), modal ou sawmill (gDGCD), drop C (gCGBD), open D (f#DF#AD)
+• Mandoline GDAE
+• Diapason de A=432 à A=446
+
+CONTRÔLE AU MICRO, SI VOUS VOULEZ
+
+Un doute ? Activez le contrôle au micro et pincez la corde : Banjen indique si elle est trop basse, trop haute ou juste. Pour accorder à l'oreille, vous n'en avez pas besoin.
+
+CE QUE VOUS AVEZ
+
+• Un ton net et continu pour chaque corde
+• Fonctionne hors ligne : sans WiFi, sans données, sans réseau
+• Un écran simple, un bouton par corde
+• Gratuit, avec publicités. Sans abonnement et sans compte
+
+AUSSI POUR LE CAVAQUINHO
+
+Le cavaquinho a le même accordage que le banjo à 4 cordes : Ré-Sol-Si-Ré. Pour la samba, le pagode ou le choro, il n'y a rien à changer.
+
+BON À SAVOIR
+
+• L'application elle-même est en anglais, espagnol, portugais et italien
+• Le banjo ténor standard (Do-Sol-Ré-La) n'est pas inclus
+
+Ouvrez, touchez une corde, accordez.
