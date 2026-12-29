@@ -8,11 +8,12 @@ platform :android do
     # Conventional commit types drive the bump: feat→minor, fix/perf→patch, BREAKING→major.
     is_releasable = analyze_commits(match: '[0-9]*.[0-9]*.[0-9]*')
 
-    next_version = lane_context[SharedValues::RELEASE_NEXT_VERSION]
-    unless next_version
+    # RELEASE_NEXT_VERSION is set even when nothing is releasable (it repeats the last version).
+    unless is_releasable
       UI.important("No releasable commits since last tag. Nothing to deploy.")
       next
     end
+    next_version = lane_context[SharedValues::RELEASE_NEXT_VERSION]
 
     # Patch versionName and versionCode in build.gradle before building.
     # Version code: current value + 1.
