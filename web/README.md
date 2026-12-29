@@ -21,6 +21,12 @@ npm run cat          # src/cat.ts, traced from the store art
 
 `src/score.json` says on which beat everything happens. The picture and the music both read it: change a beat there, then run `sound` and `build`.
 
+## The phone and the words
+
+The phone hangs at the top left, next to the words, and what it sounds travels to the cat. `speak` in `src/banjo.ts` moves both
+as one: they float and swell together, the title of `match` has a double that closes as the wobble slows, and each note name
+in `play` hops when the phone sounds it.
+
 ## Languages
 
 One file each in `copy/`, listed in `build.mjs`: English, Spanish (Latin America, Spain), Portuguese (Brazil, Portugal), Italian,

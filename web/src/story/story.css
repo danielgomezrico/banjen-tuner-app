@@ -112,9 +112,10 @@
 .story[data-tone="light"] .bars{color:var(--ink)}
 .bars.off{opacity:0;visibility:hidden}
 .bars button{flex:1;appearance:none;border:0;background:none;color:inherit;height:46px;padding:0 2.5px;cursor:pointer}
-.bars i{display:block;height:6px;margin-top:-14px;border-radius:3px;overflow:hidden;background:color-mix(in srgb,currentColor 30%,transparent)}
+.bars i{transition:scale .2s var(--ease);display:block;height:6px;margin-top:-14px;border-radius:3px;overflow:hidden;background:color-mix(in srgb,currentColor 30%,transparent)}
 .bars i::before{content:"";display:block;height:100%;border-radius:3px;background:currentColor;transform:scaleX(0);transform-origin:0 50%}
 .bars .full i::before{transform:none}
+.bars button:active i{scale:1 1.8}
 .dock{position:absolute;z-index:6;bottom:max(14px,env(safe-area-inset-bottom));left:14px;right:14px;display:flex;gap:10px;pointer-events:none}
 .ctl{flex:none;pointer-events:auto;appearance:none;border:0;padding:0;width:var(--ctl);height:var(--ctl);border-radius:calc(var(--ctl)/2);background:var(--paper);color:var(--ink);display:grid;place-items:center;font:inherit;cursor:pointer;transition:opacity .4s,scale .2s var(--ease)}
 .story[data-tone="light"] .ctl{background:var(--ink);color:var(--paper)}

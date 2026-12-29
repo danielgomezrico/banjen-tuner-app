@@ -1,3 +1,4 @@
+import { CAST } from './cast';
 import { strokesAround } from './samba';
 import type { Reading } from './story/clock';
 import type { Draw, Measured } from './story/drawing';
@@ -12,8 +13,8 @@ const TURNS = ['first', 'second', 'third'];
 const REACH = 27;
 /** A foot on a string holds it still that far to each side. */
 const FOOT = 58;
-/** How far the cat and the phone each pull the string down before it is tuned. */
-const SLACK = 40;
+/** How far the cat pulls the string down before it is tuned. */
+const SLACK = 62;
 const IN_TUNE = ['play', 'rest'];
 /** Degrees the bird bows until its beak is on the skin of its tamborim. */
 const BOW = 40;
@@ -24,6 +25,16 @@ const PANDEIRO = { x: 1272, y: 262 };
 const SOUR_NOTE = 7;
 /** The cue that lights each string, thinnest first, in `play` and `rest`. */
 const NOTES = ['high', 'b', 'g', 'd'];
+
+/** What the phone and the words of a step do together, in units of the scene and pixels alike. */
+const FLOAT = 5;
+/** The middle of the phone, over its foot. */
+const HEART = 130;
+const ALOFT = ['hush', 'match', 'play'];
+/** The waves leave the phone at its edge and are gone at the ears of the cat. */
+const WAVE = { near: 92, far: 214, way: 0.3, half: 0.5 };
+const CAT = CAST.cat.match.x;
+const PHONE = CAST.phone.pile.x;
 
 type Pluck = { at: number; x: number; size: number };
 
@@ -43,6 +54,11 @@ export function drawBanjo(): Draw {
     const strings = STRINGS.map((_, i) => one(`[data-string="${i}"]`)).map((el) => ({ el, lines: [...el.querySelectorAll('.line-of')], color: el.querySelector('.in-colour')!, blur: el.querySelector('.blur')! }));
     const tones = all('.tone');
     const riders = all('[data-ride]').map((el) => ({ el, actor: el.closest('[data-actor]')! }));
+    const [speaks, double] = ['.speaks', '.double'].map(one);
+    const waves = all('.waves path');
+    const captions = new Map([...story.querySelectorAll<HTMLElement>('.step')].map((el) => [el.dataset.stepId, el.querySelector<HTMLElement>('.caption')!]));
+    const twoAsOne = captions.get('match')!.querySelector<HTMLElement>('[data-words]')!;
+    const noteNames = [...story.querySelectorAll<HTMLElement>('.note-name')].reverse();
     const pegs = all('.peg-ear');
     const [post, needle] = ['.peg-post', '.needle'].map(one);
     const hands = all('.hand-turns');
@@ -76,6 +92,9 @@ export function drawBanjo(): Draw {
       pulse: (cue, fade) => (cues.add(cue), held.pulse(cue, fade)),
     };
 
+    /** How far the string still is from the note of the phone: 1 to 0. */
+    const apart = () => 1 - TURNS.reduce((sum, cue) => sum + smooth(seen.since(cue) / TURN) * 0.28, 0) - 0.16 * smooth(seen.since('one') / 0.25);
+
     /** Weight on the top string, by step. */
     function loadsOf(step: string): Load[] {
       if (step === 'cover') return [{ x: 1040, weight: 10 + ['low', 'mid', 'high', 'top'].reduce((sum, cue) => sum + 13 * seen.pulse(cue, 1), 0) }];
@@ -83,17 +102,14 @@ export function drawBanjo(): Draw {
       if (step === 'pile') {
         const slips = ['account', 'trial', 'update'].reduce((sum, cue) => sum + 11 * spring(seen.since(cue)), 0);
         return [
-          { x: 880, weight: 24 },
-          { x: 1095, weight: 18 * spring(seen.since('phone')) + slips + 18 * seen.pulse('groan', 3) * Math.cos(seen.since('groan') * 12) },
+          { x: CAT, weight: 24 },
+          { x: PHONE, weight: 18 * spring(seen.since('phone')) + slips + 18 * seen.pulse('groan', 3) * Math.cos(seen.since('groan') * 12) },
         ];
       }
-      if (step === 'hush') return [{ x: 880, weight: SLACK }, { x: 1095, weight: SLACK + 36 * Math.exp(-2 * Math.max(0, held.total())) * Math.cos(Math.max(0, held.total()) * 6) }];
-      if (step === 'match') {
-        const slack = 1 - TURNS.reduce((sum, cue) => sum + smooth(seen.since(cue) / TURN) * 0.28, 0) - 0.16 * smooth(seen.since('one') / 0.25);
-        return [{ x: 880, weight: SLACK * slack }, { x: 1095, weight: SLACK * slack }];
-      }
-      if (step === 'play') return [{ x: 945, weight: 30 * seen.pulse('leap', 3) * Math.cos(Math.max(0, seen.since('leap')) * 9) }];
-      return [{ x: 1080, weight: 4 }];
+      if (step === 'hush') return [{ x: CAT, weight: SLACK + 36 * Math.exp(-2 * Math.max(0, held.total())) * Math.cos(Math.max(0, held.total()) * 6) }];
+      if (step === 'match') return [{ x: CAT, weight: SLACK * apart() }];
+      if (step === 'play') return [{ x: CAST.cat.play.x, weight: 30 * seen.pulse('leap', 3) * Math.cos(Math.max(0, seen.since('leap')) * 9) }];
+      return [{ x: CAST.cat.rest.x, weight: 4 }];
     }
 
     const ringing = (cue: string, size: number, fade: number) => (seen.since(cue) < 0 ? 0 : size * Math.exp(-seen.since(cue) / fade));
@@ -150,9 +166,58 @@ export function drawBanjo(): Draw {
       pandeiro.setAttribute('transform', `translate(${(PANDEIRO.x + (1 - here) * 620).toFixed(1)} ${(PANDEIRO.y - (1 - here) * 300 + Math.abs(tilt) * 0.7).toFixed(1)}) rotate(${(tilt + (1 - here) * 40).toFixed(1)})`);
     }
 
+    /** How hard the phone speaks right now, 0 to 1. */
+    function voiceOf(step: string) {
+      const loudest = (cues: string[], fade: number) => Math.max(...cues.map((cue) => seen.pulse(cue, fade)));
+      if (step === 'pile') return loudest(['account', 'trial', 'update'], 2.2);
+      if (step === 'hush') return loudest(['tone'], 4);
+      if (step === 'match') return loudest(['pluck', 'one'], 4);
+      return step === 'play' && seen.since('hold') < 0 ? loudest(NOTES, 2.2) : 0;
+    }
+    /** How much of its sound is in the air, and in which colour. */
+    function soundOf(step: string) {
+      if (step === 'hush') return { loud: smooth(seen.since('tone') * 3), color: STRINGS[0].color };
+      if (step === 'match') return { loud: seen.since('pluck') < 0 ? 1 : seen.since('one') < 0 ? 0.25 + 0.75 * wobbleAt(held.total()) : 1, color: STRINGS[0].color };
+      const last = step === 'play' ? NOTES.findIndex((cue) => seen.since(cue) >= 0) : -1;
+      return last >= 0 ? { loud: 1 - smooth(seen.since('hold') / 1.2), color: STRINGS[last].color } : { loud: 0, color: '' };
+    }
+    /** The phone and the words next to it are one voice: they float, swell and see double together. */
+    function speak(step: string) {
+      const still = isCalm();
+      const lift = still || !ALOFT.includes(step) ? 0 : FLOAT * Math.sin((held.total() * Math.PI) / 4);
+      const voice = still ? 0 : voiceOf(step);
+      speaks.setAttribute('transform', `translate(0 ${(lift - HEART).toFixed(1)}) scale(${(1 + 0.07 * voice).toFixed(3)}) translate(0 ${HEART})`);
+      const caption = captions.get(step);
+      if (caption) caption.style.transform = `translateY(${lift.toFixed(1)}px) scale(${(1 + 0.035 * voice).toFixed(3)})`;
+
+      const gap = step === 'match' ? apart() * (0.6 + 0.4 * wobbleAt(held.total())) : 0;
+      twoAsOne.style.setProperty('--apart', gap.toFixed(3));
+      double.setAttribute('opacity', gap > 0.01 ? '1' : '0');
+      double.setAttribute('transform', `translate(${(-26 * gap).toFixed(1)} ${(lift + 14 * gap).toFixed(1)})`);
+
+      noteNames.forEach((name, i) => {
+        const since = step === 'play' ? seen.since(NOTES[i]) : -1;
+        name.style.setProperty('--lit', smooth(since * 5).toFixed(2));
+        name.style.setProperty('--hop', since < 0 || still ? '0' : seen.pulse(NOTES[i], 2.2).toFixed(3));
+      });
+
+      const { loud, color } = soundOf(step);
+      const from = CAST.phone.hush;
+      waves.forEach((wave, i) => {
+        const along = still ? (i + 0.5) / waves.length : (((held.total() / 3 + i / waves.length) % 1) + 1) % 1;
+        const far = WAVE.near + (WAVE.far - WAVE.near) * along;
+        const at = (angle: number) => `${(from.x + 16 + Math.cos(angle) * far).toFixed(1)} ${(from.y - HEART + lift + Math.sin(angle) * far).toFixed(1)}`;
+        wave.setAttribute('d', `M${at(WAVE.way - WAVE.half)}A${far.toFixed(1)} ${far.toFixed(1)} 0 0 1 ${at(WAVE.way + WAVE.half)}`);
+        wave.setAttribute('stroke', color || 'none');
+        wave.setAttribute('stroke-width', (9 - 4 * along).toFixed(1));
+        wave.setAttribute('opacity', (loud * Math.sin(Math.PI * Math.min(1, along * 1.02))).toFixed(2));
+      });
+    }
+
     function draw() {
       const step = held.step();
       drawRoda(step);
+      speak(step);
       const loads = loadsOf(step);
       const now = performance.now() / 1000;
       const seconds = held.total() * score.beat;
@@ -175,7 +240,7 @@ export function drawBanjo(): Draw {
       });
 
       const heard = step === 'hush' ? smooth(seen.since('tone') / 2.5) : step === 'match' ? 1 - smooth(seen.since('one') * 4) : 0;
-      const [from, to] = [1095 + (LEFT - 1095) * heard, 1095 + (NUT - 1095) * Math.min(1, heard * 4)];
+      const [from, to] = [PHONE + (LEFT - PHONE) * heard, PHONE + (NUT - PHONE) * heard];
       const held0 = step === 'match' ? [LEFT, NUT] : [from, to];
       tones.forEach((line) => line.setAttribute('d', step === 'match' || heard ? pathOf(held0.map((x) => [x, straight(0, x)])) : ''));
       tones[0].setAttribute('opacity', (0.22 + 0.08 * held.sway(2)).toFixed(2));
@@ -189,7 +254,8 @@ export function drawBanjo(): Draw {
       for (const { el, actor } of riders) {
         const x = Number(el.dataset.at?.split(' ').find((mark) => mark.startsWith(`${step}:`))?.split(':')[1] ?? 1040);
         const flies = actor.getAttribute('data-actor') === 'bird' && step === 'sour' && seen.since('flee') > 0;
-        el.setAttribute('transform', `translate(0 ${flies ? 0 : (sag(x, loads) - (actor.getAttribute('data-actor') === 'cat' ? joy : 0)).toFixed(1)})`);
+        const isAloft = actor.getAttribute('data-actor') === 'phone' && step !== 'pile';
+        el.setAttribute('transform', `translate(0 ${flies || isAloft ? 0 : (sag(x, loads) - (actor.getAttribute('data-actor') === 'cat' ? joy : 0)).toFixed(1)})`);
       }
 
       const turned = step === 'match' ? TURNS.reduce((sum, cue) => sum + smooth(seen.since(cue) / TURN), 0) : 0;

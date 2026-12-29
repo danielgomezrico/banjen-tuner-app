@@ -56,7 +56,7 @@
       "words": {"caption": 18, "pluck": 4},
       "cues": {"pluck": 1, "first": 4, "second": 7, "third": 9, "one": 11},
       "hits": {"pluck": 3, "first": 2, "second": 2, "third": 2, "one": 5},
-      "shots": [{"x": 70, "y": 66, "zoom": 1.02}, {"x": 74, "y": 66, "zoom": 1.1, "on": "first"}]
+      "shots": [{"x": 66, "y": 62, "zoom": 1.02}, {"x": 66, "y": 56, "zoom": 1.05, "on": "first"}]
     },
     {
       "id": "play",
