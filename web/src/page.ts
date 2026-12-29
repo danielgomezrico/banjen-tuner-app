@@ -1,5 +1,5 @@
 import type en from '../copy/en.json';
-import { APP_STORE, appTags, PLAY } from './apps';
+import { appStoreLink, appTags, playLink } from './apps';
 import { hreflang } from './languages';
 import score from './score.json';
 import { drawScene } from './scene';
@@ -25,7 +25,12 @@ export { appFiles } from './apps';
 
 export function drawPage(copy: Page, locales: Page[], site: string) {
   const root = copy.path ? '../' : '';
-  const store = `${PLAY}&hl=${copy.store}`;
+  const href = (url: string) => url.replaceAll('&', '&amp;');
+  /** A link to Google Play that install.ts turns into the App Store's on an iPhone. */
+  const store = (place: string) => {
+    const from = `${copy.lang}-${place}`;
+    return `data-store${copy.apple ? `="${href(appStoreLink(from))}"` : ''} href="${href(playLink(from, copy.store))}"`;
+  };
   // The drawn strings answer a finger. These lie on them for the keyboard and for screen readers; banjo.ts keeps them in place.
   const strings = `<div role="group" aria-label="${copy.strings.label}">${copy.strings.each.map((name, i) => `<button type="button" class="string" data-of="${3 - i}" aria-label="${name}"></button>`).join('')}</div>`;
   const steps = score.steps.map(({ id }, i) => {
@@ -33,7 +38,7 @@ export function drawPage(copy: Page, locales: Page[], site: string) {
     const title = i ? 'h2' : 'h1';
     return `<article class="step${i ? '' : ' on'}" data-step-id="${id}" data-tone="${DARK.includes(id) ? 'dark' : 'light'}" data-name="${step.name}" data-scene="${step.scene}" aria-labelledby="title-${id}"><div class="caption">
 <${title} id="title-${id}" data-words>${step.title}</${title}><p class="line" style="--after:.4">${step.line}</p>
-${step.cta ? `<a class="cta line" data-cue="cta" data-store href="${store}">${step.cta}</a>` : ''}${step.small ? `<p class="small line" style="--after:.6">${step.small}</p>` : ''}</div>${id === 'rest' ? strings : ''}</article>`;
+${step.cta ? `<a class="cta line" data-cue="cta" ${store(id)}>${step.cta}</a>` : ''}${step.small ? `<p class="small line" style="--after:.6">${step.small}</p>` : ''}</div>${id === 'rest' ? strings : ''}</article>`;
   });
   const links = locales.map(({ lang, path, name }) => `<a href="${root || './'}${path}" lang="${lang}" hreflang="${lang}"${lang === copy.lang ? ' aria-current="page"' : ''}>${name}</a>`).join('');
   const { after } = copy;
@@ -63,7 +68,7 @@ ${LIVE}
 <span class="brand">BANJEN</span>
 <div class="langs"><a class="own" hidden></a><button type="button" popovertarget="languages" aria-label="${copy.languages}: ${copy.name}"><span>${copy.name.replace(/ \(.*/, '')}</span><svg viewBox="0 0 12 8" aria-hidden="true"><path d="M1 1.500L6 6.500L11 1.500" fill="none" stroke="currentColor" stroke-width="2.500"/></svg></button></div>
 ${steps.join('\n')}
-<a class="get" data-dock data-store href="${store}">${copy.get}</a>
+<a class="get" data-dock ${store('dock')}>${copy.get}</a>
 <div class="world">
 ${score.steps.map(({ id }, i) => `<div class="sky ${SKIES[i]}${i ? '' : ' on'}" data-in="${id}"></div>`).join('')}
 <div class="rig"><div class="camera"><div class="jolt"><svg class="scene" viewBox="0 0 1600 1000" role="img" aria-label="${copy.steps.cover.scene}">${drawScene(copy as never)}</svg></div></div></div>
@@ -74,12 +79,12 @@ ${score.steps.map(({ id }, i) => `<div class="sky ${SKIES[i]}${i ? '' : ' on'}" 
 <div class="after" id="more" tabindex="-1">
 <section class="tunings" aria-labelledby="tunings"><h2 id="tunings">${after.tunings}</h2><ul role="list">${Object.entries(TUNINGS).map(([id, all]) => `<li><span class="notes" role="img" aria-label="${all.split(' ').join(', ')}">${notes(all)}</span> ${after.names[id as keyof typeof TUNINGS]}</li>`).join('')}</ul></section>
 <section class="answers" aria-labelledby="answers"><h2 id="answers">${after.answersTitle}</h2><dl>${after.answers.map(([ask, answer]) => `<div><dt>${ask}</dt><dd>${answer}</dd></div>`).join('')}</dl></section>
-<section class="end" aria-labelledby="end"><h2 id="end">${after.endTitle}</h2><p>${after.end}</p><div class="stores"><a class="cta" data-store href="${store}">${copy.steps.cover.cta}</a>${copy.apple ? `<a class="cta apple" href="${APP_STORE}">${copy.apple}</a>` : ''}</div></section>
+<section class="end" aria-labelledby="end"><h2 id="end">${after.endTitle}</h2><p>${after.end}</p><div class="stores"><a class="cta" ${store('end')}>${copy.steps.cover.cta}</a>${copy.apple ? `<a class="cta apple" href="${href(appStoreLink(`${copy.lang}-end`))}">${copy.apple}</a>` : ''}</div></section>
 </div>
 <div class="languages" id="languages" popover role="group" aria-label="${copy.languages}">${links}</div>
 </main>
 <footer class="foot"><nav aria-label="${copy.languages}">${links}</nav><a href="${REPO}/blob/master/docs/PRIVACY_POLICY.md">${after.privacy}</a><a href="${REPO}">${after.code}</a></footer>
-<script type="application/json" id="page">${JSON.stringify({ labels: copy.labels, root, apple: copy.apple && { url: APP_STORE, cover: copy.apple }, pages: locales.map(({ lang, path, name }) => ({ lang, path, name })) })}</script>
+<script type="application/json" id="page">${JSON.stringify({ labels: copy.labels, root, apple: copy.apple, pages: locales.map(({ lang, path, name }) => ({ lang, path, name })) })}</script>
 <script type="module" src="${root}main.js" onerror="delete document.querySelector('.story').dataset.live"></script>
 </body>
 </html>
