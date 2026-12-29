@@ -33,7 +33,12 @@ const page = (width, height, css, body) => `<!doctype html><meta charset="utf-8"
 body{position:relative;background:#fdf3e3;color:${INK};font-family:"DM Sans"}
 body:after{content:"";position:absolute;inset:0;background:url(${uri(join(root, 'web/public/grain.png'), 'image/png')}) 0 0/220px;opacity:.5}
 h1{font:400 1px/1.04 "Young Serif";letter-spacing:-.015em;text-wrap:balance}
-svg{position:absolute;inset:0}${css}</style>${body}`;
+svg{position:absolute;inset:0}${css}</style>${body}<script type="module">
+await document.fonts.ready;
+const title = document.querySelector('h1');
+const tooBig = (size) => title.offsetHeight > size * 2.5 || title.getBoundingClientRect().right > innerWidth - 32;
+for (let size = parseFloat(getComputedStyle(title).fontSize); tooBig(size) && size > 60; size -= 2) title.style.fontSize = size - 2 + 'px';
+</script>`;
 
 const shot = ({ title, line }, { capture, pose, panel }) => page(1080, 1920, `
 header{position:absolute;left:76px;right:76px;top:92px}h1{font-size:122px}
