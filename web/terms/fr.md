@@ -57,7 +57,7 @@ Cette section ne concerne que les personnes qui vivent aux États-Unis.
 
 **JE NE SUIS PAS RESPONSABLE DES DOMMAGES INDIRECTS, ACCESSOIRES, SPÉCIAUX OU CONSÉCUTIFS, DES CORDES CASSÉES OU DES DOMMAGES À UN INSTRUMENT, NI DE CE QUE FONT LES BOUTIQUES, LES ANNONCEURS ET LES AUTRES ENTREPRISES. MA RESPONSABILITÉ TOTALE EST LIMITÉE À 50 DOLLARS AMÉRICAINS (US$50). CELA VAUT QUE LA DEMANDE SE FONDE SUR UN CONTRAT, SUR LA NÉGLIGENCE OU SUR TOUTE AUTRE THÉORIE JURIDIQUE.**
 
-Le paragraphe sur la responsabilité ne s’applique pas à vous si vous vivez dans le New Jersey. « État » comprend le district de Columbia et les territoires des États-Unis. Dans tous les autres États, le paragraphe ne s’applique que dans la mesure où la loi de cet État le permet. Il ne limite jamais la responsabilité en cas de fraude, de négligence grave, de dommage causé volontairement ni, là où la loi de votre État le dit, de décès ou de blessure. Le paragraphe sur les garanties ne s’applique, dans tous les États, que dans la mesure où la loi de cet État le permet.
+Le paragraphe sur la responsabilité ne s’applique pas à vous si vous vivez dans le New Jersey. « État » comprend le district de Columbia et les territoires des États-Unis. Dans tous les autres États, le paragraphe ne s’applique que dans la mesure où la loi de cet État le permet. Il ne limite jamais la responsabilité en cas de fraude, de négligence grave, de dommage causé volontairement ni, là où la loi de votre État le dit, de décès ou de blessure. Le paragraphe sur les garanties s’applique dans le New Jersey. Dans chacun des autres États, il ne s’applique que dans la mesure où la loi de cet État le permet.
 
 ## 9. Si vous vivez ailleurs
 

@@ -57,7 +57,7 @@ This section is only for people who live in the United States.
 
 **I AM NOT LIABLE FOR INDIRECT, INCIDENTAL, SPECIAL OR CONSEQUENTIAL DAMAGES, FOR BROKEN STRINGS OR DAMAGE TO AN INSTRUMENT, OR FOR WHAT STORES, ADVERTISERS AND OTHER COMPANIES DO. MY TOTAL LIABILITY IS LIMITED TO US$50. THIS IS SO WHETHER A CLAIM IS BASED ON CONTRACT, NEGLIGENCE OR ANY OTHER THEORY.**
 
-The paragraph about liability does not apply to you if you live in New Jersey. "State" includes the District of Columbia and the territories of the United States. In every other state the paragraph applies only as far as the law of that state allows. It never limits liability for fraud, for gross negligence, for harm done on purpose or, where the law of your state says so, for death or injury. The paragraph about warranties applies, in every state, only as far as the law of that state allows.
+The paragraph about liability does not apply to you if you live in New Jersey. "State" includes the District of Columbia and the territories of the United States. In every other state the paragraph applies only as far as the law of that state allows. It never limits liability for fraud, for gross negligence, for harm done on purpose or, where the law of your state says so, for death or injury. The paragraph about warranties applies in New Jersey. In every other state it applies only as far as the law of that state allows.
 
 ## 9. If you live anywhere else
 

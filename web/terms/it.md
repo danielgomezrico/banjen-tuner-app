@@ -57,7 +57,7 @@ Questa sezione è solo per chi vive negli Stati Uniti.
 
 **NON RISPONDO DI DANNI INDIRETTI, INCIDENTALI, SPECIALI O CONSEQUENZIALI, DI CORDE ROTTE O DI DANNI A UNO STRUMENTO, NÉ DI CIÒ CHE FANNO STORE, INSERZIONISTI E ALTRE AZIENDE. LA MIA RESPONSABILITÀ TOTALE È LIMITATA A 50 DOLLARI STATUNITENSI (US$50). QUESTO VALE SIA CHE LA RICHIESTA SI BASI SU UN CONTRATTO, SULLA COLPA O SU QUALSIASI ALTRA TEORIA GIURIDICA.**
 
-Il paragrafo sulla responsabilità non si applica a te se vivi nel New Jersey. "Stato" comprende il Distretto di Columbia e i territori degli Stati Uniti. In ogni altro stato il paragrafo si applica solo fin dove lo permette la legge di quello stato. Non limita mai la responsabilità per frode, per colpa grave, per danni causati di proposito né, dove lo dice la legge del tuo stato, per morte o lesioni. Il paragrafo sulle garanzie si applica, in ogni stato, solo fin dove lo permette la legge di quello stato.
+Il paragrafo sulla responsabilità non si applica a te se vivi nel New Jersey. "Stato" comprende il Distretto di Columbia e i territori degli Stati Uniti. In ogni altro stato il paragrafo si applica solo fin dove lo permette la legge di quello stato. Non limita mai la responsabilità per frode, per colpa grave, per danni causati di proposito né, dove lo dice la legge del tuo stato, per morte o lesioni. Il paragrafo sulle garanzie si applica nel New Jersey. In ogni altro stato si applica solo fin dove lo permette la legge di quello stato.
 
 ## 9. Se vivi in qualsiasi altro luogo
 

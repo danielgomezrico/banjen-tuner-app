@@ -57,7 +57,7 @@ Dieser Abschnitt gilt nur für Menschen, die in den USA leben.
 
 **ICH HAFTE NICHT FÜR INDIREKTE, BEILÄUFIGE, BESONDERE ODER FOLGESCHÄDEN, FÜR GERISSENE SAITEN ODER SCHÄDEN AN EINEM INSTRUMENT ODER FÜR DAS, WAS STORES, WERBENDE UND ANDERE UNTERNEHMEN TUN. MEINE GESAMTE HAFTUNG IST AUF 50 US-DOLLAR (US$50) BEGRENZT. DAS GILT UNABHÄNGIG DAVON, OB EIN ANSPRUCH AUF VERTRAG, FAHRLÄSSIGKEIT ODER EINER ANDEREN RECHTSGRUNDLAGE BERUHT.**
 
-Der Absatz über die Haftung gilt nicht für dich, wenn du in New Jersey lebst. „Bundesstaat“ umfasst auch den District of Columbia und die Territorien der USA. In jedem anderen Bundesstaat gilt der Absatz nur, soweit das Recht dieses Bundesstaates es erlaubt. Er beschränkt nie die Haftung für Betrug und arglistige Täuschung, für grobe Fahrlässigkeit, für vorsätzlich verursachte Schäden und, wo das Recht deines Bundesstaates es so bestimmt, für Tod oder Körperverletzung. Der Absatz über die Gewährleistung gilt in jedem Bundesstaat nur, soweit das Recht dieses Bundesstaates es erlaubt.
+Der Absatz über die Haftung gilt nicht für dich, wenn du in New Jersey lebst. „Bundesstaat“ umfasst auch den District of Columbia und die Territorien der USA. In jedem anderen Bundesstaat gilt der Absatz nur, soweit das Recht dieses Bundesstaates es erlaubt. Er beschränkt nie die Haftung für Betrug und arglistige Täuschung, für grobe Fahrlässigkeit, für vorsätzlich verursachte Schäden und, wo das Recht deines Bundesstaates es so bestimmt, für Tod oder Körperverletzung. Der Absatz über die Gewährleistung gilt in New Jersey. In jedem anderen Bundesstaat gilt er nur, soweit das Recht dieses Bundesstaates es erlaubt.
 
 ## 9. Wenn du anderswo lebst
 
