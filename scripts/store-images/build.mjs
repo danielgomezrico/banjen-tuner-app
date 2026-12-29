@@ -42,7 +42,7 @@ p{margin-top:30px;font-size:47px;line-height:1.28;font-weight:500;text-wrap:bala
 .phone img{display:block;width:100%;border-radius:64px}`, `
 <svg viewBox="0 0 1080 1920"><path d="M34 1140L560 1062L540 1800L88 1842Z" fill="${panel}"/></svg>
 <header><h1>${title}</h1><p>${line}</p></header>
-<div class="phone"><img src="${uri(join(here, `captures/${capture}.png`), 'image/png')}"></div>
+<div class="phone"><img src="${uri(join(here, `app-screens/${capture}.png`), 'image/png')}"></div>
 <svg viewBox="0 0 1080 1920">${cat(pose, 222, 1806, 1.0)}</svg>`);
 
 const banner = ({ title, line }) => page(1024, 500, `
