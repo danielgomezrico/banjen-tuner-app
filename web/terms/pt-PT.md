@@ -57,7 +57,7 @@ Esta secção destina-se apenas a quem vive nos Estados Unidos.
 
 **NÃO RESPONDO POR DANOS INDIRETOS, INCIDENTAIS, ESPECIAIS OU CONSEQUENTES, POR CORDAS PARTIDAS OU DANOS NUM INSTRUMENTO, NEM PELO QUE FAZEM AS LOJAS, OS ANUNCIANTES E OUTRAS EMPRESAS. A MINHA RESPONSABILIDADE TOTAL LIMITA-SE A 50 DÓLARES AMERICANOS (US$50). ISTO É ASSIM QUER A PRETENSÃO SE BASEIE EM CONTRATO, EM NEGLIGÊNCIA OU EM QUALQUER OUTRA TEORIA JURÍDICA.**
 
-O parágrafo sobre responsabilidade não se lhe aplica se vive em Nova Jérsia. "Estado" inclui o Distrito de Colúmbia e os territórios dos Estados Unidos. Em todos os outros estados, o parágrafo aplica-se apenas até onde a lei desse estado o permita. Nunca limita a responsabilidade por fraude, por negligência grosseira, por danos causados de propósito nem, onde a lei do seu estado o disser, por morte ou lesão. O parágrafo sobre garantias aplica-se, em todos os estados, apenas até onde a lei desse estado o permita.
+O parágrafo sobre responsabilidade não se lhe aplica se vive em Nova Jérsia. "Estado" inclui o Distrito de Colúmbia e os territórios dos Estados Unidos. Em todos os outros estados, o parágrafo aplica-se apenas até onde a lei desse estado o permita. Nunca limita a responsabilidade por fraude, por negligência grosseira, por danos causados de propósito nem, onde a lei do seu estado o disser, por morte ou lesão. O parágrafo sobre garantias aplica-se em Nova Jérsia. Em cada um dos outros estados, aplica-se apenas até onde a lei desse estado o permita.
 
 ## 9. Se vive em qualquer outro lugar
 
