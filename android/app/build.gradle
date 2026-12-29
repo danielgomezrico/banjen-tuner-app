@@ -10,7 +10,7 @@ apply from: '../jacoco.gradle'
 
 def appId = "com.makingiants.android.banjotuner"
 def appVersionName = "1.39.0"
-def appVersionCode = 134
+def appVersionCode = 135
 
 def customProperty(key) {
     if (project.hasProperty(key)) {
