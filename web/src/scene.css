@@ -169,5 +169,7 @@ h1,h2,h3,p,ul,dl,dd{margin:0;padding:0}
 .answers dl{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:34px 56px;margin-top:32px}
 .answers dt{font-weight:800;font-size:20px;margin-bottom:6px}
 .end{display:grid;gap:22px;justify-items:start}
+.stores{display:flex;flex-wrap:wrap;gap:14px}
+.apple{background:#3a1c12}
 .foot{display:flex;flex-wrap:wrap;gap:12px 28px;font-size:16px}
 .foot a{color:inherit;min-height:44px;display:flex;align-items:center}

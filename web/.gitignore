@@ -1,4 +1,5 @@
 node_modules/
 dist/
+.wrangler/
 public/music/.traces/
 __pycache__/

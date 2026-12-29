@@ -63,7 +63,7 @@ const USE = `async () => {
   swipe(600, 300); seen.swipe = at(); await wait(900); swipe(300, 600); seen.swipeBack = at(); await wait(900);
   for (const i of [1, 2, 3, 4, 5, 6]) { press('.bars button:nth-child(' + i + ')'); await wait(1700); const boxes = [...document.querySelectorAll('.step.on .cta,.dock .get')].map((el) => el.getBoundingClientRect()); if (!boxes.some((box) => box.height >= 44 && box.bottom <= innerHeight && box.right <= innerWidth)) seen.lost = [...(seen.lost ?? []), at()]; }
   press('.bars button:nth-child(5)'); seen.bar = at(); press('.ctl.next'); seen.next = at(); await wait(900);
-  seen.held = wheel(60); seen.links = [...document.querySelectorAll('.cta,.get')].every((a) => a.href.startsWith('https://play.google.com/store/apps/details?id=com.makingiants.android.banjotuner'));
+  seen.held = wheel(60); seen.links = [...document.querySelectorAll('.cta,.get')].every((a) => a.href.startsWith('https://play.google.com/store/apps/details?id=com.makingiants.android.banjotuner') || a.href === 'https://apps.apple.com/app/id6788381631');
   return seen; }`;
 
 async function moves() {

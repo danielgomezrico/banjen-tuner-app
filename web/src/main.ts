@@ -1,11 +1,13 @@
 import { drawBanjo } from './banjo';
 import { CAST } from './cast';
+import { offerApp } from './install';
 import score from './score.json';
 import type { ScoreFile } from './story/score';
 import { playStory } from './story/story';
 
-const { labels, root } = JSON.parse(document.querySelector('#page')!.textContent!);
+const { labels, root, apple } = JSON.parse(document.querySelector('#page')!.textContent!);
 const story = document.querySelector<HTMLElement>('.story')!;
+offerApp(story, apple);
 playStory(story, {
   score: score as unknown as ScoreFile,
   cast: CAST,
