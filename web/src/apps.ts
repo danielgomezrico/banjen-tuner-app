@@ -9,8 +9,20 @@ const ANDROID = {
 const IOS = { id: '6788381631', bundle: 'com.banjen.ios', team: 'C4ZVKS5KLX' };
 const ADMOB_PUBLISHER = 'pub-1572359805006702';
 
-export const PLAY = `https://play.google.com/store/apps/details?id=${ANDROID.id}`;
-export const APP_STORE = `https://apps.apple.com/app/id${IOS.id}`;
+const PLAY = `https://play.google.com/store/apps/details?id=${ANDROID.id}`;
+const APP_STORE = `https://apps.apple.com/app/id${IOS.id}`;
+
+/** One campaign for the whole site: the stores hide campaigns with few visits. `from` tells its links apart. */
+const CAMPAIGN = 'landing';
+const utm = (from: string) => ({ utm_source: 'banjen.app', utm_medium: 'website', utm_campaign: CAMPAIGN, utm_content: from });
+const query = (values: Record<string, string>) => new URLSearchParams(values).toString();
+
+/** Play Console reads the tags from the address; `referrer` is what an install keeps. */
+export const playLink = (from: string, hl?: string) =>
+  `${PLAY}&${query({ ...(hl && { hl }), ...utm(from), referrer: query(utm(from)) })}`;
+
+/** App Store Connect reads no UTM, only `ct`, and only next to the account's provider token. */
+export const appStoreLink = (from: string) => `${APP_STORE}?${query({ ...utm(from), ct: CAMPAIGN, mt: '8' })}`;
 
 type Page = { lang: string; path: string; title: string; description: string };
 
@@ -61,8 +73,8 @@ export function appFiles(pages: Page[], site: string): Record<string, string> {
       // Chrome on Android then offers the Play app itself instead of a shortcut to this page.
       prefer_related_applications: true,
       related_applications: [
-        { platform: 'play', id: ANDROID.id, url: PLAY },
-        { platform: 'itunes', id: IOS.id, url: APP_STORE },
+        { platform: 'play', id: ANDROID.id, url: playLink('install-prompt') },
+        { platform: 'itunes', id: IOS.id, url: appStoreLink('manifest') },
       ],
     }),
     'robots.txt': `User-agent: *\nAllow: /\n\nSitemap: ${site}sitemap.xml\n`,
