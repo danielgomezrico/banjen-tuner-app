@@ -3,7 +3,7 @@
   "path": "",
   "store": "en",
   "title": "Banjen: tune your banjo by ear",
-  "description": "Tap a string, hear the note, turn the peg until the two sounds become one. A free banjo tuner for Android. No microphone, no internet, no account.",
+  "description": "Tap a string, hear the note, turn the peg until the two sounds become one. A free banjo tuner for Android and iPhone. No microphone needed, no internet, no account.",
   "aria": "How a banjo gets in tune with Banjen",
   "other": {
     "label": "Português",
@@ -15,7 +15,7 @@
       "title": "Tune your banjo by ear.",
       "line": "Tap a string. Banjen holds the note until yours matches.",
       "cta": "Get it free on Google Play",
-      "small": "For Android. No microphone needed."
+      "small": "For Android and iPhone. No microphone needed."
     },
     "sour": {
       "name": "One sour string",
@@ -94,7 +94,7 @@
       ],
       [
         "Does it need the microphone?",
-        "No. Banjen plays, you listen. There is nothing to allow."
+        "No. Banjen plays, you listen."
       ],
       [
         "Does it need internet?",
@@ -110,13 +110,14 @@
       ],
       [
         "Is there an iPhone version?",
-        "Not yet. Banjen is on Android."
+        "Yes. It’s on the App Store, for iPhones and iPads with iOS 17 or newer."
       ]
     ],
     "endTitle": "Tap a string.",
-    "end": "Free, for Android. No account.",
+    "end": "Free, for Android and iPhone. No account.",
     "privacy": "Privacy",
     "code": "Source code"
   },
+  "apple": "Get it free on the App Store",
   "get": "Get Banjen"
 }

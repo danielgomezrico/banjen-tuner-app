@@ -4,9 +4,14 @@
   "type": "module",
   "scripts": {
     "build": "node build.mjs",
+    "deploy": "SITE=https://banjen.app/ npm run build && wrangler deploy",
+    "check": "node tool/proof/check_site.mjs https://banjen.app/",
     "serve": "python3 -m http.server 4173 --bind 127.0.0.1 --directory dist",
     "sound": "tool/sound/build.sh tool/sound/soundtrack.py src/score.json public/music",
     "cat": "uv run --with numpy --with pillow --with scipy --with potracer python tool/art/trace_cat.py"
   },
-  "devDependencies": { "esbuild": "^0.25.0" }
+  "devDependencies": {
+    "esbuild": "^0.25.0",
+    "wrangler": "^4.177.0"
+  }
 }

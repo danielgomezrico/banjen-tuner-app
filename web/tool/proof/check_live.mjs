@@ -4,7 +4,7 @@ import { promisify } from 'node:util';
 
 const url = process.argv[2] ?? 'http://127.0.0.1:4173/';
 const run = promisify(execFile);
-const STORE = 'https://play.google.com/store/apps/details?id=com.makingiants.android.banjotuner';
+const STORES = ['https://play.google.com/store/apps/details?id=com.makingiants.android.banjotuner', 'https://apps.apple.com/app/id6788381631'];
 
 /** The only code here that knows which browser it is. */
 async function visit(name, js, flags = '') {
@@ -25,8 +25,8 @@ const results = [];
 const expect = (what, ok, seen) => results.push(`${ok ? 'ok  ' : 'FAIL'} ${what}${ok ? '' : `: ${JSON.stringify(seen)}`}`);
 
 async function links() {
-  const strays = await visit('links', `() => [...document.querySelectorAll('.cta,.get')].map((a) => a.href).filter((href) => !href.startsWith('${STORE}'))`);
-  expect('every action goes to the store', !strays.length, strays);
+  const strays = await visit('links', `() => [...document.querySelectorAll('.cta,.get')].map((a) => a.href).filter((href) => !${JSON.stringify(STORES)}.some((store) => href.startsWith(store)))`);
+  expect('every action goes to a store', !strays.length, strays);
 }
 
 /** Every drawn number on the beats where a voice has not entered yet, plays, and repeats. */

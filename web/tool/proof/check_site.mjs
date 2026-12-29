@@ -1,0 +1,42 @@
+// Checks a published site: the pages, and every file that ties them to the store apps. check_site.mjs [URL]
+const site = process.argv[2] ?? 'https://banjen.app/';
+const PLAY = 'com.makingiants.android.banjotuner';
+const APPLE = '6788381631';
+let failed = 0;
+const expect = (name, ok, seen) => { if (!ok) failed++; console.log(`${ok ? 'ok  ' : 'FAIL'} ${name}${ok ? '' : `: ${JSON.stringify(seen)}`}`); };
+const get = async (path, options) => {
+  const response = await fetch(new URL(path, site), { redirect: 'manual', signal: AbortSignal.timeout(15000), ...options });
+  return { status: response.status, type: response.headers.get('content-type') ?? '', to: response.headers.get('location'), text: await response.text() };
+};
+const page = async (path, lang) => {
+  const { status, text } = await get(path);
+  expect(`/${path} answers`, status === 200, status);
+  expect(`/${path} is in ${lang}`, text.includes(`<html lang="${lang}">`));
+  expect(`/${path} names its own address`, text.includes(`<link rel="canonical" href="${site}${path}">`), text.match(/rel="canonical"[^>]*/)?.[0]);
+  expect(`/${path} links both stores`, text.includes(`id=${PLAY}`) && text.includes(`apps.apple.com/app/id${APPLE}`));
+  expect(`/${path} offers the iPhone app in Safari`, text.includes(`<meta name="apple-itunes-app" content="app-id=${APPLE}">`));
+  const data = JSON.parse(text.match(/<script type="application\/ld\+json">(.*?)<\/script>/)?.[1] ?? '{}');
+  expect(`/${path} describes the app as data`, data['@type'] === 'MobileApplication' && data.sameAs?.length === 2, data);
+  const files = [...text.matchAll(/(?:href|src)="([^":#]+\.(?:css|js|png|woff2|webmanifest))"/g)].map(([, file]) => new URL(file, new URL(path, site)).href);
+  const states = await Promise.all([...new Set([...files, `${site}share-${lang}.jpg`])].map(async (file) => [file, (await get(file)).status]));
+  expect(`/${path} loads its ${states.length} files`, states.length > 4 && states.every(([, code]) => code === 200), states);
+};
+const json = async (path, name, right) => {
+  const { status, type, text } = await get(path);
+  let value;
+  try { value = JSON.parse(text); } catch { value = undefined; }
+  expect(name, status === 200 && /json/.test(type) && right(value), { status, type, text: text.slice(0, 200) });
+};
+await Promise.all([
+  page('', 'en'),
+  page('pt/', 'pt-BR'),
+  json('.well-known/assetlinks.json', 'Android sees its app', (v) => v?.[0].target.package_name === PLAY && v[0].target.sha256_cert_fingerprints[0].length === 95),
+  json('.well-known/apple-app-site-association', 'Apple sees its app', (v) => v?.applinks.details[0].appIDs[0] === 'C4ZVKS5KLX.com.banjen.ios'),
+  json('manifest.webmanifest', 'the manifest names both apps', (v) => v?.related_applications.length === 2 && v.prefer_related_applications === true),
+  ...[192, 512].map((size) => get(`icon-${size}.png`).then(({ status }) => expect(`the ${size} px install icon is there`, status === 200, status))),
+  get('app-ads.txt').then(({ status, type, text }) => expect('AdMob sees its publisher', status === 200 && type.startsWith('text/plain') && text.trim() === 'google.com, pub-1572359805006702, DIRECT, f08c47fec0942fa0', { status, type, text })),
+  get('robots.txt').then(({ status, text }) => expect('robots may read it', status === 200 && text.includes(`Sitemap: ${site}sitemap.xml`) && !/^Disallow: \/\s*$/m.test(text), text)),
+  get('sitemap.xml').then(({ status, text }) => expect('the sitemap lists both pages', status === 200 && text.includes(`<loc>${site}</loc>`) && text.includes(`<loc>${site}pt/</loc>`), text)),
+  get('no-such-page').then(({ status }) => expect('a missing page says so', status === 404, status)),
+]);
+process.exit(failed ? 1 : 0);

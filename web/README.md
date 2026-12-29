@@ -4,14 +4,16 @@ The story of a banjo getting in tune, in seven full-screen steps with sound. Eng
 
 ## Status
 
-- **Stage:** WIP
-- **Deployed:** nowhere
+- **Stage:** Prod
+- **Deployed:** <https://banjen.app> (Cloudflare Workers, `wrangler.jsonc`)
 
 ## Commands
 
 ```bash
 npm install
 npm run build        # dist/ ; SITE=https://example.com/ sets the public address
+npm run deploy       # builds for banjen.app and publishes it (`npx wrangler login` once)
+npm run check        # asks the published site for every page and store file
 npm run serve        # http://127.0.0.1:4173/
 npm run sound        # public/music/ from src/score.json and tool/sound/soundtrack.py (uv, ffmpeg, earshot)
 npm run cat          # src/cat.ts, traced from the store art
@@ -26,6 +28,16 @@ tamborim and a cuica over I-VI7-ii7-V7. `samba` in `src/score.json` holds the st
 cue it enters on. `tool/sound/soundtrack.py` plays them and `src/samba.ts` moves the picture with them: the drum in the sky
 is the surdo, the bird taps the tamborim, the pandeiro shakes itself. `swing` (beats) brings the third and fourth sixteenths
 forward. That they come early is documented (Naveda et al. 2011, doi:10.1080/09298215.2011.603833); how much is set by craft.
+
+## Links with the store apps
+
+`src/apps.ts` holds the app ids and writes the files that tie the site to them:
+
+- `.well-known/assetlinks.json`: Android App Links, matched by the `banjen.app` filter in `AndroidManifest.xml`. The fingerprint is Google Play's signing key.
+- `.well-known/apple-app-site-association`: iOS Universal Links. Works once the app has the Associated Domains entitlement.
+- `app-ads.txt`: AdMob seller file. Both store listings name `banjen.app` as their website.
+- `manifest.webmanifest`: makes Chrome on Android offer the Play app. `src/install.ts` opens that offer from the page's own button.
+- `apple-itunes-app` tag (Safari's app banner), `MobileApplication` data, `robots.txt`, `sitemap.xml`.
 
 ## Checks
 

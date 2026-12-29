@@ -1,10 +1,10 @@
 import type en from '../copy/en.json';
+import { APP_STORE, appTags, PLAY } from './apps';
 import score from './score.json';
 import { drawScene } from './scene';
 import { STRINGS } from './wire';
 
 type Page = typeof en;
-const STORE = 'https://play.google.com/store/apps/details?id=com.makingiants.android.banjotuner';
 /** Before the first paint: set by main.js alone, the first step would jump from its place in a plain page to the full screen. */
 const LIVE = "<script>document.currentScript.parentElement.dataset.live=''</script>";
 const REPO = 'https://github.com/danielgomezrico/banjen-android-app';
@@ -19,15 +19,17 @@ const notes = (all: string) => {
   return names.map((name, i) => `<span style="--c:${names.length === 5 ? ['#7d8b4a', ...COLORS][i] : COLORS[i]}">${name}</span>`).join('');
 };
 
+export { appFiles } from './apps';
+
 export function drawPage(copy: Page, locales: Page[], site: string) {
   const root = copy.path ? '../' : '';
-  const store = `${STORE}&hl=${copy.store}`;
+  const store = `${PLAY}&hl=${copy.store}`;
   const steps = score.steps.map(({ id }, i) => {
     const step = copy.steps[id as keyof Page['steps']] as { name: string; title: string; line: string; cta?: string; small?: string };
     const title = i ? 'h2' : 'h1';
     return `<article class="step${i ? '' : ' on'}" data-step-id="${id}" data-tone="${DARK.includes(id) ? 'dark' : 'light'}" data-name="${step.name}"><div class="caption">
 <${title} data-words>${step.title}</${title}><p class="line" style="--after:.4">${step.line}</p>
-${step.cta ? `<a class="cta line" data-cue="cta" href="${store}">${step.cta}</a>` : ''}${step.small ? `<p class="small line" style="--after:.6">${step.small}</p>` : ''}</div></article>`;
+${step.cta ? `<a class="cta line" data-cue="cta" data-store href="${store}">${step.cta}</a>` : ''}${step.small ? `<p class="small line" style="--after:.6">${step.small}</p>` : ''}</div></article>`;
   });
   const { after } = copy;
   return `<!doctype html>
@@ -44,6 +46,7 @@ ${locales.map(({ lang, path }) => `<link rel="alternate" hreflang="${lang}" href
 <link rel="alternate" hreflang="x-default" href="${site}">
 <meta property="og:type" content="website"><meta property="og:title" content="${copy.title}"><meta property="og:description" content="${copy.description}">
 <meta property="og:url" content="${site}${copy.path}"><meta property="og:image" content="${site}share-${copy.lang}.jpg"><meta name="twitter:card" content="summary_large_image">
+${appTags(copy, site, root)}
 <link rel="preload" href="${root}fonts/young-serif.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="${root}style.css">
 </head>
@@ -52,7 +55,7 @@ ${locales.map(({ lang, path }) => `<link rel="alternate" hreflang="${lang}" href
 ${LIVE}
 <span class="brand">BANJEN</span>
 ${steps.join('\n')}
-<a class="get" data-dock href="${store}">${copy.get}</a>
+<a class="get" data-dock data-store href="${store}">${copy.get}</a>
 <div class="world" aria-hidden="true">
 ${score.steps.map(({ id }, i) => `<div class="sky ${SKIES[i]}${i ? '' : ' on'}" data-in="${id}"></div>`).join('')}
 <div class="rig"><div class="camera"><div class="jolt"><svg class="scene" viewBox="0 0 1600 1000">${drawScene(copy as never)}</svg></div></div></div>
@@ -62,10 +65,10 @@ ${score.steps.map(({ id }, i) => `<div class="sky ${SKIES[i]}${i ? '' : ' on'}" 
 <section class="after" id="more">
 <div class="tunings"><h2>${after.tunings}</h2><ul>${Object.entries(TUNINGS).map(([id, all]) => `<li><span class="notes">${notes(all)}</span>${after.names[id as keyof typeof TUNINGS]}</li>`).join('')}</ul></div>
 <div class="answers"><h2>${after.answersTitle}</h2><dl>${after.answers.map(([ask, answer]) => `<div><dt>${ask}</dt><dd>${answer}</dd></div>`).join('')}</dl></div>
-<div class="end"><h2>${after.endTitle}</h2><p>${after.end}</p><a class="cta" href="${store}">${copy.steps.cover.cta}</a></div>
+<div class="end"><h2>${after.endTitle}</h2><p>${after.end}</p><div class="stores"><a class="cta" data-store href="${store}">${copy.steps.cover.cta}</a><a class="cta apple" href="${APP_STORE}">${copy.apple}</a></div></div>
 <footer class="foot"><a href="${copy.other.href}" hreflang="${locales.find(({ lang }) => lang !== copy.lang)!.lang}">${copy.other.label}</a><a href="${REPO}/blob/master/docs/PRIVACY_POLICY.md">${after.privacy}</a><a href="${REPO}">${after.code}</a></footer>
 </section>
-<script type="application/json" id="page">${JSON.stringify({ labels: copy.labels, root })}</script>
+<script type="application/json" id="page">${JSON.stringify({ labels: copy.labels, root, apple: { url: APP_STORE, cover: copy.apple } })}</script>
 <script type="module" src="${root}main.js" onerror="delete document.querySelector('.story').dataset.live"></script>
 </body>
 </html>

@@ -3,7 +3,7 @@
   "path": "pt/",
   "store": "pt_BR",
   "title": "Banjen: afine seu banjo de ouvido",
-  "description": "Toque numa corda, ouça a nota e gire a tarraxa até os dois sons virarem um só. Afinador de banjo grátis para Android. Sem microfone, sem internet, sem cadastro.",
+  "description": "Toque numa corda, ouça a nota e gire a tarraxa até os dois sons virarem um só. Afinador de banjo grátis para Android e iPhone. Não precisa de microfone, internet nem cadastro.",
   "aria": "Como um banjo fica afinado com o Banjen",
   "other": {
     "label": "English",
@@ -15,7 +15,7 @@
       "title": "Afine seu banjo de ouvido.",
       "line": "Toque numa corda. O Banjen segura a nota até a sua chegar lá.",
       "cta": "Baixar grátis no Google Play",
-      "small": "Para Android. Não precisa de microfone."
+      "small": "Para Android e iPhone. Não precisa de microfone."
     },
     "sour": {
       "name": "A corda desafinada",
@@ -94,7 +94,7 @@
       ],
       [
         "Precisa do microfone?",
-        "Não. O Banjen toca, você escuta. Não há nada para permitir."
+        "Não. O Banjen toca, você escuta."
       ],
       [
         "Precisa de internet?",
@@ -110,13 +110,14 @@
       ],
       [
         "Tem para iPhone?",
-        "Ainda não. O Banjen está no Android."
+        "Tem. Está na App Store, para iPhones e iPads com iOS 17 ou mais novo."
       ]
     ],
     "endTitle": "Toque numa corda.",
-    "end": "Grátis, para Android. Sem cadastro.",
+    "end": "Grátis, para Android e iPhone. Sem cadastro.",
     "privacy": "Privacidade",
     "code": "Código-fonte"
   },
+  "apple": "Baixar grátis na App Store",
   "get": "Baixar"
 }
