@@ -29,6 +29,7 @@ import kotlin.math.pow
 @RunWith(AndroidJUnit4::class)
 class MicCheckFlowTest {
     init {
+        FeatureFlags.micCheck = true
         InstrumentationRegistry.getInstrumentation().run {
             targetContext
                 .getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
@@ -48,6 +49,7 @@ class MicCheckFlowTest {
 
     @After
     fun forgetChoice() {
+        FeatureFlags.micCheck = false
         rule.activity
             .getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
             .edit()

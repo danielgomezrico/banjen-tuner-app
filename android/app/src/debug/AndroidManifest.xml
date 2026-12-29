@@ -7,6 +7,9 @@
   <uses-permission android:name="android.permission.DISABLE_KEYGUARD" />
   <uses-permission android:name="android.permission.WAKE_LOCK" />
 
+  <!-- The microphone check is off in releases (FeatureFlags.micCheck); its tests turn it on. -->
+  <uses-permission android:name="android.permission.RECORD_AUDIO" />
+
   <application />
 
 </manifest>

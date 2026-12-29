@@ -321,7 +321,7 @@ class EarActivity : ComponentActivity() {
         if (autoPlayIndex >= 0) {
             logEvent("widget_string_tapped", mapOf("index" to autoPlayIndex))
         }
-        if (prefs.getBoolean(KEY_MIC_CHECK, false) && hasMicPermission()) tuner.turnOnMic()
+        if (FeatureFlags.micCheck && prefs.getBoolean(KEY_MIC_CHECK, false) && hasMicPermission()) tuner.turnOnMic()
         setContent { Contents(autoPlayIndex) }
     }
 
@@ -584,7 +584,7 @@ class EarActivity : ComponentActivity() {
                         onFix = { showMicBlocked = true },
                         modifier = Modifier.align(Alignment.BottomCenter).onSizeChanged { micStripHeight = it.height },
                     )
-                } else {
+                } else if (FeatureFlags.micCheck) {
                     // Sits clear of the banner's place whether or not the banner shows, so it never moves or invites a stray ad tap.
                     MicCheckButton(
                         justTurnedOff = micJustTurnedOff,
@@ -712,8 +712,10 @@ class EarActivity : ComponentActivity() {
                         Timber.d("pitchAdjust: newA=%d", newPitch)
                         tuner.retarget(targetsHz(), selected)
                     }
-                    Spacer(modifier = Modifier.height(8.dp))
-                    MicCheckSettingRow(mic) { on -> if (on) askForMicCheck() else turnOff() }
+                    if (FeatureFlags.micCheck) {
+                        Spacer(modifier = Modifier.height(8.dp))
+                        MicCheckSettingRow(mic) { on -> if (on) askForMicCheck() else turnOff() }
+                    }
                     Spacer(modifier = Modifier.height(24.dp))
 
                     // Debug page (DEBUG builds only). Shows ad config + live status from AdListener.

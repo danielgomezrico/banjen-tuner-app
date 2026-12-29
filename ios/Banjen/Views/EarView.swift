@@ -64,7 +64,7 @@ struct EarView: View {
                         onFix: { viewModel.showMicBlocked = true }
                     )
                     .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { stripHeight = $0 }
-                } else {
+                } else if FeatureFlags.micCheck {
                     // Sits clear of the banner's place whether or not the banner shows, so it never moves or invites a stray ad tap.
                     MicCheckButton(justTurnedOff: viewModel.micJustTurnedOff) { viewModel.askForMicCheck() }
                         .padding(.bottom, 74)

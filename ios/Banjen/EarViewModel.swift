@@ -47,7 +47,7 @@ final class EarViewModel {
         self.referencePitch = clampPitch(savedPitch)
 
         tuner.retarget(targetsHz: targetsHz, selected: -1)
-        if prefs.bool(forKey: Self.micCheckKey) && AudioRoute.micGranted { tuner.turnOnMic() }
+        if FeatureFlags.micCheck && prefs.bool(forKey: Self.micCheckKey) && AudioRoute.micGranted { tuner.turnOnMic() }
         routeTask = Task { [weak self] in
             for await _ in NotificationCenter.default.notifications(named: AVAudioSession.routeChangeNotification).map({ _ in () }) {
                 self?.tuner.routeChanged()
