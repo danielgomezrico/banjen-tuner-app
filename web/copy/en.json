@@ -32,13 +32,13 @@
       "name": "One note",
       "title": "Just the note, please.",
       "line": "One tap, one steady tone. It keeps going, so both your hands are free.",
-      "scene": "The notices fall away. A paw taps the phone once and one string starts to glow."
+      "scene": "The notices fall away. The cat stretches up, taps the phone once and one string starts to glow. It cups a paw to its ear to listen."
     },
     "match": {
       "name": "The match",
       "title": "Turn until two become one.",
       "line": "The wobble slows down as you get close. When it’s gone, you’re there.",
-      "scene": "A paw turns the tuning peg until the note of the phone and the note of the string are one."
+      "scene": "The cat plucks its slack string, then turns the tuning peg with its eyes shut until the note of the phone and the note of the string are one. It jumps for joy."
     },
     "play": {
       "name": "In tune",
@@ -51,7 +51,7 @@
       "title": "Now put the phone away.",
       "line": "The banjo is ready. Tap its strings.",
       "cta": "Get Banjen, free",
-      "scene": "Night. The phone drops out of sight and the cat rests on the four strings."
+      "scene": "Night. The phone drops out of sight. The cat sits on the top string and softly plays its banjo."
     }
   },
   "slips": {

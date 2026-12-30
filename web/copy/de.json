@@ -32,13 +32,13 @@
       "name": "Ein Ton",
       "title": "Nur den Ton, bitte.",
       "line": "Einmal tippen, ein ruhiger Ton. Er klingt weiter, beide Hände sind frei.",
-      "scene": "Die Meldungen fallen herunter. Eine Pfote tippt einmal aufs Handy und eine Saite leuchtet auf."
+      "scene": "Die Meldungen fallen herunter. Die Katze streckt sich, tippt einmal aufs Handy und eine Saite leuchtet auf. Sie hält eine Pfote ans Ohr und lauscht."
     },
     "match": {
       "name": "Der Treffer",
       "title": "Dreh, bis aus zwei eins wird.",
       "line": "Das Schweben wird langsamer, je näher du kommst. Ist es weg, stimmt’s.",
-      "scene": "Eine Pfote dreht am Wirbel, bis der Ton des Handys und der Ton der Saite einer sind."
+      "scene": "Die Katze zupft ihre schlaffe Saite und dreht mit geschlossenen Augen am Wirbel, bis der Ton des Handys und der Ton der Saite einer sind. Sie springt vor Freude."
     },
     "play": {
       "name": "Gestimmt",
@@ -51,7 +51,7 @@
       "title": "Jetzt leg das Handy weg.",
       "line": "Das Banjo ist bereit. Tipp die Saiten an.",
       "cta": "Banjen gratis holen",
-      "scene": "Nacht. Das Handy fällt aus dem Bild und die Katze ruht sich auf den vier Saiten aus."
+      "scene": "Nacht. Das Handy fällt aus dem Bild. Die Katze sitzt auf der obersten Saite und spielt leise Banjo."
     }
   },
   "slips": {
