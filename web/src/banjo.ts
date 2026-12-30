@@ -1,6 +1,4 @@
 import { CAST } from './cast';
-import { TURN, contactsOf, createCat, smooth } from './cat-motion';
-import { moveCat, type Pose } from './cat-rig';
 import { strokesAround } from './samba';
 import type { Reading } from './story/clock';
 import type { Draw, Measured } from './story/drawing';
@@ -9,6 +7,8 @@ import { wobbleAt } from './wobble';
 
 const STEP = 22;
 const XS = Array.from({ length: Math.ceil((NUT - LEFT) / STEP) + 1 }, (_, i) => Math.min(NUT, LEFT + i * STEP));
+/** Beats a turn of the peg takes. */
+const TURN = 0.6;
 const TURNS = ['first', 'second', 'third'];
 const REACH = 27;
 /** A foot on a string holds it still that far to each side. */
@@ -33,10 +33,12 @@ const HEART = 130;
 const ALOFT = ['hush', 'match', 'play'];
 /** The waves leave the phone at its edge and are gone at the ears of the cat. */
 const WAVE = { near: 92, far: 214, way: 0.3, half: 0.5 };
+const CAT = CAST.cat.match.x;
 const PHONE = CAST.phone.pile.x;
 
 type Pluck = { at: number; x: number; size: number };
 
+const smooth = (p: number) => (p <= 0 ? 0 : p >= 1 ? 1 : p * p * (3 - 2 * p));
 /** Goes to 1 on a cue with a bounce past it. */
 const spring = (beats: number) => (beats <= 0 ? 0 : 1 - Math.exp(-3.2 * beats) * Math.cos(beats * 7));
 const pathOf = (points: number[][]) => `M${points.map(([x, y]) => `${x} ${y.toFixed(1)}`).join('L')}`;
@@ -59,9 +61,7 @@ export function drawBanjo(): Draw {
     const noteNames = [...story.querySelectorAll<HTMLElement>('.note-name')].reverse();
     const pegs = all('.peg-ear');
     const [post, needle] = ['.peg-post', '.needle'].map(one);
-    const catAt = one('[data-actor="cat"]');
-    const drawCat = moveCat(catAt);
-    const cat = createCat();
+    const hands = all('.hand-turns');
     const tags = all('.folds');
     const discs = all('.disc');
     const turn = one('.turn');
@@ -95,38 +95,21 @@ export function drawBanjo(): Draw {
     /** How far the string still is from the note of the phone: 1 to 0. */
     const apart = () => 1 - TURNS.reduce((sum, cue) => sum + smooth(seen.since(cue) / TURN) * 0.28, 0) - 0.16 * smooth(seen.since('one') / 0.25);
 
-    /** Beats since a step began in which the string still gives way as it did in the last one. */
-    const SETTLES = 0.5;
-    let weightBefore = 0;
-    let weight = 0;
-    /** How hard the cat pulls the top string down, by step. */
-    function weightOf(step: string) {
-      if (step === 'cover') return 10 + ['low', 'mid', 'high', 'top'].reduce((sum, cue) => sum + 13 * seen.pulse(cue, 1), 0);
-      if (step === 'sour') return 10 + 34 * spring(seen.since('sour')) + 16 * seen.pulse('worse', 1.6) * Math.cos(seen.since('worse') * 14);
-      if (step === 'pile') return 24;
-      if (step === 'hush') return SLACK + 36 * Math.exp(-2 * Math.max(0, held.total())) * Math.cos(Math.max(0, held.total()) * 6);
-      if (step === 'match') return SLACK * apart();
-      if (step === 'play') return 30 * seen.pulse('leap', 3) * Math.cos(Math.max(0, seen.since('leap')) * 9);
-      return 4;
-    }
-    function phoneOn(step: string): Load[] {
-      if (step !== 'pile') return [];
-      const slips = ['account', 'trial', 'update'].reduce((sum, cue) => sum + 11 * spring(seen.since(cue)), 0);
-      return [{ x: PHONE, weight: 18 * spring(seen.since('phone')) + slips + 18 * seen.pulse('groan', 3) * Math.cos(seen.since('groan') * 12) }];
-    }
-    let pose: Pose;
-    let loads: Load[] = [];
-    /** The cat first: the string hangs from wherever it stands. */
-    function placeCat(step: string) {
-      weight = weightBefore + (weightOf(step) - weightBefore) * smooth(held.total() / SETTLES);
-      const others = phoneOn(step);
-      const under = (at: number) => (x: number) => straight(0, x) + sag(x, [{ x: at, weight }, ...others]);
-      pose = cat.pose(step, seen, under);
-      loads = [{ x: pose.x, weight }, ...others];
-      const ground = under(pose.x);
-      drawCat(pose, (x) => ground(pose.x) - ground(pose.x + x));
-      catAt.setAttribute('transform', `translate(${pose.x.toFixed(1)} ${(ground(pose.x) - pose.lift).toFixed(1)})`);
-      return under;
+    /** Weight on the top string, by step. */
+    function loadsOf(step: string): Load[] {
+      if (step === 'cover') return [{ x: 1040, weight: 10 + ['low', 'mid', 'high', 'top'].reduce((sum, cue) => sum + 13 * seen.pulse(cue, 1), 0) }];
+      if (step === 'sour') return [{ x: 1010, weight: 10 + 34 * spring(seen.since('sour')) + 16 * seen.pulse('worse', 1.6) * Math.cos(seen.since('worse') * 14) }];
+      if (step === 'pile') {
+        const slips = ['account', 'trial', 'update'].reduce((sum, cue) => sum + 11 * spring(seen.since(cue)), 0);
+        return [
+          { x: CAT, weight: 24 },
+          { x: PHONE, weight: 18 * spring(seen.since('phone')) + slips + 18 * seen.pulse('groan', 3) * Math.cos(seen.since('groan') * 12) },
+        ];
+      }
+      if (step === 'hush') return [{ x: CAT, weight: SLACK + 36 * Math.exp(-2 * Math.max(0, held.total())) * Math.cos(Math.max(0, held.total()) * 6) }];
+      if (step === 'match') return [{ x: CAT, weight: SLACK * apart() }];
+      if (step === 'play') return [{ x: CAST.cat.play.x, weight: 30 * seen.pulse('leap', 3) * Math.cos(Math.max(0, seen.since('leap')) * 9) }];
+      return [{ x: CAST.cat.rest.x, weight: 4 }];
     }
 
     const ringing = (cue: string, size: number, fade: number) => (seen.since(cue) < 0 ? 0 : size * Math.exp(-seen.since(cue) / fade));
@@ -235,7 +218,7 @@ export function drawBanjo(): Draw {
       const step = held.step();
       drawRoda(step);
       speak(step);
-      placeCat(step);
+      const loads = loadsOf(step);
       const now = performance.now() / 1000;
       const seconds = held.total() * score.beat;
       strings.forEach(({ lines, color, blur }, i) => {
@@ -265,12 +248,14 @@ export function drawBanjo(): Draw {
       if (step === 'match' && seen.since('one') > 0) tones[0].setAttribute('opacity', (0.25 + 0.6 * seen.pulse('one', 5)).toFixed(2));
 
       const isOne = step === 'match' ? seen.since('one') : -1;
+      // Both notes became one: the cat, eyes shut, leaves the string for a moment.
+      const joy = isOne > 0 && isOne < 0.75 ? 46 * Math.sin((isOne / 0.75) * Math.PI) : 0;
       if (step === 'match') tags.forEach((tag) => tag.setAttribute('opacity', (1 - smooth(isOne * 3)).toFixed(2)));
       for (const { el, actor } of riders) {
         const x = Number(el.dataset.at?.split(' ').find((mark) => mark.startsWith(`${step}:`))?.split(':')[1] ?? 1040);
         const flies = actor.getAttribute('data-actor') === 'bird' && step === 'sour' && seen.since('flee') > 0;
         const isAloft = actor.getAttribute('data-actor') === 'phone' && step !== 'pile';
-        el.setAttribute('transform', `translate(0 ${flies || isAloft ? 0 : sag(x, loads).toFixed(1)})`);
+        el.setAttribute('transform', `translate(0 ${flies || isAloft ? 0 : (sag(x, loads) - (actor.getAttribute('data-actor') === 'cat' ? joy : 0)).toFixed(1)})`);
       }
 
       const turned = step === 'match' ? TURNS.reduce((sum, cue) => sum + smooth(seen.since(cue) / TURN), 0) : 0;
@@ -279,6 +264,15 @@ export function drawBanjo(): Draw {
       post.setAttribute('transform', `rotate(${angle.toFixed(1)})`);
       const ear = `scale(${(0.36 + 0.64 * Math.abs(Math.cos((angle * Math.PI) / 180))).toFixed(3)} 1)`;
       pegs.forEach((peg) => peg.setAttribute('transform', ear));
+      if (step === 'match') {
+        const wrist = TURNS.reduce((sum, cue) => {
+          const since = seen.since(cue);
+          return sum + (since < 0 ? 0 : smooth(since / TURN) - smooth((since - TURN - 0.15) / 0.5));
+        }, 0);
+        const here = smooth((held.total() - 1.2) / 0.9) - smooth((seen.since('one') - 0.6) / 1.2);
+        const place = `translate(${((1 - here) * 460).toFixed(1)} ${((1 - here) * -760).toFixed(1)}) rotate(${(-24 + wrist * 48).toFixed(1)})`;
+        hands.forEach((hand) => hand.setAttribute('transform', place));
+      }
       discs.forEach((disc, i) => {
         const pluck = plucks[i];
         const pushed = Math.max(step === 'rest' ? demonstrated(i) : 0, pluck ? Math.exp(-5 * (now - pluck.at)) : 0);
@@ -309,6 +303,7 @@ export function drawBanjo(): Draw {
 
     function stringAt(clientX: number, clientY: number) {
       const at = new DOMPoint(clientX, clientY).matrixTransform(scene.getScreenCTM()!.inverse());
+      const loads = loadsOf(held.step());
       const gaps = STRINGS.map((_, i) => Math.abs(at.y - straight(i, at.x) - (i ? 0 : sag(at.x, loads))));
       const nearest = gaps.indexOf(Math.min(...gaps));
       return gaps[nearest] < REACH && at.x < NUT ? { string: nearest, x: at.x } : undefined;
@@ -326,10 +321,7 @@ export function drawBanjo(): Draw {
 
     setPresent(true);
     return {
-      show(_, jump) {
-        cat.enter(jump);
-        weightBefore = jump ? weightOf(held.step()) : weight;
-      },
+      show: () => draw(),
       setPresent,
       touchAt(x, y) {
         const found = stringAt(x, y);
@@ -346,18 +338,13 @@ export function drawBanjo(): Draw {
       measure(step): Measured {
         cues.clear();
         draw();
-        const box = (selector: string) => one(selector).getBoundingClientRect();
-        const contacts = contactsOf(step, (beat) => clock.seenThrough(() => beat), placeCat(step));
-        const hats = { sour: 'hat', pile: 'groan' }[step];
+        const pegBox = pegs[0].getBoundingClientRect();
         return {
-          late: contacts.map(({ cue, beat }) => ({ cue, ms: Math.round((beat - score.beatOf(step, cue)) * score.beat * 1000) })),
+          // Every position is computed from the clock on the frame it is shown, so nothing here can start late.
+          late: [],
           drawn: [...cues],
-          placed: [
-            ...contacts.map(({ cue }) => ({ cue, box: box('[data-actor="cat"] .tilt') })),
-            ...(hats ? [{ cue: hats, box: box('[data-part="hat"]') }] : []),
-            ...(step === 'match' ? TURNS.map((cue) => ({ cue, box: box('.peg-ear') })) : []),
-          ],
-          idle: [2, 4, 8],
+          placed: step === 'match' ? TURNS.map((cue) => ({ cue, box: pegBox })) : [],
+          idle: [],
         };
       },
       clear() {

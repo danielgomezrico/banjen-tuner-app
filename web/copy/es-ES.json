@@ -32,13 +32,13 @@
       "name": "Una nota",
       "title": "Solo la nota, por favor.",
       "line": "Un toque, un tono continuo. No se detiene, y tienes las manos libres.",
-      "scene": "Los avisos se caen. El gato se estira, toca el móvil una vez y una cuerda se ilumina. Se lleva una pata a la oreja para escuchar."
+      "scene": "Los avisos se caen. Una pata toca el móvil una vez y una cuerda se ilumina."
     },
     "match": {
       "name": "El encuentro",
       "title": "Gira hasta que dos sean uno.",
       "line": "El vaivén se frena al acercarte. Cuando desaparece, ya está.",
-      "scene": "El gato puntea su cuerda floja y gira la clavija con los ojos cerrados hasta que la nota del móvil y la de la cuerda son una sola. Salta de alegría."
+      "scene": "Una pata gira la clavija hasta que la nota del móvil y la de la cuerda son una sola."
     },
     "play": {
       "name": "Afinado",
@@ -51,7 +51,7 @@
       "title": "Ahora guarda el móvil.",
       "line": "El banjo está listo. Toca sus cuerdas.",
       "cta": "Descarga Banjen, gratis",
-      "scene": "Es de noche. El móvil cae fuera de la vista. El gato, sentado en la cuerda de arriba, toca bajito su banjo."
+      "scene": "Es de noche. El móvil cae fuera de la vista y el gato descansa sobre las cuatro cuerdas."
     }
   },
   "slips": {

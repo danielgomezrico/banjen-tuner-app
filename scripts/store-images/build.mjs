@@ -13,7 +13,8 @@ const appStoreOut = resolve(process.argv[3] ?? join(root, 'ios/store-images'));
 const base64 = (path) => readFileSync(path).toString('base64');
 const uri = (path, type) => `data:${type};base64,${base64(path)}`;
 
-const CAT = JSON.parse(readFileSync(join(here, 'cat.json'), 'utf8'));
+const catSource = readFileSync(join(root, 'web/src/cat.ts'), 'utf8');
+const CAT = JSON.parse(catSource.slice(catSource.indexOf('{'), catSource.lastIndexOf('}') + 1));
 const INK = '#3a1c12';
 const SCENES = [
   { capture: 'standard-dgbd', ios: 'standard', pose: 'stand', panel: '#bfe0ee' },

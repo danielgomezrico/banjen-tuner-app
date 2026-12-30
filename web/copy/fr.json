@@ -32,13 +32,13 @@
       "name": "Une note",
       "title": "Juste la note, merci.",
       "line": "Un appui, un son stable. Il continue, et vos mains restent libres.",
-      "scene": "Les messages tombent. Le chat s’étire, touche le téléphone une fois et une corde s’illumine. Il porte une patte à son oreille pour écouter."
+      "scene": "Les messages tombent. Une patte touche le téléphone une fois et une corde s’illumine."
     },
     "match": {
       "name": "La rencontre",
       "title": "Tournez jusqu’à n’en entendre qu’un.",
       "line": "Le battement ralentit quand vous approchez. Quand il disparaît, c’est juste.",
-      "scene": "Le chat pince sa corde détendue, puis tourne la cheville les yeux fermés jusqu’à ce que la note du téléphone et celle de la corde n’en fassent qu’une. Il saute de joie."
+      "scene": "Une patte tourne la cheville jusqu’à ce que la note du téléphone et celle de la corde n’en fassent qu’une."
     },
     "play": {
       "name": "Accordé",
@@ -51,7 +51,7 @@
       "title": "Rangez le téléphone.",
       "line": "Le banjo est prêt. Touchez ses cordes.",
       "cta": "Installer Banjen gratuitement",
-      "scene": "Il fait nuit. Le téléphone tombe hors de l’écran. Assis sur la corde du haut, le chat joue doucement du banjo."
+      "scene": "Il fait nuit. Le téléphone tombe hors de l’écran et le chat se repose sur les quatre cordes."
     }
   },
   "slips": {

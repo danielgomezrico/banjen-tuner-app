@@ -44,6 +44,41 @@ h1,h2,h3,p,ul,dl,dd{margin:0;padding:0}
 .on .burst-rays{animation:rays calc(var(--beat)*1.2) var(--d) both}
 @keyframes rays{0%{scale:.5;opacity:0;animation-timing-function:ease-out}1%{opacity:1}28%{scale:1.16}60%{scale:.97}100%{scale:1;opacity:1}}
 
+/* the cat */
+.pose.keep,.cut-in[data-in],.cut-out{transition:none!important}
+.on.cut-in{animation:cut-in .01s var(--d) both}
+.on.cut-out{animation:out .01s var(--d) both}
+.struck{transform-box:view-box;transform-origin:0 0}
+.pose.on .struck{animation:struck calc(var(--beat)*.7) both}
+@keyframes struck{0%{scale:1.1 .84}35%{scale:.95 1.07}68%{scale:1.02 .98}100%{scale:1}}
+.cut-in .pose.on .struck{animation-delay:var(--d)}
+/* samba leans on its second beat, with the open stroke of the surdo */
+.pose .groove{animation-name:samba}
+@keyframes samba{0%,100%{translate:0 1px;scale:1.006 .995;rotate:0deg}25%{translate:0 -4px;scale:.99 1.015;rotate:-2deg}50%{translate:0 6px;scale:1.025 .965;rotate:.5deg}75%{translate:0 -5px;scale:.99 1.02;rotate:2deg}}
+.pose :is(.breathe,.groove){transform-box:view-box;transform-origin:0 0}
+.tail,[class^="nod-"]{transform-box:view-box}
+.tail{animation:tail calc(var(--beat)*4) ease-in-out infinite}
+@keyframes tail{0%,100%{rotate:-5deg}40%{rotate:7deg}62%{rotate:3deg}80%{rotate:6deg}}
+[class^="nod-"]{animation:nodding calc(var(--beat)*8) ease-in-out infinite}
+@keyframes nodding{0%,100%{rotate:-1.6deg}25%{rotate:1.4deg}50%{rotate:-.6deg}75%{rotate:2deg}}
+.nod-dance,.nod-laugh{animation:bopping calc(var(--beat)*2) var(--lead) ease-in-out infinite}
+@keyframes bopping{0%,50%,100%{rotate:3deg}25%{rotate:-3deg}75%{rotate:-4deg;translate:0 -2px}}
+.groove.stops,.stops .nod-dance{animation-iteration-count:1.5}
+/* on one leg, on a string that just gave way */
+.teeter{transform-box:view-box;transform-origin:0 0}
+.on .teeter{animation:teeter calc(var(--beat)*2) var(--d) ease-in-out both,sways calc(var(--beat)*4) calc(var(--d) + var(--beat)*2) ease-in-out infinite}
+@keyframes teeter{0%{rotate:0deg}18%{rotate:-15deg}42%{rotate:12deg}66%{rotate:-9deg}84%{rotate:5deg}100%{rotate:-4deg}}
+@keyframes sways{0%,100%{rotate:-4deg}50%{rotate:5deg;translate:0 3px}}
+/* what the sitting cat's head says, by step */
+.tilt{transform-box:view-box;transition:rotate calc(var(--beat)*.8) cubic-bezier(.3,1.5,.5,1)}
+[data-step="hush"] .tilt{rotate:8deg;transition-delay:calc(var(--lead) + var(--beat)*3.4)}
+[data-step="match"] .tilt{rotate:6deg}
+[data-step="rest"] .tilt{rotate:11deg;transition:rotate calc(var(--beat)*2) calc(var(--lead) + var(--beat)*3.5) ease-in-out}
+.tip-hat{transform-box:fill-box;transform-origin:30% 100%}
+/* The sitting cat outlives `pile`: left early, its hat would still fly in the silence. */
+:is([data-step="sour"],[data-step="pile"]) .on .tip-hat{animation:tip-hat calc(var(--beat)*1.1) var(--d) both}
+@keyframes tip-hat{0%{translate:none;animation-timing-function:cubic-bezier(.2,.7,.5,1)}30%{translate:4px -46px;rotate:-19deg;animation-timing-function:cubic-bezier(.5,0,.9,.6)}62%{translate:0 0;rotate:5deg;scale:1.05 .86}78%{translate:0 -6px;rotate:-2deg;scale:1}100%{translate:none;rotate:0deg}}
+.on .cut-in{animation:cut-in .01s var(--d) both}
 @keyframes cut-in{from{opacity:0}}
 .phone-in{transform-box:view-box;transform-origin:0 0}
 .phone-in.on{transition:scale var(--beat)}
@@ -74,6 +109,11 @@ h1,h2,h3,p,ul,dl,dd{margin:0;padding:0}
 [data-of="1"] .letter,[data-of="2"] .letter{fill:#3a1c12}
 .mark{font:800 15px "DM Sans",sans-serif;letter-spacing:.28em;text-anchor:middle}
 .string-name{font:700 14px "DM Sans",sans-serif;text-anchor:middle}
+
+/* your paw */
+.tapping{transform-box:view-box;transform-origin:0 0}
+.on .tapping{animation:tapping calc(var(--beat)*2) var(--d) both}
+@keyframes tapping{0%{translate:-300px 860px;animation-timing-function:cubic-bezier(.3,.2,.3,1)}36%{translate:-18px 54px;animation-timing-function:ease-in}50%{translate:none;scale:.97;animation-timing-function:ease-out}66%{translate:-14px 40px;scale:1}100%{translate:-300px 860px}}
 
 .feather{transform-box:fill-box;transform-origin:50% 50%}
 .on .feather{animation:feather calc(var(--beat)*7) var(--d) ease-out both}
