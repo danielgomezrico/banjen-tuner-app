@@ -1,6 +1,7 @@
-"""Traces the brand cat of the store art into parts that can move on their own: writes src/cat.ts.
+"""Traces the brand cat of the store art. Writes cat.json, the four poses of the store images, and web/src/cat-head.json,
+the head the cat of the landing wears.
 
-    uv run --with numpy --with pillow --with scipy --with potracer python tool/art/trace_cat.py
+    uv run --with numpy --with pillow --with scipy --with potracer python scripts/store-images/trace_cat.py
 """
 
 import json
@@ -12,8 +13,9 @@ import potrace
 from PIL import Image, ImageDraw
 from scipy import ndimage
 
-WEB = Path(__file__).resolve().parents[2]
-ART = WEB.parent / "docs/assets/ios/iphone-1284x2778"
+HERE = Path(__file__).resolve().parent
+ROOT = HERE.parents[1]
+ART = ROOT / "docs/assets/ios/iphone-1284x2778"
 ZOOM = 2
 INK = 135
 """Outlines have small gaps between strokes. Closing them by this many pixels keeps the paper of the cat in."""
@@ -145,9 +147,7 @@ def trace(name):
 if __name__ == "__main__":
     with ProcessPoolExecutor(4) as pool:
         cat = dict(pool.map(trace, POSES))
-    out = WEB / "src/cat.ts"
-    out.write_text(
-        "// Written by tool/art/trace_cat.py from the store art. 0,0 is the foot that stands on the string, 3 points a unit.\n"
-        f"export const CAT = {json.dumps(cat, separators=(',', ':'))} as const;\n"
-    )
+    write = lambda path, poses: path.write_text(json.dumps(poses, separators=(",", ":")) + "\n")
+    write(HERE / "cat.json", cat)
+    write(ROOT / "web/src/cat-head.json", {part: cat["sit"][part] for part in ("head", "hat", "face")})
     print({name: sum(len(p["ink"]) + len(p["paper"]) for p in parts.values()) // 1024 for name, parts in cat.items()}, "KB")

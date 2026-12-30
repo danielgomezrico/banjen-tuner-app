@@ -32,13 +32,13 @@
       "name": "Uma nota",
       "title": "Só a nota, por favor.",
       "line": "Um toque, um som contínuo. Ele não para, e as duas mãos ficam livres.",
-      "scene": "Os avisos caem. Uma pata toca uma vez no celular e uma corda se acende."
+      "scene": "Os avisos caem. O gato se estica, toca uma vez no celular e uma corda se acende. Ele leva uma pata à orelha para ouvir."
     },
     "match": {
       "name": "O encontro",
       "title": "Gire até dois virarem um.",
       "line": "A ondulação fica mais lenta quando você chega perto. Quando some, afinou.",
-      "scene": "Uma pata gira a tarraxa até a nota do celular e a da corda virarem uma só."
+      "scene": "O gato belisca a corda frouxa e gira a tarraxa de olhos fechados até a nota do celular e a da corda virarem uma só. Ele pula de alegria."
     },
     "play": {
       "name": "Afinado",
@@ -51,7 +51,7 @@
       "title": "Agora guarde o celular.",
       "line": "O instrumento está pronto. Toque nas cordas.",
       "cta": "Baixar o Banjen, grátis",
-      "scene": "É noite. O celular cai para fora da tela e o gato descansa sobre as quatro cordas."
+      "scene": "É noite. O celular cai para fora da tela. O gato, sentado na corda de cima, toca banjo baixinho."
     }
   },
   "slips": {

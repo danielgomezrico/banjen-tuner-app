@@ -1,30 +1,18 @@
 import { cutBubble } from './story/bubble';
 import { CAST, PLACES } from './cast';
-import { CAT } from './cat';
+import { COVER_AT, PLAYS_AT, TAPPED as SCREEN, poseAt } from './cat-motion';
+import { drawCat } from './cat-drawing';
 import type { Copy } from './copy';
+import { INK, PAPER, blob, pen } from './ink';
+import score from './score.json';
+import { createClock } from './story/clock';
+import { readScore } from './story/score';
 import { NUT, STRINGS, straight } from './wire';
 
 /** What the phone sends to the ears of the cat. banjo.ts moves it. */
 const WAVES = 4;
 
-const INK = '#3a1c12';
-const PAPER = '#fff8ea';
 const [ORANGE, AMBER, BLUE, RUST] = STRINGS.map(({ color }) => color);
-
-/** A line drawn by a hand: never two the same, never quite round. */
-function blob(cx: number, cy: number, rx: number, ry: number, seed: number, uneven = 0.012, points = 14) {
-  const at = Array.from({ length: points }, (_, i) => {
-    const angle = (i / points) * Math.PI * 2;
-    const far = 1 + uneven * (Math.sin(angle * 2 + seed) + Math.sin(angle * 5 + seed * 3.1));
-    return [cx + Math.cos(angle) * rx * far, cy + Math.sin(angle) * ry * far];
-  });
-  const get = (i: number) => at[(i + points) % points];
-  const curve = at.map((_, i) => {
-    const [before, start, end, next] = [get(i - 1), get(i), get(i + 1), get(i + 2)];
-    return `C${[start[0] + (end[0] - before[0]) / 6, start[1] + (end[1] - before[1]) / 6, end[0] - (next[0] - start[0]) / 6, end[1] - (next[1] - start[1]) / 6, ...end].map((n) => n.toFixed(1)).join(' ')}`;
-  });
-  return `M${at[0].map((n) => n.toFixed(1)).join(' ')}${curve.join('')}Z`;
-}
 
 /** A strip of paper cut with scissors along a horizon: straight snips, a pale edge, a shadow on the sheet behind. */
 function hill(name: string, points: number[][], parallax: number) {
@@ -32,75 +20,9 @@ function hill(name: string, points: number[][], parallax: number) {
   return `<g class="hill" style="--n:${parallax}"><path d="${line}" transform="translate(-6 -9)" fill="${INK}" opacity=".13"/><path d="${line}" class="${name}-edge"/><path d="${line}" class="${name}" transform="translate(2 7)"/></g>`;
 }
 
-type Part = { ink: string; paper: string };
-const partsOf = (pose: keyof typeof CAT) => Object.entries(CAT[pose] as Record<string, Part>);
-const drawn = ({ ink, paper }: Part, id = '') =>
-  `<g ${id && `id="${id}"`} transform="scale(.33333)">${paper && `<path d="${paper}" fill="${PAPER}"/>`}<path d="${ink}" fill="${INK}" fill-rule="evenodd"/></g>`;
-/** The sitting cat is on stage twice, so it is drawn once and pointed at. */
-const SITTING = `<defs>${partsOf('sit').map(([name, part]) => drawn(part, `sit-${name}`)).join('')}</defs>`;
-const layer = (pose: keyof typeof CAT, name: string) => {
-  const part = partsOf(pose).find(([own]) => own === name)?.[1];
-  return !part ? '' : pose === 'sit' ? `<use href="#sit-${name}"/>` : drawn(part);
-};
-const pen = (d: string, wide = 6, extra = '') => `<path d="${d}" fill="none" stroke="${INK}" stroke-width="${wide}" stroke-linecap="round" stroke-linejoin="round" ${extra}/>`;
-
-const PIVOTS = {
-  stand: { tail: '-75px -55px', head: '15px -288px' },
-  dance: { tail: '-40px -90px', head: '-10px -275px' },
-  laugh: { tail: '-30px -90px', head: '-30px -275px' },
-  sit: { tail: '-140px -40px', head: '-30px -215px' },
-};
-type Pose = keyof typeof PIVOTS;
-/** The store art has no head under the hat. This is where it ends, for the poses whose hat flies. */
-const SKULLS: Partial<Record<Pose, { from: string; dome: string; top: number }>> = {
-  dance: { from: '-36 -386', dome: 'C-18 -408 30 -412 52 -388', top: -480 },
-  sit: { from: '-66 -338', dome: 'C-50 -364 -8 -374 18 -352', top: -430 },
-};
-/** Kept apart from the poses: a clip inside one that is hidden would hide the head of every other. */
-const SKULL_CLIPS = Object.entries(SKULLS).map(([name, { from, dome, top }]) => {
-  const left = Number(from.split(' ')[0]);
-  const right = Number(dome.split(' ').at(-2));
-  return `<clipPath id="skull-${name}"><path d="M-300 100V${top}H${left - 6}L${from}${dome}L${right + 5} ${top}H300V100Z"/></clipPath>`;
-}).join('');
-function headOf(name: Pose) {
-  const skull = SKULLS[name];
-  if (!skull) return layer(name, 'head');
-  return `<g clip-path="url(#skull-${name})">${layer(name, 'head')}</g>${pen(`M${skull.from}${skull.dome}`, 5)}`;
-}
-
-/** One pose of the store art, taken apart so its tail, its head and its hat live on their own. */
-function pose(name: Pose, steps: string, { facing = 1, life = 'breathe', face = '', hat = '', teeters = '' }: { facing?: 1 | -1; life?: string; face?: string; hat?: string; teeters?: string } = {}) {
-  const { tail, head } = PIVOTS[name];
-  return `<g class="pose keep" data-in="${steps}"><g transform="scale(${facing} 1)"><g class="struck"><g class="${teeters ? 'teeter' : ''}" ${teeters ? `data-cue="${teeters}"` : ''}><g class="${life}">
-<g class="tail" style="transform-origin:${tail}">${layer(name, 'tail')}</g>${layer(name, 'body')}
-<g class="tilt" style="transform-origin:${head}"><g class="nod-${name}" style="transform-origin:${head}">${headOf(name)}${face}${hat || layer(name, 'hat')}</g></g></g></g></g></g></g>`;
-}
-
-const DANCE_WINCE = `${pen('M-24 -347L2 -334L-22 -321', 6.5)}${pen('M56 -350L34 -337L54 -324', 6.5)}${pen('M-10 -291q7 -10 14 0t14 0t14 -1t13 -1')}<path d="M20 -318L34 -320L28 -309Z" fill="${INK}"/>${pen('M-26 -366L0 -358M54 -370L34 -361', 5)}`;
-/** The nose, the mouth and the brow of the store art stay. Only what the face feels is drawn anew. */
-const FACE_CLIPS = `<clipPath id="nose"><path d="M-4 -286H19V-266H-4Z"/></clipPath><clipPath id="muzzle"><path d="M-32 -264L-8 -285H22L40 -270V-240H-32ZM-60 -322H-24V-299H-60Z"/></clipPath>`;
-const kept = (part: string) => `<g clip-path="url(#${part})">${layer('sit', 'face')}</g>`;
-const SIT_WINCE = `${pen('M-52 -298L-25 -285L-51 -273', 6.5)}${pen('M37 -309L13 -298L36 -287', 6.5)}${kept('nose')}${pen('M-20 -247q6 -9 12 0t12 0t12 -1t12 -2')}${pen('M-54 -314L-30 -306', 5)}`;
-const eye = (x: number, y: number, wide: number, high: number) => `<path d="${blob(x, y, wide, high, x, 0.02, 10)}" fill="${INK}"/><circle cx="${x + wide * 0.32}" cy="${y - high * 0.38}" r="${wide * 0.4}" fill="${PAPER}"/>`;
-const SIT_CURIOUS = `<g class="blink" style="--n:2">${eye(-35, -283, 9, 12)}${eye(21, -297, 8, 11.5)}</g>${kept('muzzle')}`;
-
-const cat = `<g data-actor="cat"><g data-ride data-at="${PLACES('cat')}"><g data-touch="4">
-<g class="cut-out" data-in="cover" data-cue="bird">${pose('stand', 'cover')}</g>
-<g class="cut-in" data-in="cover" data-cue="bird">${pose('dance', 'cover', { life: 'groove', face: layer('dance', 'face') })}</g>
-${pose('dance', 'sour', {
-  life: 'groove stops',
-  teeters: 'sour',
-  face: `<g class="out" data-cue="sour">${layer('dance', 'face')}</g><g class="cut-in" data-cue="sour">${DANCE_WINCE}</g>`,
-  hat: `<g class="tip-hat" data-cue="hat">${layer('dance', 'hat')}</g>`,
-})}
-${pose('sit', 'pile hush match rest', {
-  facing: -1,
-  face: `<g class="keep" data-in="pile"><g class="out" data-cue="trial">${SIT_CURIOUS}</g><g class="cut-in" data-cue="trial">${SIT_WINCE}</g></g><g class="keep" data-in="hush match rest">${layer('sit', 'face')}</g>`,
-  hat: `<g class="tip-hat" data-cue="groan">${layer('sit', 'hat')}</g>`,
-})}
-<g class="cut-out" data-in="play" data-cue="leap" data-late="-0.5">${pose('sit', 'play', { facing: -1, face: layer('sit', 'face') })}</g>
-<g class="cut-in" data-in="play" data-cue="leap" data-late="-0.5">${pose('laugh', 'play', { life: 'groove' })}</g>
-</g></g></g>`;
+/** As it stands before any script runs. banjo.ts moves it from there. */
+const first = createClock(readScore(score as never)).seenThrough(() => 1);
+const cat = `<g data-actor="cat" transform="translate(${COVER_AT} ${straight(0, COVER_AT).toFixed(1)})"><g data-touch="4">${drawCat(poseAt('cover', { seen: first, under: () => (x) => straight(0, x) }))}</g></g>`;
 
 /** The second of two notes, behind the first until they are one. The title of `match` has the same: see scene.css. */
 const DOUBLE = '#a8431f';
@@ -151,10 +73,6 @@ ${POSTS.map(([x, , ear], i) => `<path d="M${x} ${ear}V${i < 2 ? 640 : 936}" stro
 ${POSTS.map(([x, y], i) => `<path d="M1240 ${straight(i, 1240).toFixed(1)}L${x} ${y}" stroke="${INK}" stroke-width="5"/><g transform="translate(${x} ${y})"><circle r="21" fill="${INK}"/><g class="${i ? '' : 'peg-post'}"><circle r="11" fill="${PAPER}"/><path d="M0 -10V10" stroke="${INK}" stroke-width="4"/></g></g>`).join('')}
 ${POSTS.map(([x, , ear], i) => `<g transform="translate(${x} ${ear})"><g class="${i ? '' : 'peg-ear'}"><path d="${blob(0, 0, 34, 27, i, 0.03, 10)}" fill="${i ? PAPER : ORANGE}" stroke="${INK}" stroke-width="8"/><path d="M-14 -8C-6 -14 4 -14 12 -10" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" opacity=".7"/></g></g>`).join('')}</g>`;
 
-/** Your hand. It is a paw too, as everyone here has one. */
-const paw = `<path d="M-84 -900L-62 -300L-68 -286L-59 -262L-56 -180L-63 -166L-54 -146L-50 -96C-80 -88 -98 -56 -86 -22C-76 8 -46 20 -24 10C-10 26 22 26 34 9C58 18 86 0 90 -32C94 -62 78 -86 54 -94L57 -150L65 -168L58 -186L62 -270L71 -288L63 -306L84 -900Z" fill="${PAPER}" stroke="${INK}" stroke-width="10" stroke-linejoin="round"/>
-${pen('M-24 10C-32 -4 -32 -20 -27 -34M34 9C40 -4 39 -20 33 -34', 8)}${pen('M-34 -120L-28 -142M-22 -116L-18 -134M32 -210L38 -232M22 -204L26 -222M-40 -330L-35 -352M30 -400L35 -424', 5)}`;
-
 const NOTE = 'M10 -8C10 4 0 12 -12 12C-24 12 -30 4 -28 -5C-26 -15 -14 -21 -2 -18L-2 -78L36 -90C40 -76 36 -64 26 -58C30 -68 26 -74 10 -68Z';
 const note = (x: number, y: number, color: string, turn = 0, size = 1) =>
   `<g transform="translate(${x} ${y}) rotate(${turn}) scale(${size})"><path d="${NOTE}" transform="translate(4 4)" fill="${color}"/><path d="${NOTE}" fill="none" stroke="${INK}" stroke-width="6" stroke-linejoin="round"/></g>`;
@@ -196,7 +114,7 @@ const discs = DISCS.map(([cue, letter, i]) => {
 const FLYING = [[-376, -150, ORANGE, -14], [-108, -400, AMBER, 8], [6, -436, PAPER, -6], [98, -440, ORANGE, 14], [-112, -236, PAPER, -18]] as const;
 const jingles = Array.from({ length: 5 }, (_, i) => `<g transform="rotate(${i * 72 + 18}) translate(0 -65)"><path d="M-17 -9L17 -10L18 9L-16 10Z" fill="${INK}"/><path d="M-12 -4H13M-12 4H13" stroke="${AMBER}" stroke-width="5" stroke-linecap="round"/></g>`).join('');
 const pandeiro = `<g class="pandeiro"><path d="${blob(5, 8, 80, 80, 3)}" fill="${INK}" opacity=".18"/><path d="${blob(0, 0, 77, 76, 5)}" fill="${ORANGE}" stroke="${INK}" stroke-width="7"/><path d="${blob(0, 0, 53, 53, 2)}" fill="${PAPER}" stroke="${INK}" stroke-width="5"/>${jingles}<path d="M-34 -14C-26 -32 -10 -38 6 -37" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round"/></g>`;
-const burst = FLYING.map(([dx, dy, color, turn], i) => `<g transform="translate(${CAST.cat.play.x} 480)"><g class="burst" data-cue="burst" style="--dx:${dx}px;--dy:${dy + 160}px"><g class="bob" style="--n:${i * 1.3}">${note(0, 0, color, turn, 1.1)}</g></g></g>`).join('');
+const burst = FLYING.map(([dx, dy, color, turn], i) => `<g transform="translate(${PLAYS_AT} 480)"><g class="burst" data-cue="burst" style="--dx:${dx}px;--dy:${dy + 160}px"><g class="bob" style="--n:${i * 1.3}">${note(0, 0, color, turn, 1.1)}</g></g></g>`).join('');
 
 const stars = Array.from({ length: 38 }, (_, i) => ({ i, x: ((i * 419) % 2300) - 500, y: 40 + ((i * 173) % 470) }))
   // Never behind the words.
@@ -209,7 +127,7 @@ const fireflies = [[780, 640], [1240, 560], [860, 930], [1110, 940], [1320, 640]
 const TAGS = [['pluck', 846, 486, 176, 44, '#ffb185'], ['pluck', 985, Math.round(straight(0, 985)) + 48, 176, 62, PAPER, 0.5]] as const;
 
 /** The line of the top string on the screen of the phone. */
-const TAPPED = '900 398';
+const TAPPED = `${SCREEN.x} ${SCREEN.y}`;
 
 /** Two names while there are two notes. When they become one, banjo.ts takes both away. */
 const tag = (text: string, i: number, [cue, x, y, ...rest]: Slip) => `<g transform="translate(${x} ${y})"><g class="folds">${slip(text, i, [cue, 0, 0, ...rest])}</g></g>`;
@@ -218,8 +136,7 @@ const tag = (text: string, i: number, [cue, x, y, ...rest]: Slip) => `<g transfo
 const invites = DISCS.map(([cue, , i]) => `<g transform="translate(829 ${straight(i, 829).toFixed(1)})"><circle class="ring again" data-cue="${cue}" r="62" fill="none" stroke="${STRINGS[i].color}" stroke-width="9"/></g>`).join('');
 const TURN: Slip = ['turn', 850, 704, 32, 122, PAPER];
 
-export const drawScene = ({ slips }: Copy) => `${SITTING}<defs>${SKULL_CLIPS}${FACE_CLIPS}</defs>
-<path class="panel" d="M640 -60L1660 -120L1580 900L700 960Z"/>
+export const drawScene = ({ slips }: Copy) => `<path class="panel" d="M640 -60L1660 -120L1580 900L700 960Z"/>
 <g data-in="rest"><g class="fade" data-cue="moon" fill="#ffedc4">${stars}</g></g>
 ${drum}
 ${hill('far', [[-1000, 690], [-420, 640], [60, 672], [380, 610], [640, 636], [900, 566], [1150, 612], [1420, 548], [1760, 590], [2700, 560]], 1)}
@@ -228,8 +145,6 @@ ${hill('mid', [[-1000, 800], [-300, 758], [180, 790], [560, 716], [840, 748], [1
 <g data-in="hush"><g transform="translate(${TAPPED})"><circle class="ring" data-cue="tap" r="52" fill="none" stroke="${ORANGE}" stroke-width="9"/></g></g>
 <g data-in="play">${burst}</g>
 ${headstock}
-<g data-in="match"><g transform="translate(1302 588)"><g class="hand-turns"><g transform="rotate(54) translate(0 26) scale(.86)">${paw}</g></g><g class="peg-ear"><path d="${blob(0, 0, 34, 27, 0, 0.03, 10)}" fill="${ORANGE}" stroke="${INK}" stroke-width="8"/></g>
-<g class="hand-turns"><g transform="rotate(54)">${[-1, 1].map((side) => `<path d="${blob(side * 45, 4, 22, 29, side + 3, 0.03, 10)}" fill="${PAPER}" stroke="${INK}" stroke-width="8"/>`).join('')}</g></g></g></g>
 <g class="strings">${STRINGS.map(string).reverse().join('')}<path class="tone" fill="none" stroke="${ORANGE}" stroke-width="30" stroke-linecap="round"/><path class="tone" fill="none" stroke="${ORANGE}" stroke-width="9" stroke-linecap="round"/></g>
 <g data-in="sour">${spikes(1302, 588, 'sour', 1)}${spikes(1010, 712, 'worse', 1.3)}${[[816, 640, -14], [862, 610, 18], [842, 664, 40]].map(([x, y, turn], i) => `<g transform="translate(${x} ${y}) rotate(${turn})"><path class="feather" data-cue="flee" data-late="${i * 0.125}" d="M0 -20C12 -12 12 8 0 20C-10 8 -10 -12 0 -20ZM0 -12V26" fill="${ORANGE}" stroke="${INK}" stroke-width="4" stroke-linejoin="round"/></g>`).join('')}</g>
 ${hill('near', [[-1000, 966], [-200, 930], [420, 958], [820, 926], [1240, 962], [1660, 920], [2700, 950]], 5)}
@@ -237,6 +152,6 @@ ${hill('near', [[-1000, 966], [-200, 930], [420, 958], [820, 926], [1240, 962], 
 <g data-in="play">${pandeiro}</g>
 <g data-in="play rest" class="keep">${discs}</g>
 <g data-in="pile">${(['account', 'trial', 'update'] as const).map((id, i) => slip(slips[id], i, SLIPS[i])).join('')}</g>
-<g data-in="hush">${falling([slips.account, slips.trial, slips.update])}<g transform="translate(${TAPPED})"><g class="tapping" data-cue="tap" data-late="-1"><g transform="rotate(204)">${paw}</g></g></g></g>
+<g data-in="hush">${falling([slips.account, slips.trial, slips.update])}</g>
 <g data-in="match">${tag(slips.banjen, 1, TAGS[0])}${tag(slips.yours, 3, TAGS[1])}${rings(1000, straight(0, 1000) + 30, 'pluck', PAPER, 90)}${rings(1000, straight(0, 1000), 'one', PAPER, 330)}${rings(1000, straight(0, 1000), 'one', ORANGE, 560)}</g>
 <g data-in="rest">${fireflies}<g transform="translate(1090 470)">${[0, 1, 2].map((i) => `<path class="purr" data-cue="purr" data-late="${i * 0.25}" d="M${24 + i * 24} -${16 + i * 9}Q${42 + i * 28} 0 ${24 + i * 24} ${16 + i * 9}" fill="none" stroke="${PAPER}" stroke-width="7" stroke-linecap="round"/>`).join('')}</g>${invites}<g class="turn">${slip(slips.turn, 0, TURN)}</g>${rings(CAST.phone.pile.x, straight(0, CAST.phone.pile.x), 'away', PAPER, 70)}</g>`;
