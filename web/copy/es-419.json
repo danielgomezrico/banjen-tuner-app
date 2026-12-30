@@ -3,8 +3,8 @@
   "path": "es/",
   "store": "es_419",
   "name": "Español (Latinoamérica)",
-  "title": "Banjen: afina tu banjo de oído",
-  "description": "Toca una cuerda, escucha la nota y gira la clavija hasta que los dos sonidos sean uno. Afinador de banjo gratis para Android y iPhone. Sin micrófono, sin internet, sin registro.",
+  "title": "Afinador de Banjo: Afina de Oído | Banjen",
+  "description": "Afinador de banjo gratis de oído para banjo de 4 y 5 cuerdas y cavaquinho en Android y iPhone. Toca una cuerda, escucha el tono sin micrófono, sin internet y sin cuenta.",
   "aria": "Cómo se afina un banjo con Banjen",
   "skip": "Saltar la historia",
   "steps": {
@@ -90,7 +90,7 @@
   "after": {
     "tunings": "Tu afinación debe de estar aquí.",
     "names": {
-      "standard": "Estándar",
+      "standard": "Estándar y cavaquinho",
       "plectrum": "Plectrum",
       "chicago": "Chicago",
       "openG": "5 cuerdas, sol abierto",
@@ -120,6 +120,14 @@
       [
         "¿Voy a romper una cuerda?",
         "Sube despacio y nunca fuerces la clavija. Si la cuerda está muy por encima de la nota, aflójala primero y vuelve a subir."
+      ],
+      [
+        "¿Sirve para cavaquinho?",
+        "Sí. El cavaquinho y el banjo de 4 cuerdas comparten la afinación Re, Sol, Si, Re (DGBD). Las cuatro notas funcionan tal cual."
+      ],
+      [
+        "¿Puedo afinar a La=432 Hz?",
+        "Sí. Ajusta la frecuencia de referencia entre A=432 Hz y A=446 Hz en los ajustes."
       ],
       [
         "¿Hay versión para iPhone?",

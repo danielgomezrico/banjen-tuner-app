@@ -12,7 +12,7 @@ await rm('dist', { recursive: true, force: true });
 await mkdir('dist', { recursive: true });
 const [, page] = await Promise.all([
   build({ entryPoints: ['src/main.ts'], bundle: true, format: 'esm', target: 'es2022', minify: true, outfile: 'dist/main.js' }),
-  build({ entryPoints: ['src/page.ts'], bundle: true, format: 'esm', write: false }),
+  build({ entryPoints: ['src/page.ts'], bundle: true, platform: 'node', format: 'esm', write: false }),
   build({ stdin: { contents: '@import "./src/story/story.css";@import "./src/scene.css";', loader: 'css', resolveDir: '.' }, bundle: true, minify: true, external: ['fonts/*', '*.png'], outfile: 'dist/style.css' }),
   cp('public', 'dist', { recursive: true, filter: (path) => !path.includes('.traces') }),
 ]);

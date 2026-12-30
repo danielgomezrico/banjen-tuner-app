@@ -3,8 +3,8 @@
   "path": "",
   "store": "en",
   "name": "English",
-  "title": "Banjen: tune your banjo by ear",
-  "description": "Tap a string, hear the note, turn the peg until the two sounds become one. A free banjo tuner for Android and iPhone. No microphone needed, no internet, no account.",
+  "title": "Banjo Tuner: Tune by Ear | Banjen",
+  "description": "Free banjo tuner by ear for 4-string and 5-string banjo and cavaquinho on Android and iPhone. Tap a string, hear a steady tone, match it offline. No microphone, no account.",
   "aria": "How a banjo gets in tune with Banjen",
   "skip": "Skip the story",
   "steps": {
@@ -90,12 +90,12 @@
   "after": {
     "tunings": "Your banjo is probably in here.",
     "names": {
-      "standard": "Standard",
+      "standard": "Standard & cavaquinho",
       "plectrum": "Plectrum",
       "chicago": "Chicago",
       "openG": "5-string, open G",
       "doubleC": "5-string, double C",
-      "modal": "5-string, modal",
+      "modal": "5-string, modal (sawmill)",
       "dropC": "5-string, drop C",
       "openD": "5-string, open D"
     },
@@ -120,6 +120,14 @@
       [
         "Will I break a string?",
         "Go up slowly and never force the peg. If a string is far above the note, loosen it first and come back up."
+      ],
+      [
+        "Does it work for cavaquinho?",
+        "Yes. A cavaquinho and a 4-string banjo share D, G, B, D tuning. The four buttons match out of the box."
+      ],
+      [
+        "Can I tune to A=432 Hz?",
+        "Yes. Set the reference pitch anywhere from A=432 Hz to A=446 Hz in Settings."
       ],
       [
         "Is there an iPhone version?",

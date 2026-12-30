@@ -3,8 +3,8 @@
   "path": "pt/",
   "store": "pt_BR",
   "name": "Português (Brasil)",
-  "title": "Banjen: afine seu banjo de ouvido",
-  "description": "Toque numa corda, ouça a nota e gire a tarraxa até os dois sons virarem um só. Afinador de banjo grátis para Android e iPhone. Não precisa de microfone, internet nem cadastro.",
+  "title": "Afinador de Cavaquinho e Banjo: Afine de Ouvido | Banjen",
+  "description": "Afinador de cavaquinho, cavaco e banjo grátis para Android e iPhone. Toque numa corda, ouça a nota em Ré-Sol-Si-Ré (DGBD) e afine de ouvido, sem microfone e offline.",
   "aria": "Como um banjo fica afinado com o Banjen",
   "skip": "Pular a história",
   "steps": {
@@ -90,7 +90,7 @@
   "after": {
     "tunings": "A sua afinação deve estar aqui.",
     "names": {
-      "standard": "Padrão",
+      "standard": "Padrão e cavaquinho",
       "plectrum": "Plectrum",
       "chicago": "Chicago",
       "openG": "5 cordas, Sol aberto",
@@ -120,6 +120,14 @@
       [
         "Vou arrebentar uma corda?",
         "Suba devagar e nunca force a tarraxa. Se a corda estiver muito acima da nota, afrouxe primeiro e volte a subir."
+      ],
+      [
+        "Serve para cavaquinho?",
+        "Sim. O cavaquinho e o banjo de 4 cordas usam a mesma afinação Ré, Sol, Si, Ré (DGBD). É só abrir e afinar para a roda de samba, pagode ou choro."
+      ],
+      [
+        "Dá para ajustar o Lá em 432 Hz?",
+        "Sim. Ajuste a frequência de referência de A=432 Hz até A=446 Hz nas configurações."
       ],
       [
         "Tem para iPhone?",
