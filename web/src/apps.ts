@@ -18,18 +18,19 @@ const ADMOB_PUBLISHER = 'pub-1572359805006702';
 const PLAY = `https://play.google.com/store/apps/details?id=${ANDROID.id}`;
 const APP_STORE = `https://apps.apple.com/app/id${IOS.id}`;
 
-/** One campaign for the whole site: the stores hide campaigns with few visits. `from` tells its links apart. */
 const CAMPAIGN = 'landing';
-const utm = (from: string) => ({ utm_source: 'banjen.app', utm_medium: 'website', utm_campaign: CAMPAIGN, utm_content: from });
+const utm = (campaign: string, content: string) => ({ utm_source: 'banjen.app', utm_medium: 'website', utm_campaign: campaign, utm_content: content });
 const query = (values: Record<string, string>) => new URLSearchParams(values).toString();
 
-/** Play Console reads the tags from the address; `referrer` is what an install keeps. */
-export const playLink = (from: string, hl?: string) =>
-  `${PLAY}&${query({ ...(hl && { hl }), ...utm(from), referrer: query(utm(from)) })}`;
+/** Play Console reports only source and campaign, so the campaign names the button. It reads them from the address; `referrer` is what an install keeps. */
+export function playLink(place: string, page?: { lang: string; store: string }) {
+  const tags = utm(`${CAMPAIGN}-${place}`, page ? `${page.lang}-${place}` : place);
+  return `${PLAY}&${query({ ...(page && { hl: page.store }), ...tags, referrer: query(tags) })}`;
+}
 
-/** App Store Connect reads no UTM, only these. */
+/** App Store Connect reads no UTM, only these. One campaign for all links: it hides each one until it has 5 installs. */
 const APPLE_TAGS = { pt: IOS.provider, ct: CAMPAIGN, mt: '8' };
-export const appStoreLink = (from: string) => `${APP_STORE}?${query({ ...utm(from), ...APPLE_TAGS })}`;
+export const appStoreLink = (from: string) => `${APP_STORE}?${query({ ...utm(CAMPAIGN, from), ...APPLE_TAGS })}`;
 
 type Page = { lang: string; path: string; title: string; description: string };
 
