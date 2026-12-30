@@ -67,9 +67,10 @@ forward. That they come early is documented (Naveda et al. 2011, doi:10.1080/092
 - `.well-known/apple-app-site-association`: iOS Universal Links. Works once the app has the Associated Domains entitlement.
 - `app-ads.txt`: AdMob seller file. Both store listings name `banjen.app` as their website.
 - `manifest.webmanifest`: makes Chrome on Android offer the Play app. `src/install.ts` opens that offer from the page's own button.
-- Campaign tags: `playLink` and `appStoreLink`. Google Play shows them as `utm_source` and `utm_campaign` in Play Console, and an
-  install keeps them in `referrer`. `utm_content` is `<language>-<place>`. The App Store ignores UTM: it reads `ct`, next to
-  the account's provider token (`pt`). App Store Connect shows them under Analytics > Acquisition > Campaigns after 5 installs.
+- Campaign tags: `playLink` and `appStoreLink`. Play Console reports `utm_source` (`banjen.app`, the whole site) and `utm_campaign`
+  (`landing-<place>`, the button: `cover`, `rest`, `dock`, `end`, `install-prompt`), and an install keeps them in `referrer`.
+  `utm_content` is `<language>-<place>`. The App Store ignores UTM: it reads `ct`, always `landing`, next to the account's
+  provider token (`pt`). App Store Connect shows it under Analytics > Acquisition > Campaigns after 5 installs.
 - `apple-itunes-app` tag (Safari's app banner), `MobileApplication` data, `robots.txt`, `sitemap.xml`.
 
 ## Checks

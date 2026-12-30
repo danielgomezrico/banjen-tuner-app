@@ -13,8 +13,9 @@ async function links(expect) {
 
 /** Every way to a store says where it came from, on an iPhone too, and in the prompt of Chrome on Android. */
 async function tags(expect) {
-  const read = `async () => { const tagged = (search) => search.get('utm_source') === 'banjen.app' && search.get('utm_medium') === 'website' && search.get('utm_campaign') === 'landing' && !!search.get('utm_content');
-    const ok = (href) => { const { host, searchParams } = new URL(href); return tagged(searchParams) && (host === 'apps.apple.com' ? searchParams.get('ct') === 'landing' && searchParams.get('pt') === '129047011' : tagged(new URLSearchParams(searchParams.get('referrer')))); };
+  const read = `async () => { const tagged = (search, campaign) => search.get('utm_source') === 'banjen.app' && search.get('utm_medium') === 'website' && !!search.get('utm_content') && search.get('utm_campaign') === campaign(search.get('utm_content'));
+    const whole = () => 'landing', button = (content) => 'landing-' + /(cover|rest|dock|end|install-prompt)$/.exec(content)?.[0];
+    const ok = (href) => { const { host, searchParams } = new URL(href); return host === 'apps.apple.com' ? tagged(searchParams, whole) && searchParams.get('ct') === 'landing' && searchParams.get('pt') === '129047011' : tagged(searchParams, button) && tagged(new URLSearchParams(searchParams.get('referrer')), button); };
     const { related_applications: apps } = await (await fetch('manifest.webmanifest')).json(); const all = (selector) => [...document.querySelectorAll(selector)].map(({ href }) => href), links = all('.cta,.get');
     return { links, banner: document.querySelector('[name=apple-itunes-app]').content, story: all('.story [data-store]'), bad: [...links, ...apps.map(({ url }) => url)].filter((href) => !ok(href)) }; }`;
   const [other, iphone] = [await visit('tags', read), await visit('tags-iphone', read, '--user-agent=iPhone')];

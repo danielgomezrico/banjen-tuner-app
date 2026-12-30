@@ -33,10 +33,7 @@ export function drawPage(copy: Page, locales: Page[], site: string) {
   const root = copy.path ? '../' : '';
   const href = (url: string) => url.replaceAll('&', '&amp;');
   /** A link to Google Play that install.ts turns into the App Store's on an iPhone. */
-  const store = (place: string) => {
-    const from = `${copy.lang}-${place}`;
-    return `data-store="${href(appStoreLink(from))}" href="${href(playLink(from, copy.store))}"`;
-  };
+  const store = (place: string) => `data-store="${href(appStoreLink(`${copy.lang}-${place}`))}" href="${href(playLink(place, copy))}"`;
   // The drawn strings answer a finger. These lie on them for the keyboard and for screen readers; banjo.ts keeps them in place.
   const strings = `<div role="group" aria-label="${copy.strings.label}">${copy.strings.each.map((name, i) => `<button type="button" class="string" data-of="${3 - i}" aria-label="${name}"></button>`).join('')}</div>`;
   const steps = score.steps.map(({ id }, i) => {
