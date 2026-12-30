@@ -14,7 +14,8 @@ async function links(expect) {
 /** Every way to a store says where it came from, on an iPhone too, and in the prompt of Chrome on Android. */
 async function tags(expect) {
   const read = `async () => { const tagged = (search, campaign) => search.get('utm_source') === 'banjen.app' && search.get('utm_medium') === 'website' && !!search.get('utm_content') && search.get('utm_campaign') === campaign(search.get('utm_content'));
-    const whole = () => 'landing', button = (content) => 'landing-' + /(cover|rest|dock|end|install-prompt)$/.exec(content)?.[0];
+    const step = () => 'landing-anim-step' + (1 + [...document.querySelectorAll('.step')].findIndex((el) => el.classList.contains('on')));
+    const whole = () => 'landing', button = (content) => ({ cover: 'landing-anim-step1', rest: 'landing-anim-step7', dock: step(), end: 'landing-end', 'install-prompt': 'landing-install-prompt' })[/(cover|rest|dock|end|install-prompt)$/.exec(content)?.[0]];
     const ok = (href) => { const { host, searchParams } = new URL(href); return host === 'apps.apple.com' ? tagged(searchParams, whole) && searchParams.get('ct') === 'landing' && searchParams.get('pt') === '129047011' : tagged(searchParams, button) && tagged(new URLSearchParams(searchParams.get('referrer')), button); };
     const { related_applications: apps } = await (await fetch('manifest.webmanifest')).json(); const all = (selector) => [...document.querySelectorAll(selector)].map(({ href }) => href), links = all('.cta,.get');
     return { links, banner: document.querySelector('[name=apple-itunes-app]').content, story: all('.story [data-store]'), bad: [...links, ...apps.map(({ url }) => url)].filter((href) => !ok(href)) }; }`;
@@ -22,6 +23,16 @@ async function tags(expect) {
   expect('every way to a store is tagged', other.links.length === 5 && !other.bad.length, other);
   expect('the banner of Safari is tagged', iphone.banner === 'app-id=6788381631, affiliate-data=pt=129047011&ct=landing&mt=8', iphone.banner);
   expect('an iPhone gets tagged App Store links', !iphone.bad.length && iphone.story.length === 3 && iphone.story.every((href) => href.startsWith(STORES[1])), iphone);
+}
+
+/** The link that stays through the story counts for the step on screen, going on and going back. */
+async function steps(expect) {
+  const read = `async () => { const seen = []; for (const id of ['cover', 'sour', 'pile', 'hush', 'match', 'play', 'rest', 'hush', 'cover']) { await window.lab.freeze(id, 1);
+    const { host, searchParams } = new URL(document.querySelector('[data-dock]').href); seen.push([host, searchParams.get('utm_campaign'), new URLSearchParams(searchParams.get('referrer') ?? '').get('utm_campaign')].join(' ')); }
+    return seen; }`;
+  const [other, iphone] = [await visit('steps', read), await visit('steps-iphone', read, '--user-agent=iPhone')];
+  expect('the link that stays names the step on screen', other.join() === [1, 2, 3, 4, 5, 6, 7, 4, 1].map((n) => `play.google.com landing-anim-step${n} landing-anim-step${n}`).join(), other);
+  expect('on an iPhone it stays in the one campaign', iphone.length === 9 && iphone.every((link) => link === 'apps.apple.com landing '), iphone);
 }
 
 /** Every drawn number on the beats where a voice has not entered yet, plays, and repeats. */
@@ -95,4 +106,4 @@ async function phone(expect) {
   expect('the two titles become one', seen.apart[0] > 0.3 && seen.apart[3] < 0.2 && Math.abs(seen.apart[4]) < 0.01, seen.apart);
 }
 
-await check([links, taps, phone, tags, drawing, strokes, invitation, languages, wayOn, calm]);
+await check([links, taps, phone, tags, steps, drawing, strokes, invitation, languages, wayOn, calm]);

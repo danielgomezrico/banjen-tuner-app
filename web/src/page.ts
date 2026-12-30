@@ -1,5 +1,6 @@
 import type en from '../copy/en.json';
 import { appStoreLink, appTags, playLink } from './apps';
+import { stepCampaign } from './campaign';
 import { hreflang } from './languages';
 import score from './score.json';
 import { drawScene } from './scene';
@@ -33,7 +34,7 @@ export function drawPage(copy: Page, locales: Page[], site: string) {
   const root = copy.path ? '../' : '';
   const href = (url: string) => url.replaceAll('&', '&amp;');
   /** A link to Google Play that install.ts turns into the App Store's on an iPhone. */
-  const store = (place: string) => `data-store="${href(appStoreLink(`${copy.lang}-${place}`))}" href="${href(playLink(place, copy))}"`;
+  const store = (place: string, campaign?: string) => `data-store="${href(appStoreLink(`${copy.lang}-${place}`))}" href="${href(playLink(place, copy, campaign))}"`;
   // The drawn strings answer a finger. These lie on them for the keyboard and for screen readers; banjo.ts keeps them in place.
   const strings = `<div role="group" aria-label="${copy.strings.label}">${copy.strings.each.map((name, i) => `<button type="button" class="string" data-of="${3 - i}" aria-label="${name}"></button>`).join('')}</div>`;
   const steps = score.steps.map(({ id }, i) => {
@@ -41,7 +42,7 @@ export function drawPage(copy: Page, locales: Page[], site: string) {
     const title = i ? 'h2' : 'h1';
     return `<article class="step${i ? '' : ' on'}" data-step-id="${id}" data-tone="${DARK.includes(id) ? 'dark' : 'light'}" data-name="${step.name}" data-scene="${step.scene}" aria-labelledby="title-${id}"><div class="caption"${i === 2 ? ' data-cue="phone" data-late="-0.8"' : ''}>
 <${title} id="title-${id}" data-words>${step.title}</${title}><p class="line" style="--after:.4">${id === 'play' ? nameNotes(step.line) : step.line}</p>
-${step.cta ? `<a class="cta line" data-cue="cta" ${store(id)}>${step.cta}</a>` : ''}${step.small ? `<p class="small line" style="--after:.6">${step.small}</p>` : ''}</div>${id === 'rest' ? strings : ''}</article>`;
+${step.cta ? `<a class="cta line" data-cue="cta" ${store(id, stepCampaign(i + 1))}>${step.cta}</a>` : ''}${step.small ? `<p class="small line" style="--after:.6">${step.small}</p>` : ''}</div>${id === 'rest' ? strings : ''}</article>`;
   });
   const links = locales.map(({ lang, path, name }) => `<a href="${root || './'}${path}" lang="${lang}" hreflang="${lang}"${lang === copy.lang ? ' aria-current="page"' : ''}>${name}</a>`).join('');
   const { after } = copy;
@@ -71,7 +72,7 @@ ${LIVE}
 <span class="brand">BANJEN</span>
 <div class="langs"><a class="own" hidden></a><button type="button" popovertarget="languages" aria-label="${copy.languages}: ${copy.name}"><span>${copy.name.replace(/ \(.*/, '')}</span><svg viewBox="0 0 12 8" aria-hidden="true"><path d="M1 1.500L6 6.500L11 1.500" fill="none" stroke="currentColor" stroke-width="2.500"/></svg></button></div>
 ${steps.join('\n')}
-<a class="get" data-dock ${store('dock')}>${copy.get}</a>
+<a class="get" data-dock ${store('dock', stepCampaign(1))}>${copy.get}</a>
 <div class="world">
 ${score.steps.map(({ id }, i) => `<div class="sky ${SKIES[i]}${i ? '' : ' on'}" data-in="${id}"></div>`).join('')}
 <div class="rig"><div class="camera"><div class="jolt"><svg class="scene" viewBox="0 0 1600 1000" role="img" aria-label="${copy.steps.cover.scene}">${drawScene(copy as never)}</svg></div></div></div>
