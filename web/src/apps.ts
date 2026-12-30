@@ -22,9 +22,9 @@ const CAMPAIGN = 'landing';
 const utm = (campaign: string, content: string) => ({ utm_source: 'banjen.app', utm_medium: 'website', utm_campaign: campaign, utm_content: content });
 const query = (values: Record<string, string>) => new URLSearchParams(values).toString();
 
-/** Play Console reports only source and campaign, so the campaign names the button. It reads them from the address; `referrer` is what an install keeps. */
-export function playLink(place: string, page?: { lang: string; store: string }) {
-  const tags = utm(`${CAMPAIGN}-${place}`, page ? `${page.lang}-${place}` : place);
+/** Play Console reports only source and campaign, so the campaign says where the button was. It reads them from the address; `referrer` is what an install keeps. */
+export function playLink(place: string, page?: { lang: string; store: string }, campaign = `${CAMPAIGN}-${place}`) {
+  const tags = utm(campaign, page ? `${page.lang}-${place}` : place);
   return `${PLAY}&${query({ ...(page && { hl: page.store }), ...tags, referrer: query(tags) })}`;
 }
 
