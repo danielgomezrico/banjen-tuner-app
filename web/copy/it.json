@@ -32,13 +32,13 @@
       "name": "Una nota",
       "title": "Solo la nota, per favore.",
       "line": "Un tocco, un suono fermo. Non smette, e hai le mani libere.",
-      "scene": "Gli avvisi cadono. Il gatto si allunga, tocca il telefono una volta e una corda si illumina. Porta una zampa all’orecchio per ascoltare."
+      "scene": "Gli avvisi cadono. Una zampa tocca il telefono una volta e una corda si illumina."
     },
     "match": {
       "name": "L’incontro",
       "title": "Gira finché due diventano uno.",
       "line": "Il battimento rallenta mentre ti avvicini. Quando sparisce, ci sei.",
-      "scene": "Il gatto pizzica la sua corda allentata e gira la chiavetta a occhi chiusi finché la nota del telefono e quella della corda diventano una sola. Salta di gioia."
+      "scene": "Una zampa gira la chiavetta finché la nota del telefono e quella della corda diventano una sola."
     },
     "play": {
       "name": "Accordato",
@@ -51,7 +51,7 @@
       "title": "Ora metti via il telefono.",
       "line": "Il banjo è pronto. Tocca le corde.",
       "cta": "Scarica Banjen, gratis",
-      "scene": "È notte. Il telefono cade fuori dallo schermo. Il gatto, seduto sulla corda più in alto, suona piano il banjo."
+      "scene": "È notte. Il telefono cade fuori dallo schermo e il gatto riposa sulle quattro corde."
     }
   },
   "slips": {

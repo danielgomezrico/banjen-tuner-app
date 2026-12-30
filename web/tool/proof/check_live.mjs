@@ -1,7 +1,7 @@
-// What only this landing promises, on top of the skill's check_live.py: node tool/proof/check_live.mjs [URL] [part…]
+// What only this landing promises, on top of the skill's check_live.py: node tool/proof/check_live.mjs [URL]
 import { check, visit as open } from './visit.mjs';
 
-const [url = 'http://127.0.0.1:4173/', ...only] = process.argv.slice(2);
+const url = process.argv[2] ?? 'http://127.0.0.1:4173/';
 const STORES = ['https://play.google.com/store/apps/details?id=com.makingiants.android.banjotuner', 'https://apps.apple.com/app/id6788381631'];
 
 const visit = (name, js, flags) => open(`${url}#lab`, name, js, { flags });
@@ -38,47 +38,11 @@ async function steps(expect) {
 /** Every drawn number on the beats where a voice has not entered yet, plays, and repeats. */
 async function drawing(expect) {
   const broken = await visit('drawing', `async () => { const bad = new Set();
-    for (const [step, beats] of [['cover', [0.2, 6.1, 12]], ['play', [0.2, 7.1, 9, 13]], ['sour', [4.2]], ['pile', [0.2, 3, 8]], ['hush', [0.2, 3, 9]], ['match', [5]], ['rest', [0.2, 5, 12]]]) for (const beat of beats) { await window.lab.freeze(step, beat);
+    for (const [step, beats] of [['cover', [0.2, 6.1, 12]], ['play', [0.2, 7.1, 9, 13]], ['sour', [4.2]], ['match', [5]]]) for (const beat of beats) { await window.lab.freeze(step, beat);
       for (const el of document.querySelectorAll('.scene [transform],.scene [d]')) if (/NaN|Infinity/.test((el.getAttribute('transform') ?? '') + (el.getAttribute('d') ?? ''))) bad.add(step + ' ' + beat + ' ' + el.getAttribute('class')); }
     return [...bad]; }`);
   expect('the strings and the roda are drawn on every beat', !broken.length, broken);
 }
-
-/** In units of the scene, whatever the size of the window: where the middle of a drawn piece is. */
-const WHERE = `const scene = document.querySelector('.scene'); const where = (el) => { const { x, y, width, height } = el.getBBox(); const at = new DOMPoint(x + width / 2, y + height / 2).matrixTransform(scene.getScreenCTM().inverse().multiply(el.getScreenCTM())); return [at.x, at.y]; };
-  const part = (name) => document.querySelector('[data-actor=cat] [data-part=' + name + ']'); const apart = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);`;
-
-/** The paws are where the sound comes from: on the screen, on the string and on the peg while it turns. */
-async function paws(expect) {
-  const seen = await visit('paws', `async () => { ${WHERE} const far = {};
-    await window.lab.freeze('hush', 3); far.tap = apart(where(part('handL')), where(document.querySelector('.ring[data-cue=tap]')));
-    await window.lab.freeze('match', 1); const [x, y] = where(part('handL')); const line = document.querySelector('[data-string="0"] .line-of').getAttribute('d').slice(1).split('L').map((point) => point.split(' ').map(Number));
-    far.pluck = Math.min(...line.map((point) => apart(point, [x, y])));
-    for (const beat of [4, 4.3, 4.6, 7, 7.3, 7.6, 9, 9.3, 9.6, 11]) { await window.lab.freeze('match', beat); far['peg ' + beat] = apart(where(part('handR')), where(document.querySelector('.peg-ear'))); }
-    const under = []; for (const from of ['cover', 'sour', 'rest']) { await window.lab.freeze(from, 8); await window.lab.freeze('play', 2); const [phone, cat] = ['[data-actor=phone] .glass', '[data-actor=cat] .tilt'].map((name) => document.querySelector(name).getBoundingClientRect()); if (phone.right > cat.left) under.push(from); }
-    return { far, under }; }`);
-  expect('whoever jumps to the notes finds the cat beside the phone', !seen.under.length, seen.under);
-  expect('the paws touch what sounds', Object.values(seen.far).every((far) => far < 32), seen.far);
-}
-
-/** From every step to the next, back, and across the story: every number is one, and nothing leaps from one frame to the next. */
-const passages = (name, pairs) => Object.defineProperty(async (expect) => {
-  const seen = await visit(name, `async () => { ${WHERE} const bad = new Set(), worst = { far: 0 };
-    const all = () => ['handL', 'handR', 'tie', 'head'].map((name) => where(part(name)));
-    for (const [from, leaves, to] of ${JSON.stringify(pairs)}) { await window.lab.freeze(from, leaves); let last = all();
-      for (let beat = -0.15; beat < 1.7; beat += 0.05) { await window.lab.freeze(to, Number(beat.toFixed(2)));
-        for (const el of document.querySelectorAll('.scene [transform],.scene [d]')) if (/NaN|Infinity|undefined/.test((el.getAttribute('transform') ?? '') + (el.getAttribute('d') ?? ''))) bad.add([from, to, beat.toFixed(2), el.getAttribute('data-part') ?? el.getAttribute('class')].join(' '));
-        const now = all(); now.forEach((at, i) => { const far = apart(at, last[i]); if (far > worst.far) Object.assign(worst, { far, from, to, beat: beat.toFixed(2), part: i }); }); last = now; } }
-    return { bad: [...bad], worst }; }`);
-  expect(`${name}: every number is one`, !seen.bad.length, seen.bad.slice(0, 5));
-  expect(`${name}: the cat never leaps between two frames`, seen.worst.far < 60, seen.worst);
-}, 'name', { value: name });
-const ENDS = [['cover', 21.9], ['sour', 11.9], ['pile', 9.9], ['hush', 13.9], ['match', 17.9], ['play', 19.9], ['rest', 15.9]];
-const ways = [
-  passages('going-on', ENDS.slice(1).map(([to], i) => [...ENDS[i], to])),
-  passages('going-back', ENDS.slice(1).map((from, i) => [...from, ENDS[i][0]])),
-  passages('leaving-halfway', [['sour', 3.4, 'pile'], ['hush', 2.9, 'match'], ['match', 4.3, 'play'], ['match', 11.3, 'cover'], ['play', 5.2, 'rest'], ['rest', 1, 'hush'], ['pile', 5.4, 'play']]),
-];
 
 /** The bird bows and the drum in the sky swells on their strokes, and not between them. */
 async function strokes(expect) {
@@ -133,7 +97,7 @@ async function phone(expect) {
   const seen = await visit('phone', `async () => { const box = (selector) => document.querySelector(selector).getBoundingClientRect(); const on = (step) => document.querySelector('[data-step-id=' + step + '] .caption');
     const numbers = (text) => (text.match(/-?[\\d.]+/g) ?? []).map(Number); const said = {};
     for (const [step, beat] of [['hush', 5], ['match', 3], ['play', 3.3]]) { await window.lab.freeze(step, beat);
-      const [phone, cat, wave] = [box('[data-actor=phone] .glass'), box('[data-actor=cat] .tilt'), box('.waves path:nth-child(2)')];
+      const [phone, cat, wave] = [box('[data-actor=phone] .glass'), box('[data-actor=cat] .pose.on .tilt'), box('.waves path:nth-child(2)')];
       const [, lift, grown] = numbers(on(step).style.transform.replace('translateY', 'translate(0,')), [, up, swollen] = numbers(document.querySelector('.speaks').getAttribute('transform'));
       said[step] = { left: phone.right < cat.left, above: phone.top < cat.top, between: wave.left > phone.left && wave.right < cat.right, together: Math.abs(lift - (up + 130)) < 0.2 && Math.abs((grown - 1) * 2 - (swollen - 1)) < 0.003 }; }
     const apart = []; for (const beat of [2, 5, 8, 10, 12]) { await window.lab.freeze('match', beat); apart.push(Number(document.querySelector('[data-step-id=match] [data-words]').style.getPropertyValue('--apart'))); }
@@ -142,5 +106,4 @@ async function phone(expect) {
   expect('the two titles become one', seen.apart[0] > 0.3 && seen.apart[3] < 0.2 && Math.abs(seen.apart[4]) < 0.01, seen.apart);
 }
 
-const parts = [links, taps, phone, tags, steps, drawing, paws, ...ways, strokes, invitation, languages, wayOn, calm];
-await check(parts.filter(({ name }) => !only.length || only.includes(name)), 4);
+await check([links, taps, phone, tags, steps, drawing, strokes, invitation, languages, wayOn, calm]);

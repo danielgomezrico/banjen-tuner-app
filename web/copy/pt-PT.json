@@ -32,13 +32,13 @@
       "name": "Uma nota",
       "title": "Só a nota, por favor.",
       "line": "Um toque, um som contínuo. Não se cala, e fica com as mãos livres.",
-      "scene": "Os avisos caem. O gato estica-se, toca uma vez no telemóvel e uma corda acende-se. Leva uma pata à orelha para ouvir."
+      "scene": "Os avisos caem. Uma pata toca uma vez no telemóvel e uma corda acende-se."
     },
     "match": {
       "name": "O encontro",
       "title": "Rode até dois serem um.",
       "line": "O batimento abranda à medida que se aproxima. Quando desaparece, está afinado.",
-      "scene": "O gato belisca a corda frouxa e roda a cravelha de olhos fechados até a nota do telemóvel e a da corda serem uma só. Salta de alegria."
+      "scene": "Uma pata roda a cravelha até a nota do telemóvel e a da corda serem uma só."
     },
     "play": {
       "name": "Afinado",
@@ -51,7 +51,7 @@
       "title": "Agora guarde o telemóvel.",
       "line": "O banjo está pronto. Toque nas cordas.",
       "cta": "Obter o Banjen, grátis",
-      "scene": "É noite. O telemóvel cai para fora do ecrã. O gato, sentado na corda de cima, toca banjo baixinho."
+      "scene": "É noite. O telemóvel cai para fora do ecrã e o gato descansa sobre as quatro cordas."
     }
   },
   "slips": {

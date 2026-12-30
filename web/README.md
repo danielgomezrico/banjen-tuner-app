@@ -16,6 +16,7 @@ npm run deploy       # builds for banjen.app and publishes it (`npx wrangler log
 npm run check        # asks the published site for every page and store file
 npm run serve        # http://127.0.0.1:4173/
 npm run sound        # public/music/ from src/score.json and tool/sound/soundtrack.py (uv, ffmpeg, earshot)
+npm run cat          # src/cat.ts, traced from the store art
 ```
 
 From the repo root, `make deploy-web` installs, deploys and checks in one go.
@@ -27,16 +28,6 @@ From the repo root, `make deploy-web` installs, deploys and checks in one go.
 The phone hangs at the top left, next to the words, and what it sounds travels to the cat. `speak` in `src/banjo.ts` moves both
 as one: they float and swell together, the title of `match` has a double that closes as the wobble slows, and each note name
 in `play` hops when the phone sounds it.
-
-## The cat
-
-One drawing that moves, not a set of poses. `src/cat-motion.ts` says what it does on each beat and is the only thing that moves
-it; `src/cat-rig.ts` turns that into limbs that bend and reach; `src/cat-drawing.ts` is its first markup. The head is the
-store art (`src/cat-head.json`, from `scripts/store-images/trace_cat.py`), the rest is drawn by the code. The body faces the
-reader and only the head turns, so no step needs a mirrored cat. The store images keep the traced poses.
-
-A step starts from whatever the cat was doing, and its paws are on the phone, the string and the peg when those sound:
-`tool/proof/check_live.mjs` measures both.
 
 ## Languages
 

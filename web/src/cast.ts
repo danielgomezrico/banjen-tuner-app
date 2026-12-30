@@ -5,8 +5,17 @@ const on = (x: number) => ({ x, y: straight(0, x) });
 
 const ALOFT = { x: 850, y: 476, turn: 7 };
 
-/** Where each one stands on the top string. banjo.ts lets the string carry them. The cat walks by itself: cat-motion.ts. */
+/** Where each one stands on the top string. banjo.ts lets the string carry them. */
 export const CAST: Cast = {
+  cat: {
+    cover: on(1040),
+    sour: { ...on(1010), on: 'strum', how: 'hop', beats: 1.2 },
+    pile: { ...on(1118), how: 'glide', beats: 0.6 },
+    hush: on(1118),
+    match: on(1118),
+    play: { ...on(1088), on: 'leap', how: 'hop', beats: 1.2 },
+    rest: on(1088),
+  },
   phone: {
     cover: { x: 852, y: -620, turn: -24 },
     sour: { x: 852, y: -620, turn: -24 },
