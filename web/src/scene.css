@@ -132,7 +132,7 @@ h1,h2,h3,p,ul,dl,dd{margin:0;padding:0}
 .story:not([data-live]) .string{display:none}
 .said{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 .skip{position:fixed;z-index:9;left:max(24px,5vw);top:8px;padding:12px 20px;border-radius:3px;background:#3a1c12;color:#fff8ea;font-weight:700;font-size:18px;text-decoration:none}
-.skip:not(:focus){clip-path:inset(50%);pointer-events:none}
+.skip:not(:focus){translate:0 -200%;clip-path:inset(50%);pointer-events:none}
 .skip:focus{outline:3px solid #fff8ea;outline-offset:-7px}
 .after:focus{outline:0}
 .after a:focus-visible,.foot a:focus-visible{outline:3px solid #3a1c12;outline-offset:4px}

@@ -1,5 +1,5 @@
 import type en from '../copy/en.json';
-import { appStoreLink, appTags, playLink } from './apps';
+import { LIVE_JS, REPO, appStoreLink, appTags, playLink } from './apps';
 import { stepCampaign } from './campaign';
 import { hreflang } from './languages';
 import score from './score.json';
@@ -7,9 +7,7 @@ import { drawScene } from './scene';
 import { STRINGS } from './wire';
 
 export type Page = typeof en;
-/** Before the first paint: set by main.js alone, the first step would jump from its place in a plain page to the full screen. */
-const LIVE = "<script>document.currentScript.parentElement.dataset.live=''</script>";
-const REPO = 'https://github.com/danielgomezrico/banjen-tuner-app';
+const LIVE = `<script>${LIVE_JS}</script>`;
 const DARK = ['hush', 'match', 'rest'];
 const SKIES = ['dawn', 'noon', 'heat', 'dim', 'close', 'bright', 'night'];
 
@@ -58,9 +56,9 @@ ${step.cta ? `<a class="cta line" data-cue="cta" ${store(id, stepCampaign(i + 1)
 <link rel="canonical" href="${site}${copy.path}">
 ${locales.map(({ lang, path }) => `<link rel="alternate" hreflang="${hreflang(lang)}" href="${site}${path}">`).join('\n')}
 <link rel="alternate" hreflang="x-default" href="${site}">
-<meta property="og:type" content="website"><meta property="og:title" content="${copy.title}"><meta property="og:description" content="${copy.description}">
-<meta property="og:url" content="${site}${copy.path}"><meta property="og:image" content="${site}share-${copy.lang}.jpg"><meta property="og:image:alt" content="${copy.steps.play.scene}"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:image:alt" content="${copy.steps.play.scene}">
-${appTags(copy, site, root)}
+<meta property="og:type" content="website"><meta property="og:site_name" content="Banjen"><meta property="og:locale" content="${copy.lang.replace('-', '_')}"><meta property="og:title" content="${copy.title}"><meta property="og:description" content="${copy.description}">
+<meta property="og:url" content="${site}${copy.path}"><meta property="og:image" content="${site}share-${copy.lang}.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="${copy.steps.play.scene}"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="${copy.title}"><meta name="twitter:description" content="${copy.description}"><meta name="twitter:image" content="${site}share-${copy.lang}.jpg"><meta name="twitter:image:alt" content="${copy.steps.play.scene}">
+${appTags(copy, locales, site, root)}
 <link rel="preload" href="${root}fonts/young-serif.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="${root}style.css">
 </head>
@@ -70,8 +68,8 @@ ${appTags(copy, site, root)}
 <section class="story" data-tone="light" data-step="cover" aria-label="${copy.aria}">
 ${LIVE}
 <span class="brand">BANJEN</span>
-<div class="langs"><a class="own" hidden></a><button type="button" popovertarget="languages" aria-label="${copy.languages}: ${copy.name}"><span>${copy.name.replace(/ \(.*/, '')}</span><svg viewBox="0 0 12 8" aria-hidden="true"><path d="M1 1.500L6 6.500L11 1.500" fill="none" stroke="currentColor" stroke-width="2.500"/></svg></button></div>
 ${steps.join('\n')}
+<div class="langs"><a class="own" hidden></a><button type="button" popovertarget="languages" aria-label="${copy.languages}: ${copy.name}"><span>${copy.name.replace(/ \(.*/, '')}</span><svg viewBox="0 0 12 8" aria-hidden="true"><path d="M1 1.500L6 6.500L11 1.500" fill="none" stroke="currentColor" stroke-width="2.500"/></svg></button></div>
 <a class="get" data-dock ${store('dock', stepCampaign(1))}>${copy.get}</a>
 <div class="world">
 ${score.steps.map(({ id }, i) => `<div class="sky ${SKIES[i]}${i ? '' : ' on'}" data-in="${id}"></div>`).join('')}
@@ -89,7 +87,7 @@ ${score.steps.map(({ id }, i) => `<div class="sky ${SKIES[i]}${i ? '' : ' on'}" 
 </main>
 <footer class="foot"><nav aria-label="${copy.languages}">${links}</nav><a href="${REPO}/blob/master/docs/PRIVACY_POLICY.md">${after.privacy}</a><a href="terms/">${after.terms}</a><a href="${REPO}">${after.code}</a></footer>
 <script type="application/json" id="page">${JSON.stringify({ labels: copy.labels, root, apple: copy.apple, pages: locales.map(({ lang, path, name }) => ({ lang, path, name })) })}</script>
-<script type="module" src="${root}main.js" onerror="delete document.querySelector('.story').dataset.live"></script>
+<script type="module" src="${root}main.js"></script>
 </body>
 </html>
 `;

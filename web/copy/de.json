@@ -3,8 +3,8 @@
   "path": "de/",
   "store": "de",
   "name": "Deutsch",
-  "title": "Banjen: Stimm dein Banjo nach Gehör",
-  "description": "Saite antippen, Ton hören, am Wirbel drehen, bis aus zwei Klängen einer wird. Kostenloses Banjo-Stimmgerät für Android und iPhone. Ohne Mikrofon, ohne Internet, ohne Konto.",
+  "title": "Banjo-Stimmgerät: Nach Gehör stimmen | Banjen",
+  "description": "Kostenloses Banjo-Stimmgerät nach Gehör für 4- und 5-saitiges Banjo und Cavaquinho auf Android und iPhone. Saite antippen, Ton hören, ohne Mikrofon, offline und ohne Konto.",
   "aria": "Wie ein Banjo mit Banjen gestimmt wird",
   "skip": "Geschichte überspringen",
   "steps": {
@@ -90,7 +90,7 @@
   "after": {
     "tunings": "Deine Stimmung ist bestimmt dabei.",
     "names": {
-      "standard": "Standard",
+      "standard": "Standard und Cavaquinho",
       "plectrum": "Plektrum",
       "chicago": "Chicago",
       "openG": "5 Saiten, Open G",
@@ -124,6 +124,14 @@
       [
         "Ist die App auf Deutsch?",
         "Noch nicht: Ihre wenigen Texte sind auf Englisch. Zum Stimmen tippst du nur die vier Saiten an."
+      ],
+      [
+        "Geht das auch für Cavaquinho?",
+        "Ja. Ein Cavaquinho und ein 4-saitiges Banjo teilen die Stimmung D, G, H, D. Die vier Töne passen sofort."
+      ],
+      [
+        "Kann ich auf A=432 Hz stimmen?",
+        "Ja. Stell den Kammerton in den Einstellungen frei zwischen A=432 Hz und A=446 Hz ein."
       ],
       [
         "Gibt es sie fürs iPhone?",

@@ -3,8 +3,8 @@
   "path": "fr/",
   "store": "fr",
   "name": "Français",
-  "title": "Banjen : accordez votre banjo à l’oreille",
-  "description": "Touchez une corde, écoutez la note et tournez la cheville jusqu’à ce que les deux sons n’en fassent qu’un. Accordeur de banjo gratuit pour Android et iPhone. Sans micro, sans internet, sans compte.",
+  "title": "Accordeur de banjo : accordez à l’oreille | Banjen",
+  "description": "Accordeur de banjo gratuit à l’oreille pour banjo 4 et 5 cordes et cavaquinho sur Android et iPhone. Touchez une corde, écoutez la note sans micro, hors ligne et sans compte.",
   "aria": "Comment un banjo s’accorde avec Banjen",
   "skip": "Passer l’histoire",
   "steps": {
@@ -90,7 +90,7 @@
   "after": {
     "tunings": "Votre accordage est sûrement ici.",
     "names": {
-      "standard": "Standard",
+      "standard": "Standard et cavaquinho",
       "plectrum": "Plectrum",
       "chicago": "Chicago",
       "openG": "5 cordes, sol ouvert",
@@ -124,6 +124,14 @@
       [
         "L’application est-elle en français ?",
         "Pas encore : ses quelques textes sont en anglais. Pour accorder, il suffit de toucher les quatre cordes."
+      ],
+      [
+        "Fonctionne-t-elle pour le cavaquinho ?",
+        "Oui. Le cavaquinho et le banjo à 4 cordes partagent l’accordage Ré, Sol, Si, Ré (DGBD). Les quatre notes conviennent d’emblée."
+      ],
+      [
+        "Puis-je accorder à La=432 Hz ?",
+        "Oui. Réglez le diapason entre A=432 Hz et A=446 Hz dans les réglages."
       ],
       [
         "Et sur iPhone ?",

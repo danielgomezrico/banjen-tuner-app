@@ -72,7 +72,7 @@ forward. That they come early is documented (Naveda et al. 2011, doi:10.1080/092
   `landing-install-prompt`), and an install keeps them in `referrer`. `utm_content` is `<language>-<place>`: there `dock`, the
   button that stays through the story, is told apart from those in `cover` and `rest`. The App Store ignores UTM: it reads `ct`, always `landing`, next to the account's
   provider token (`pt`). App Store Connect shows it under Analytics > Acquisition > Campaigns after 5 installs.
-- `apple-itunes-app` tag (Safari's app banner), `MobileApplication` data, `robots.txt`, `sitemap.xml`.
+- `apple-itunes-app` tag (Safari's app banner), `MobileApplication`, `Organization` and `WebSite` data, `robots.txt`, `sitemap.xml`, `llms.txt`.
 
 ## Checks
 
