@@ -63,16 +63,24 @@ async function invitation(expect) {
   expect('the last step asks for a tap until it gets one', seen.before === 1 && seen.taps.every(Boolean) && seen.after === 0, seen);
 }
 
-/** An English page offers a German reader German, opens the menu with all languages, and starts no music for it. */
+/** Root `/` renders the visitor's browser language in-place without changing the URL; non-root locale URLs stay in their own language. */
 async function languages(expect) {
-  const seen = await visit('languages', `async () => { const own = document.querySelector('.langs .own'), menu = document.querySelector('.languages'), button = document.querySelector('.langs button');
+  const read = `async () => { const own = document.querySelector('.langs .own'), menu = document.querySelector('.languages'), button = document.querySelector('.langs button');
     button.click(); const open = menu.matches(':popover-open'); const links = [...menu.querySelectorAll('a')]; await Promise.all(menu.getAnimations().map(({ finished }) => finished));
     const inside = links.every((link) => { const { left, right, top, bottom, height } = link.getBoundingClientRect(); return left >= 0 && right <= innerWidth && top >= 0 && bottom <= innerHeight && height >= 44; });
     const missing = []; for (const { href, lang } of links) { const text = await (await fetch(href)).text(); if (!text.includes('<html lang="' + lang + '">')) missing.push(lang); }
-    return { offer: own.hidden ? '' : own.lang, to: new URL(own.href, location).pathname, open, inside, count: links.length, missing, sound: document.querySelector('.ctl.sound').dataset.state }; }`, '--lang=de --accept-lang=de-AT,de');
-  expect('a reader is offered their own language', seen.offer === 'de' && seen.to === '/de/', seen);
-  expect('the menu opens, fits, and every language is there', seen.open && seen.inside && seen.count === 8 && !seen.missing.length, seen);
-  expect('the menu starts no music', seen.sound !== 'playing', seen);
+    const current = document.querySelector('#langs a[aria-current="page"]')?.lang ?? '';
+    return { lang: document.documentElement.lang, path: location.pathname, h1: document.querySelector('h1')?.textContent ?? '', current, offer: own.hidden ? '' : own.lang, open, inside, count: links.length, missing, sound: document.querySelector('.ctl.sound').dataset.state }; }`;
+  const [deRoot, enRoot, dePage] = await Promise.all([
+    visit('languages-de', read, '--lang=de --accept-lang=de-AT,de'),
+    visit('languages-en', read, '--lang=en-US --accept-lang=en-US,en'),
+    open(`${new URL('de/', url).href}#lab`, 'languages-de-page', `() => ({ lang: document.documentElement.lang, path: location.pathname, offer: document.querySelector('.langs .own').hidden ? '' : document.querySelector('.langs .own').lang })`, { flags: '--lang=en-US --accept-lang=en-US,en' }),
+  ]);
+  expect('/ swaps to German in-place without changing the URL', deRoot.lang === 'de' && deRoot.path === '/' && deRoot.h1.includes('Gehör') && deRoot.current === 'de' && !deRoot.offer, deRoot);
+  expect('/ stays English for en-US', enRoot.lang === 'en' && enRoot.path === '/' && enRoot.h1.includes('ear') && enRoot.current === 'en', enRoot);
+  expect('/de/ stays German even for en-US browser', dePage.lang === 'de' && dePage.path === '/de/' && dePage.offer === 'en', dePage);
+  expect('the menu opens, fits, and every language is there', deRoot.open && deRoot.inside && deRoot.count === 8 && !deRoot.missing.length, deRoot);
+  expect('the menu starts no music', deRoot.sound !== 'playing', deRoot);
 }
 
 /** After the last step the way on leads to the answers. */

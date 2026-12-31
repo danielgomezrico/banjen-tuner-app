@@ -172,16 +172,16 @@ const widthOf = (text: string) => Math.round(text.length * 13.4 + 52);
 const CUTS = [[70, -5], [62, 3], [78, 4], [66, -7], [74, 6]] as const;
 const LURCHES = { account: 1, trial: 1, update: 1 };
 type Slip = readonly [cue: string, x: number, y: number, way: number, reach: number, color: string, late?: number];
-const slip = (text: string, i: number, [cue, x, y, way, reach, color, late = 0.125]: Slip) => {
+const slip = (id: keyof Copy['slips'], text: string, i: number, [cue, x, y, way, reach, color, late = 0.125]: Slip) => {
   const [high, crooked] = CUTS[i];
   const wide = widthOf(text);
   const cut = cutBubble({ wide, high, way, reach, square: 7, wobble: 0.09, root: 22, curl: 0.12, seed: i + 2 });
   return `<g transform="translate(${x} ${y})"><g class="bubble" data-cue="${cue}" data-late="${late}"><g class="lurch" data-cue="${cue in LURCHES ? 'groan' : cue}" style="--by:${crooked}deg"><g class="lilt" data-touch="${4 + (i % 3)}" style="--n:${(i * 1.9) % 7}">
 <path d="${cut.path}" fill="${PAPER}"/><path d="${cut.path}" fill="${color}" transform="translate(6 6)"/><path d="${cut.path}" fill="none" stroke="${INK}" stroke-width="5.500" stroke-linejoin="round"/>
-<rect class="room" x="${cut.x - wide / 2}" y="${cut.y - high / 2}" width="${wide}" height="${high}" fill="none"/><text x="${cut.x + 2}" y="${cut.y + 10}" transform="rotate(${crooked / 2} ${cut.x} ${cut.y})">${text}</text></g></g></g></g>`;
+<rect class="room" x="${cut.x - wide / 2}" y="${cut.y - high / 2}" width="${wide}" height="${high}" fill="none"/><text data-slip="${id}" x="${cut.x + 2}" y="${cut.y + 10}" transform="rotate(${crooked / 2} ${cut.x} ${cut.y})">${text}</text></g></g></g></g>`;
 };
 const FALLEN = [[874, 285, PAPER], [1124, 238, '#bfe3f2'], [868, 816, '#ffd9a8']] as const;
-const falling = (texts: string[]) => FALLEN.map(([x, y, color], i) => [x, y, color, widthOf(texts[i])] as const).map(([x, y, color, wide], i) => `<g transform="translate(${x} ${y})"><g class="drift" style="--n:${i};--side:${i % 2 ? 1 : -1}"><path d="M-${wide / 2} -26L${wide / 2 - 8} -30L${wide / 2} 24L-${wide / 2 - 6} 30Z" fill="${color}" stroke="${INK}" stroke-width="5" stroke-linejoin="round"/><text y="8">${texts[i]}</text></g></g>`).join('');
+const falling = (ids: readonly (keyof Copy['slips'])[], slips: Copy['slips']) => FALLEN.map(([x, y, color], i) => [x, y, color, ids[i], slips[ids[i]], widthOf(slips[ids[i]])] as const).map(([x, y, color, id, text, wide], i) => `<g transform="translate(${x} ${y})"><g class="drift" style="--n:${i};--side:${i % 2 ? 1 : -1}"><path d="M-${wide / 2} -26L${wide / 2 - 8} -30L${wide / 2} 24L-${wide / 2 - 6} 30Z" fill="${color}" stroke="${INK}" stroke-width="5" stroke-linejoin="round"/><text data-slip="${id}" y="8">${text}</text></g></g>`).join('');
 
 const spikes = (x: number, y: number, cue: string, size: number) =>
   `<g transform="translate(${x} ${y}) scale(${size})"><g class="thud" data-cue="${cue}">${Array.from({ length: 9 }, (_, i) => `<path d="M-7 -60L7 -62L${i % 2 ? 3 : -3} -${i % 2 ? 98 : 122}Z" transform="rotate(${i * 40 + 12})" fill="${i % 2 ? ORANGE : INK}"/>`).join('')}</g></g>`;
@@ -212,7 +212,7 @@ const TAGS = [['pluck', 846, 486, 176, 44, '#ffb185'], ['pluck', 985, Math.round
 const TAPPED = '900 398';
 
 /** Two names while there are two notes. When they become one, banjo.ts takes both away. */
-const tag = (text: string, i: number, [cue, x, y, ...rest]: Slip) => `<g transform="translate(${x} ${y})"><g class="folds">${slip(text, i, [cue, 0, 0, ...rest])}</g></g>`;
+const tag = (id: keyof Copy['slips'], text: string, i: number, [cue, x, y, ...rest]: Slip) => `<g transform="translate(${x} ${y})"><g class="folds">${slip(id, text, i, [cue, 0, 0, ...rest])}</g></g>`;
 
 /** The strings play themselves once, low to high, and leave the visitor room to answer. */
 const invites = DISCS.map(([cue, , i]) => `<g transform="translate(829 ${straight(i, 829).toFixed(1)})"><circle class="ring again" data-cue="${cue}" r="62" fill="none" stroke="${STRINGS[i].color}" stroke-width="9"/></g>`).join('');
@@ -236,7 +236,7 @@ ${hill('near', [[-1000, 966], [-200, 930], [420, 958], [820, 926], [1240, 962], 
 <g class="waves" fill="none" stroke-linecap="round">${'<path/>'.repeat(WAVES)}</g>${phone}${bird}${cat}
 <g data-in="play">${pandeiro}</g>
 <g data-in="play rest" class="keep">${discs}</g>
-<g data-in="pile">${(['account', 'trial', 'update'] as const).map((id, i) => slip(slips[id], i, SLIPS[i])).join('')}</g>
-<g data-in="hush">${falling([slips.account, slips.trial, slips.update])}<g transform="translate(${TAPPED})"><g class="tapping" data-cue="tap" data-late="-1"><g transform="rotate(204)">${paw}</g></g></g></g>
-<g data-in="match">${tag(slips.banjen, 1, TAGS[0])}${tag(slips.yours, 3, TAGS[1])}${rings(1000, straight(0, 1000) + 30, 'pluck', PAPER, 90)}${rings(1000, straight(0, 1000), 'one', PAPER, 330)}${rings(1000, straight(0, 1000), 'one', ORANGE, 560)}</g>
-<g data-in="rest">${fireflies}<g transform="translate(1090 470)">${[0, 1, 2].map((i) => `<path class="purr" data-cue="purr" data-late="${i * 0.25}" d="M${24 + i * 24} -${16 + i * 9}Q${42 + i * 28} 0 ${24 + i * 24} ${16 + i * 9}" fill="none" stroke="${PAPER}" stroke-width="7" stroke-linecap="round"/>`).join('')}</g>${invites}<g class="turn">${slip(slips.turn, 0, TURN)}</g>${rings(CAST.phone.pile.x, straight(0, CAST.phone.pile.x), 'away', PAPER, 70)}</g>`;
+<g data-in="pile">${(['account', 'trial', 'update'] as const).map((id, i) => slip(id, slips[id], i, SLIPS[i])).join('')}</g>
+<g data-in="hush">${falling(['account', 'trial', 'update'], slips)}<g transform="translate(${TAPPED})"><g class="tapping" data-cue="tap" data-late="-1"><g transform="rotate(204)">${paw}</g></g></g></g>
+<g data-in="match">${tag('banjen', slips.banjen, 1, TAGS[0])}${tag('yours', slips.yours, 3, TAGS[1])}${rings(1000, straight(0, 1000) + 30, 'pluck', PAPER, 90)}${rings(1000, straight(0, 1000), 'one', PAPER, 330)}${rings(1000, straight(0, 1000), 'one', ORANGE, 560)}</g>
+<g data-in="rest">${fireflies}<g transform="translate(1090 470)">${[0, 1, 2].map((i) => `<path class="purr" data-cue="purr" data-late="${i * 0.25}" d="M${24 + i * 24} -${16 + i * 9}Q${42 + i * 28} 0 ${24 + i * 24} ${16 + i * 9}" fill="none" stroke="${PAPER}" stroke-width="7" stroke-linecap="round"/>`).join('')}</g>${invites}<g class="turn">${slip('turn', slips.turn, 0, TURN)}</g>${rings(CAST.phone.pile.x, straight(0, CAST.phone.pile.x), 'away', PAPER, 70)}</g>`;

@@ -19,7 +19,7 @@ const toHtml = (markdown: string) =>
 
 export function drawTerms(copy: Page, locales: Page[], site: string, markdown: string) {
   const root = copy.path ? '../../' : '../';
-  const links = locales.map(({ lang, path, name }) => `<a href="${root}${path}terms/" lang="${lang}" hreflang="${lang}"${lang === copy.lang ? ' aria-current="page"' : ''}>${name}</a>`).join('');
+  const links = locales.map(({ lang, path, name }) => `<a href="${root}${path}terms/" lang="${lang}" hreflang="${hreflang(lang)}"${lang === copy.lang ? ' aria-current="page"' : ''}>${name}</a>`).join('');
   const summary = plain(markdown.trim().split(/\n{2,}/).find((block) => !block.startsWith('#') && !block.startsWith('- ') && block.length > 40) ?? copy.description);
   const title = `${copy.after.terms} | Banjen`;
   const url = `${site}${copy.path}terms/`;
@@ -58,7 +58,7 @@ ${schemas}
 <a class="home" href="../">BANJEN</a>
 ${toHtml(markdown)}
 </main>
-<footer class="foot"><nav aria-label="${copy.languages}">${links}</nav></footer>
+<footer class="foot"><nav id="langs" aria-label="${copy.languages}">${links}</nav></footer>
 </body>
 </html>
 `;

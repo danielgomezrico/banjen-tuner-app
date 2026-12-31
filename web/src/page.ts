@@ -42,7 +42,7 @@ export function drawPage(copy: Page, locales: Page[], site: string) {
 <${title} id="title-${id}" data-words>${step.title}</${title}><p class="line" style="--after:.4">${id === 'play' ? nameNotes(step.line) : step.line}</p>
 ${step.cta ? `<a class="cta line" data-cue="cta" ${store(id, stepCampaign(i + 1))}>${step.cta}</a>` : ''}${step.small ? `<p class="small line" style="--after:.6">${step.small}</p>` : ''}</div>${id === 'rest' ? strings : ''}</article>`;
   });
-  const links = locales.map(({ lang, path, name }) => `<a href="${root || './'}${path}" lang="${lang}" hreflang="${lang}"${lang === copy.lang ? ' aria-current="page"' : ''}>${name}</a>`).join('');
+  const links = locales.map(({ lang, path, name }) => `<a href="${root || './'}${path}" lang="${lang}" hreflang="${hreflang(lang)}"${lang === copy.lang ? ' aria-current="page"' : ''}>${name}</a>`).join('');
   const { after } = copy;
   return `<!doctype html>
 <html lang="${copy.lang}">
@@ -79,13 +79,13 @@ ${score.steps.map(({ id }, i) => `<div class="sky ${SKIES[i]}${i ? '' : ' on'}" 
 <p class="said" aria-live="polite"></p>
 </section>
 <div class="after" id="more" tabindex="-1">
-<section class="tunings" aria-labelledby="tunings"><h2 id="tunings">${after.tunings}</h2><ul role="list">${Object.entries(TUNINGS).map(([id, all]) => `<li><span class="notes" role="img" aria-label="${all.split(' ').join(', ')}">${notes(all)}</span> ${after.names[id as keyof typeof TUNINGS]}</li>`).join('')}</ul></section>
+<section class="tunings" aria-labelledby="tunings"><h2 id="tunings">${after.tunings}</h2><ul role="list">${Object.entries(TUNINGS).map(([id, all]) => `<li data-tuning="${id}"><span class="notes" role="img" aria-label="${all.split(' ').join(', ')}">${notes(all)}</span> ${after.names[id as keyof typeof TUNINGS]}</li>`).join('')}</ul></section>
 <section class="answers" aria-labelledby="answers"><h2 id="answers">${after.answersTitle}</h2><dl>${after.answers.map(([ask, answer]) => `<div><dt>${ask}</dt><dd>${answer}</dd></div>`).join('')}</dl></section>
 <section class="end" aria-labelledby="end"><h2 id="end">${after.endTitle}</h2><p>${after.end}</p><div class="stores"><a class="cta" ${store('end')}>${copy.steps.cover.cta}</a><a class="cta apple" href="${href(appStoreLink(`${copy.lang}-end`))}">${copy.apple}</a></div></section>
 </div>
 <div class="languages" id="languages" popover role="group" aria-label="${copy.languages}">${links}</div>
 </main>
-<footer class="foot"><nav aria-label="${copy.languages}">${links}</nav><a href="${REPO}/blob/master/docs/PRIVACY_POLICY.md">${after.privacy}</a><a href="terms/">${after.terms}</a><a href="${REPO}">${after.code}</a></footer>
+<footer class="foot"><nav id="langs" aria-label="${copy.languages}">${links}</nav><a data-foot="privacy" href="${REPO}/blob/master/docs/PRIVACY_POLICY.md">${after.privacy}</a><a data-foot="terms" href="terms/">${after.terms}</a><a data-foot="code" href="${REPO}">${after.code}</a></footer>
 <script type="application/json" id="page">${JSON.stringify({ labels: copy.labels, root, apple: copy.apple, pages: locales.map(({ lang, path, name }) => ({ lang, path, name })) })}</script>
 <script type="module" src="${root}main.js"></script>
 </body>

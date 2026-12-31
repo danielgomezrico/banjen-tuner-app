@@ -17,8 +17,10 @@ const [, page] = await Promise.all([
   cp('public', 'dist', { recursive: true, filter: (path) => !path.includes('.traces') }),
 ]);
 const { appFiles, drawPage, drawTerms } = await import(`data:text/javascript;base64,${Buffer.from(page.outputFiles[0].contents).toString('base64')}`);
+await mkdir('dist/copy', { recursive: true });
 for (const copy of locales) {
   await mkdir(`dist/${copy.path}terms`, { recursive: true });
+  await writeFile(`dist/copy/${copy.lang}.json`, JSON.stringify(copy));
   await writeFile(`dist/${copy.path}index.html`, drawPage(copy, locales, site));
   await writeFile(`dist/${copy.path}terms/index.html`, drawTerms(copy, locales, site, await readFile(`terms/${copy.lang}.md`, 'utf8')));
 }

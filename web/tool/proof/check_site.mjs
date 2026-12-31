@@ -4,6 +4,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 const site = process.argv[2] ?? 'https://banjen.app/';
 const PLAY = 'com.makingiants.android.banjotuner';
 const APPLE = '6788381631';
+const hreflang = (lang) => (lang === 'es-419' ? 'es' : lang);
 const copies = readdirSync(new URL('../../copy/', import.meta.url)).map((file) => JSON.parse(readFileSync(new URL(`../../copy/${file}`, import.meta.url), 'utf8')));
 /** Every language has to promise the same. */
 const SECTIONS = readFileSync(new URL('../../terms/en.md', import.meta.url), 'utf8').match(/^## /gm).length;
@@ -20,7 +21,7 @@ const page = async ({ path, lang }) => {
   expect(`/${path} names its own address`, text.includes(`<link rel="canonical" href="${site}${path}">`), text.match(/rel="canonical"[^>]*/)?.[0]);
   expect(`/${path} links Google Play`, text.includes(`id=${PLAY}`));
   expect(`/${path} links the App Store`, text.includes('class="cta apple"') && text.includes(`https://apps.apple.com/app/id${APPLE}`));
-  expect(`/${path} links every language`, copies.every((copy) => text.includes(`lang="${copy.lang}" hreflang="${copy.lang}"`)) && text.split('rel="alternate"').length - 1 === copies.length + 1);
+  expect(`/${path} links every language`, text.includes('<nav id="langs"') && copies.every((copy) => text.includes(`lang="${copy.lang}" hreflang="${hreflang(copy.lang)}"`)) && text.split('rel="alternate"').length - 1 === copies.length + 1);
   expect(`/${path} offers the iPhone app in Safari`, text.includes(`<meta name="apple-itunes-app" content="app-id=${APPLE}, affiliate-data=pt=`));
   const blocks = [...text.matchAll(/<script type="application\/ld\+json">(.*?)<\/script>/g)].map(([, raw]) => JSON.parse(raw));
   const data = blocks[0] ?? {};
@@ -43,6 +44,8 @@ const json = async (path, name, right) => {
 };
 await Promise.all([
   ...copies.map(page),
+  ...copies.map(({ lang }) => json(`copy/${lang}.json`, `copy/${lang}.json is served`, (v) => v?.lang === lang && !!v?.title && !!v?.steps?.cover?.title)),
+  get('', { headers: { 'Accept-Language': 'de-AT,de;q=0.9' } }).then(({ status, text }) => expect('/ does not server-redirect on Accept-Language', status === 200 && text.includes('<html lang="en">'), status)),
   json('.well-known/assetlinks.json', 'Android sees its app', (v) => v?.[0].target.package_name === PLAY && v[0].target.sha256_cert_fingerprints[0].length === 95),
   json('.well-known/apple-app-site-association', 'Apple sees its app', (v) => v?.applinks.details[0].appIDs[0] === 'C4ZVKS5KLX.com.banjen.ios'),
   json('manifest.webmanifest', 'the manifest names both apps', (v) => v?.related_applications.length === 2 && v.prefer_related_applications === true),

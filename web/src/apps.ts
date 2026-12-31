@@ -1,41 +1,13 @@
 import { createHash } from 'node:crypto';
 import { hreflang } from './languages';
+import { ANDROID, APPLE_TAGS, APP_STORE, IOS, PLAY, REPO, appStoreLink, playLink, query } from './store';
 
-/** The published apps this site speaks for, and the public files that let the stores, Google and the phones confirm it. */
-const ANDROID = {
-  id: 'com.makingiants.android.banjotuner',
-  /** Google Play's app signing key, not the upload key: installs from the store carry this one. */
-  signedBy: '2E:07:AA:9F:FC:19:F2:86:95:21:5C:12:E8:E7:DC:E7:BE:13:D2:47:D8:2B:0B:3E:CB:AA:84:B5:85:21:FB:0D',
-};
-const IOS = {
-  id: '6788381631',
-  bundle: 'com.banjen.ios',
-  team: 'C4ZVKS5KLX',
-  /** `pt` in the links App Store Connect makes: the account, the same in every campaign. */
-  provider: '129047011',
-};
+export { APP_STORE, PLAY, REPO, appStoreLink, playLink };
+
 const ADMOB_PUBLISHER = 'pub-1572359805006702';
-
-export const REPO = 'https://github.com/danielgomezrico/banjen-tuner-app';
-export const PLAY = `https://play.google.com/store/apps/details?id=${ANDROID.id}`;
-export const APP_STORE = `https://apps.apple.com/app/id${IOS.id}`;
 
 /** Before the first paint: set by main.js alone, the first step would jump from its place in a plain page to the full screen. */
 export const LIVE_JS = "document.currentScript.parentElement.dataset.live='';addEventListener('error',e=>e.target?.src?.endsWith('/main.js')&&delete document.querySelector('.story').dataset.live,true)";
-
-const CAMPAIGN = 'landing';
-const utm = (campaign: string, content: string) => ({ utm_source: 'banjen.app', utm_medium: 'website', utm_campaign: campaign, utm_content: content });
-const query = (values: Record<string, string>) => new URLSearchParams(values).toString();
-
-/** Play Console reports only source and campaign, so the campaign says where the button was. It reads them from the address; `referrer` is what an install keeps. */
-export function playLink(place: string, page?: { lang: string; store: string }, campaign = `${CAMPAIGN}-${place}`) {
-  const tags = utm(campaign, page ? `${page.lang}-${place}` : place);
-  return `${PLAY}&${query({ ...(page && { hl: page.store }), ...tags, referrer: query(tags) })}`;
-}
-
-/** App Store Connect reads no UTM, only these. One campaign for all links: it hides each one until it has 5 installs. */
-const APPLE_TAGS = { pt: IOS.provider, ct: CAMPAIGN, mt: '8' };
-export const appStoreLink = (from: string) => `${APP_STORE}?${query({ ...utm(CAMPAIGN, from), ...APPLE_TAGS })}`;
 
 type Page = { lang: string; path: string; name: string; title: string; description: string; after: { terms: string } };
 
