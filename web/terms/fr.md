@@ -77,4 +77,4 @@ Google Play est une marque de Google LLC. App Store est une marque de service d�
 
 ## 12. Contact
 
-Pour toute question, tout problème ou toute réclamation, écrivez à Daniel Gomez Rico à [here.makin.giants@gmail.com](mailto:here.makin.giants@gmail.com). Vous n’avez pas à m’écrire avant d’exercer un autre de vos droits.
+Pour toute question, tout problème ou toute réclamation, écrivez à Daniel Gomez Rico à [contact@banjen.app](mailto:contact@banjen.app). Vous n’avez pas à m’écrire avant d’exercer un autre de vos droits.
