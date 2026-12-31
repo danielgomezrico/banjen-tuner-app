@@ -2,11 +2,6 @@
 
 The story of a banjo getting in tune, in seven full-screen steps with sound. Static, in every language of the store listings.
 
-## Status
-
-- **Stage:** Prod
-- **Deployed:** <https://banjen.app> (Cloudflare Workers, `wrangler.jsonc`)
-
 ## Commands
 
 ```bash

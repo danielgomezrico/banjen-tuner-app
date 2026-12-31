@@ -1,0 +1,21 @@
+name: Banjen
+summary: Tuner for a 4 string banjo
+status: prod
+kind: app
+platforms:
+  android: prod
+  ios: prod
+  web: prod
+deployments:
+  - name: Google Play
+    platform: android
+    url: https://play.google.com/store/apps/details?id=com.makingiants.android.banjotuner
+  - name: App Store
+    platform: ios
+    url: https://apps.apple.com/app/id6788381631
+  - name: Web
+    platform: web
+    url: https://banjen.app
+    host: Cloudflare Workers
+links:
+  repo: https://github.com/danielgomezrico/banjen-tuner-app
