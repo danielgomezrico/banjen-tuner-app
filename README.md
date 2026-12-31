@@ -30,4 +30,4 @@ but will be thoroughly reviewed and discussed.
 ## About
 
 + Daniel Gomez
-+ here.makin.giants@gmail.com
++ contact@banjen.app

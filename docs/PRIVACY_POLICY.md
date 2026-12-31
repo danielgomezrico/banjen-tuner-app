@@ -1,6 +1,6 @@
 # Privacy Policy
 
-**Last updated: December 23, 2026**
+**Last updated: December 31, 2026**
 
 Daniel Gomez ("Developer", "I", "me", or "my") operates the Banjen - Android Banjo Tuner mobile application (the "App"). This Privacy Policy explains how information is collected, used, and disclosed when you use the App.
 
@@ -77,4 +77,4 @@ I may update this Privacy Policy from time to time. Any changes will be posted o
 If you have any questions or concerns about this Privacy Policy or the App's practices, please contact me:
 
 - **Developer**: Daniel Gomez
-- **Email**: here.makin.giants@gmail.com
+- **Email**: contact@banjen.app

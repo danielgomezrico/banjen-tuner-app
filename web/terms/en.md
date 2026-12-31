@@ -77,4 +77,4 @@ Google Play is a trademark of Google LLC. App Store is a service mark of Apple I
 
 ## 12. Contact
 
-For questions, problems or complaints, write to Daniel Gomez Rico at [here.makin.giants@gmail.com](mailto:here.makin.giants@gmail.com). You do not have to write to me before you use any other right you have.
+For questions, problems or complaints, write to Daniel Gomez Rico at [contact@banjen.app](mailto:contact@banjen.app). You do not have to write to me before you use any other right you have.
