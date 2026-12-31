@@ -9,8 +9,8 @@ plugins {
 apply from: '../jacoco.gradle'
 
 def appId = "com.makingiants.android.banjotuner"
-def appVersionName = "1.40.1"
-def appVersionCode = 138
+def appVersionName = "1.41.0"
+def appVersionCode = 139
 
 def customProperty(key) {
     if (project.hasProperty(key)) {
